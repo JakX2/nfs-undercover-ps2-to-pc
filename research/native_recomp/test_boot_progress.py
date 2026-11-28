@@ -62,8 +62,7 @@ class BootProgressTests(unittest.TestCase):
         self.report.replace(baseline)
         rc,data=self.invoke(
             "print('PASS: synthetic\\nBOOT_PROGRESS entry=0x8000403C pc=0x80519944 stage=70')",
-            ["--baseline",str(baseline),"--require-progress",
-             "--expected-pc","0x80519944"],lane="continuous-start")
+            ["--baseline",str(baseline),"--require-progress"],lane="continuous-start")
         self.assertEqual(rc,0)
         self.assertEqual(data["status"],"advanced")
         self.assertEqual(data["observed_pc"],0x80519944)
