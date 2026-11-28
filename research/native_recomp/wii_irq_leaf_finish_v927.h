@@ -35,13 +35,15 @@ public:
         if(stage_!=2u||!common(c,held)||c.pc!=e_.caller||c.inst_count!=tick_+1u)return fail(3);
         stage_=3;return true;
     }
+    // The outer dispatch is not a guest instruction in V438 mode.
+    // Legacy dispatch contributes one synthetic tick; guest-only contributes none.
     template<class C>bool dispatch(C& c,uint32_t pc,bool held){
-        if(stage_!=3u||!common(c,held)||pc!=e_.caller||c.pc!=pc||c.inst_count!=tick_+2u)return fail(4);
+        if(stage_!=3u||!common(c,held)||pc!=e_.caller||c.pc!=pc||c.inst_count!=tick_+2u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)return fail(4);
         stage_=4;return true;
     }
     template<class C>bool returned(C& c,uint32_t pc,uint32_t w,bool held){
         if(stage_!=4u||!common(c,held)||pc!=e_.caller||c.pc!=pc||
-           w!=e_.caller_word||!word(c,pc,w)||c.inst_count!=tick_+3u)return fail(5);
+           w!=e_.caller_word||!word(c,pc,w)||c.inst_count!=tick_+3u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)return fail(5);
         stage_=5;return true;
     }
 private:
