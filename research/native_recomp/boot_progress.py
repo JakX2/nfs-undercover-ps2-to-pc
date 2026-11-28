@@ -149,6 +149,9 @@ SAFE_RUNNER_STAGES = {
     "V69": ("runtime_cache_trace_verified", "fixture_generated",
             "geometry_verified", "generator_compiled", "generation_complete",
             "native_compiled", "native_test_passed"),
+    "V70": ("runtime_cache_trace_verified", "fixture_generated",
+            "geometry_verified", "generator_compiled", "generation_complete",
+            "native_compiled", "native_test_passed"),
 }
 
 

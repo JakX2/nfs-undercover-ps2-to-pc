@@ -55,6 +55,38 @@ class BootProgressTests(unittest.TestCase):
         self.assertEqual(data["status"], "advanced")
         self.assertEqual(data["observed_pc"], 0x805208C4)
 
+    def test_guest_pc_may_move_backward_on_later_stage(self):
+        self.invoke("print('PASS: synthetic\nBOOT_PROGRESS entry=0x8000403C pc=0x8052094C stage=69')",
+                    lane="continuous-start")
+        baseline=self.root/"baseline.json"
+        self.report.replace(baseline)
+        rc,data=self.invoke(
+            "print('PASS: synthetic\nBOOT_PROGRESS entry=0x8000403C pc=0x80519944 stage=70')",
+            ["--baseline",str(baseline),"--require-progress",
+             "--expected-pc","0x80519944"],lane="continuous-start")
+        self.assertEqual(rc,0)
+        self.assertEqual(data["status"],"advanced")
+        self.assertEqual(data["observed_pc"],0x80519944)
+        self.assertEqual(data["stage"],70)
+
+    def test_v70_failure_diagnostic_keeps_owner_output_private(self):
+        secret="private-V70-owner-opcodes"
+        code=("print('V70_STAGE fixture_generated',flush=True);"
+              "print('V70_NATIVE_ASSERTION id=070',flush=True);"
+              f"print('{secret}',flush=True);"
+              "raise SystemExit(7)")
+        args=["--lane","synthetic","--report",str(self.report),
+              "--diagnostic-runner","V70","--",sys.executable,"-c",code]
+        out=io.StringIO()
+        with contextlib.redirect_stdout(out),contextlib.redirect_stderr(io.StringIO()):
+            rc=main(args)
+        self.assertEqual(rc,1)
+        self.assertIn("BOOT_DIAGNOSTIC stage=V70.fixture_generated",out.getvalue())
+        self.assertIn("BOOT_DIAGNOSTIC assertion_id=V70.070",out.getvalue())
+        self.assertNotIn(secret,out.getvalue())
+        self.assertNotIn(secret,self.report.read_text())
+
+
     def test_regressed_stage_is_rejected(self):
         self.invoke("print('PASS: synthetic\\nBOOT_PROGRESS entry=0x8000403C pc=0x805208C4 stage=27')",
                     lane="continuous-start")
