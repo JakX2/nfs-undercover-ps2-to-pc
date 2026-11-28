@@ -2987,7 +2987,7 @@ void trace_call(uint32_t pc,CPUContext& c){
 #ifdef UNDERCOVER_STM_DEFERRED_VECTOR
     if(third_vector){
         if(!third_vector->stage()){
-            if(pc!=ExternalVector||c.inst_count-third_vector_tick!=1u||
+            if(pc!=ExternalVector||c.inst_count-third_vector_tick!=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH||
                !third_vector->begin_captured(c,*third_frame_ptr,cause.load(),mask.load(),third_irq_held(c)))third_vector_refuse(2);
         }else{
             if(!third_vector->entry(c,pc,cause.load(),mask.load(),third_irq_held(c)))third_vector_refuse(3);
@@ -3422,7 +3422,7 @@ void trace_call(uint32_t pc,CPUContext& c){
 #ifdef UNDERCOVER_V1260_IRQ_VECTOR
     if(vector_active){
         if(!ipc_vector.stage()){
-            if(pc!=ExternalVector||c.inst_count-vector_tick!=1u||
+            if(pc!=ExternalVector||c.inst_count-vector_tick!=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH||
                !ipc_vector.begin_captured(c,irq_capture,cause.load(),mask.load(),vector_held(c)))vector_refuse(2);
         }else{
             if(!ipc_vector.entry(c,pc,cause.load(),mask.load(),vector_held(c)))vector_refuse(3);
