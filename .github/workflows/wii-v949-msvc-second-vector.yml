@@ -1,0 +1,36 @@
+name: Wii V949 MSVC Native Second Vector Witness
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v949-msvc-second-vector.yml'
+      - 'research/native_recomp/v949_msvc_witness/CMakeLists.txt'
+      - 'research/native_recomp/wii_second_vector_v939.h'
+      - 'research/native_recomp/wii_pending_external_reentry_v932.h'
+      - 'research/native_recomp/wii_external_return_v706.h'
+      - 'research/native_recomp/test_second_vector_v940.cpp'
+permissions:
+  contents: read
+jobs:
+  original-free-windows-msvc:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++20 original-free vector witness with MSVC
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'v949-msvc'
+          cmake -S research/native_recomp/v949_msvc_witness -B $build -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake --build $build --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($mode in @('guest_only','legacy')) {
+            $exe = Join-Path $build "Release/v949_witness_$mode.exe"
+            if (-not (Test-Path $exe -PathType Leaf)) { exit 1 }
+            $output = & $exe 2>&1
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            if (($output -join [Environment]::NewLine) -notmatch 'V940_SECOND_VECTOR_WITNESS synthetic=1 valid=1 refused=15 original_execution=0') { exit 1 }
+            Write-Output "V949_MSVC_WITNESS mode=$mode valid=1 refused=15 original_execution=0"
+          }
