@@ -79,6 +79,10 @@ def main()->int:
             "V131 Wii owner authentication mismatch": "auth",
         }.get(str(exc),"other")
         print(f"V131_OSINIT_RETRY_MISMATCH kind={kind}")
+        if kind=="exit_call":
+            # The original audit already publishes bounded branch destinations.
+            # Only the address is emitted, never the source PPC instruction.
+            print(f"V131_OSINIT_NEXT_CALL target={target(words[3],EXIT_CALL,True):08x}")
         print("V131_OSINIT_RETRY result=failed")
         return 1
     except Exception:
