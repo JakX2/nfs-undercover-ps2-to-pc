@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """V86 original-free derivation and owner runner syntax regression."""
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -30,9 +31,16 @@ class AsyncSubmitTest(unittest.TestCase):
         self.assertIn("V85_STM_OPENS",s)
         self.assertIn("derive_v86_stm_ioctl_generator.py",s)
         self.assertLess(s.index("test_v77_continuous_ipc_ack_geometry.py"),s.index("restore_stm_ioctl_v86.py"))
+    def test_runner_bash_syntax(self):
+        # The portable geometry contract runs regardless of host shell.
+        # On Linux CI a real Bash invocation must still check shell syntax.
+        bash=shutil.which("bash")
+        if bash is None:
+            self.skipTest("Bash unavailable; runner geometry checked separately")
+        s=runner((HERE/"run_v79_continuous_reply_entry.sh").read_text())
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/"run.sh";p.write_text(s)
-            subprocess.run(["bash","-n",str(p)],check=True)
+            subprocess.run([bash,"-n",str(p)],check=True)
     def test_owner_workflow_shared_v85_v86_predecessor_reentry(self):
         wf=(HERE.parent.parent/'.github/workflows/wii-v86-stm-ioctl.yml').read_text()
         a=wf.index('- name: Verify original V85 then V86 on one reused NWii source tree')

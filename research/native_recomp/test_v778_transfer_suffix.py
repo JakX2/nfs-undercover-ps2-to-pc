@@ -10,6 +10,19 @@ class Suffix(unittest.TestCase):
         s=patch_transfer((Path(__file__).parent/'wii_transfer_return_binding_v777.h').read_text())
         self.assertIn('if(!continue_suffix())std::_Exit(0);',s)
         self.assertIn('si_transfer_device.after_return_at(c.inst_count)',s)
+        # Windows scheduler-return reused a disable leaf after the already
+        # completed V777 witness (refusal kind=5 reason=4 stage=4).
+        for a in (
+            'template<class C>void save_before(C& c,uint32_t pc,uint32_t w){',
+            'template<class C>void restore_before(C& c,uint32_t pc,uint32_t w){',
+            'template<class C>void disable_before(C& c,uint32_t pc,uint32_t w,unsigned ordinal){',
+        ):
+            self.assertEqual(s.count(a),1)
+            body=s.split(a,1)[1]
+            self.assertTrue(body.startswith('\n    if(returned_active())return;'))
+            self.assertIn('route.',body.split('\n}',1)[0])
+        self.assertIn('inline bool active(){return route.stage()!=0;}',s)
+        self.assertIn('inline bool returned_active(){return route.stage()==4;}',s)
         with self.assertRaises(ValueError):patch_transfer(s)
     def test_handler(self):
         s=patch_handler(prefix_handler(time_handler((Path(__file__).parent/'wii_si_handler_return_binding_v726.h').read_text())))
