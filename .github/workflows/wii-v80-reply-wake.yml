@@ -15,7 +15,25 @@ concurrency:
   group: wii-v80-focus-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  original-free-v80:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify original-free two-interrupt reply and wake derivation
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s research/native_recomp \
+            -p test_reply_entry_derivation.py -v
+          python3 -m py_compile \
+            research/native_recomp/derive_v79_reply_harness.py \
+            research/native_recomp/derive_v79_reply_generator.py \
+            research/native_recomp/derive_v80_reply_wake_harness.py \
+            research/native_recomp/derive_v80_reply_wake_runner.py
+          bash -n research/native_recomp/run_v79_continuous_reply_entry.sh
+          bash -n research/native_recomp/run_v80_continuous_reply_wake.sh
   focused-owner-v80:
+    needs: original-free-v80
     if: vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
