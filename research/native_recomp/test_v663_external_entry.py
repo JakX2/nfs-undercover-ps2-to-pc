@@ -6,7 +6,7 @@ from prepare_v663_external_entry import (patch_probe,patch_ios,verify_dispatch_t
 class Tests(unittest.TestCase):
     def test_dispatch_tick(self):
         def wrapper(diag,native=False):
-            return ((('    uint64_t last_dispatch_diagnostic_count = 0;\n')
+            return ((('    volatile uint64_t last_dispatch_diagnostic_count = 0;\n')
                      if native else '')+
                     '        process_pending_callbacks(ctx);\n'
                     '        uint32_t target = ctx.pc;\n'+diag+
@@ -21,6 +21,8 @@ class Tests(unittest.TestCase):
                     old.replace('++ctx.inst_count','ctx.inst_count'),
                     current.replace('ctx.inst_count &&','++ctx.inst_count &&'),
                     current.replace('last_dispatch_diagnostic_count = 0','other_counter = 0'),
+                    current.replace('volatile uint64_t last_dispatch_diagnostic_count',
+                                    'uint64_t last_dispatch_diagnostic_count'),
                     current.replace('last_dispatch_diagnostic_count = ctx.inst_count','last_dispatch_diagnostic_count = 0'),
                     current.replace('uint32_t target','++ctx.inst_count;\n        uint32_t target'),
                     current.replace('switch (target)', 'switch (ctx.pc)'),

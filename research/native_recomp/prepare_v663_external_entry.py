@@ -62,7 +62,12 @@ def verify_dispatch_tick(s):
     switch=unique('        switch (target) {')
     legacy=matches(LEGACY_DISPATCH_DIAG)
     native=matches(NATIVE_DISPATCH_DIAG)
-    history=matches('    uint64_t last_dispatch_diagnostic_count = 0;')
+    # V438 now keeps the dispatcher diagnostic latch volatile across
+    # setjmp/longjmp boundaries. A non-volatile latch is stale emitter
+    # geometry, not an acceptable alternate tick policy.
+    history=matches('    volatile uint64_t last_dispatch_diagnostic_count = 0;')
+    obsolete=matches('    uint64_t last_dispatch_diagnostic_count = 0;')
+    if obsolete:raise ValueError('external dispatch tick geometry')
     # Exactly one correct dispatcher diagnostic; legacy and native must
     # never share one generated image or duplicate a wrapper.
     if len(legacy)+len(native)!=1:raise ValueError('external dispatch tick geometry')
