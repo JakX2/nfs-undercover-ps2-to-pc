@@ -164,6 +164,10 @@ jobs:
         run: |
           find research/native_recomp -name '*.sh' -print0 |
             xargs -0 -r -n1 bash -n
+      - name: Test full V919 restore/handler witness across both dispatch tick policies
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s research/native_recomp -p test_v919_restore_gpr_policy.py -v
       - name: Run boot checkpoint driver regressions
         run: |
           python3 -m unittest discover -s research/native_recomp -p test_boot_progress.py -v
