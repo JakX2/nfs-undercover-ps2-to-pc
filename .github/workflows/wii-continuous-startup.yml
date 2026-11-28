@@ -57,11 +57,17 @@ jobs:
           bash -n research/native_recomp/run_v70_continuous_stm.sh
           bash -n research/native_recomp/run_v71_continuous_ios_open.sh
           bash -n research/native_recomp/run_v72_continuous_ipc_submit.sh
+          bash -n research/native_recomp/run_v73_continuous_ipc_sleep.sh
+          bash -n research/native_recomp/run_v74_continuous_select_thread.sh
+          bash -n research/native_recomp/run_v75_continuous_external_vector.sh
           python3 -m py_compile research/native_recomp/make_start_to_irq_enable_v68.py research/native_recomp/test_v68_continuous_irq_enable_geometry.py
           python3 -m py_compile research/native_recomp/make_start_to_ipc_client_v69.py research/native_recomp/test_v69_continuous_ipc_client_geometry.py
           python3 -m py_compile research/native_recomp/make_start_to_stm_v70.py research/native_recomp/test_v70_continuous_stm_geometry.py
           python3 -m py_compile research/native_recomp/make_start_to_ios_open_v71.py research/native_recomp/test_v71_continuous_ios_open_geometry.py
           python3 -m py_compile research/native_recomp/make_start_to_ipc_submit_v72.py research/native_recomp/test_v72_continuous_ipc_submit_geometry.py
+          python3 -m py_compile research/native_recomp/make_start_to_ipc_sleep_v73.py research/native_recomp/test_v73_continuous_ipc_sleep_geometry.py
+          python3 -m py_compile research/native_recomp/make_start_to_select_thread_v74.py research/native_recomp/test_v74_continuous_select_thread_geometry.py
+          python3 -m py_compile research/native_recomp/make_start_to_external_vector_v75.py research/native_recomp/test_v75_continuous_external_vector_geometry.py
           python3 -m py_compile research/native_recomp/make_start_to_arena_clear_v67.py research/native_recomp/test_v67_continuous_arena_clear_geometry.py research/native_recomp/classify_v67_fixture_failure.py research/native_recomp/classify_v67_generator_failure.py research/native_recomp/classify_v67_compile_failure.py research/native_recomp/classify_v67_native_failure.py
           python3 research/native_recomp/test_dcbz_patch_v67.py
           python3 -m py_compile research/native_recomp/make_start_to_exi_idcache_v55.py research/native_recomp/test_v55_continuous_exi_idcache_geometry.py research/native_recomp/classify_v55_native_failure.py
@@ -1675,6 +1681,90 @@ jobs:
           assert r["stage"]==72 and r["pass_markers"]>=1
           print("PASS: owner-original V72 continuous checkpoint authenticated")
           PY
+      - name: Verify owner-original Wii IPC sleep-queue / thread select entry (V73)
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 research/native_recomp/boot_progress.py \
+            --lane continuous-start --baseline "$RUNNER_TEMP/frontier-v72.json" \
+            --require-progress --report "$RUNNER_TEMP/frontier-v73.json" \
+            --diagnostic-runner V73 \
+            --timeout 1400 --expected-entry 0x8000403C --expected-pc 0x80529718 \
+            --dol "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            --sha256 16a09adcf1987c1f3617d10f3a1cb830f32886afb583f9f8f88e0963ae5fe1f4 \
+            -- bash research/native_recomp/run_v73_continuous_ipc_sleep.sh \
+              "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v73-private.log" 2>&1 || {
+              grep -E '^BOOT_DIAGNOSTIC stage=V73\.(runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v73-private.log" || true
+              grep -E '^BOOT_DIAGNOSTIC assertion_id=V73\.[0-9]{3}$' "$RUNNER_TEMP/v73-private.log" || true
+              echo 'V73 original Wii guest checkpoint refused; proprietary log withheld' >&2
+              exit 1
+            }
+          python3 - "$RUNNER_TEMP/frontier-v73.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert r["lane"]=="continuous-start" and r["status"]=="advanced"
+          assert r["observed_entry"]==0x8000403C and r["observed_pc"]==0x80529718
+          assert r["stage"]==73 and r["pass_markers"]>=1
+          print("PASS: owner-original V73 continuous checkpoint authenticated")
+          PY
+      - name: Verify owner-original Wii external IRQ vector entry (V74)
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 research/native_recomp/boot_progress.py \
+            --lane continuous-start --baseline "$RUNNER_TEMP/frontier-v73.json" \
+            --require-progress --report "$RUNNER_TEMP/frontier-v74.json" \
+            --diagnostic-runner V74 \
+            --timeout 1400 --expected-entry 0x8000403C --expected-pc 0x80000500 \
+            --dol "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            --sha256 16a09adcf1987c1f3617d10f3a1cb830f32886afb583f9f8f88e0963ae5fe1f4 \
+            -- bash research/native_recomp/run_v74_continuous_select_thread.sh \
+              "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v74-private.log" 2>&1 || {
+              grep -E '^BOOT_DIAGNOSTIC stage=V74\.(runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v74-private.log" || true
+              grep -E '^BOOT_DIAGNOSTIC assertion_id=V74\.[0-9]{3}$' "$RUNNER_TEMP/v74-private.log" || true
+              echo 'V74 original Wii guest checkpoint refused; proprietary log withheld' >&2
+              exit 1
+            }
+          python3 - "$RUNNER_TEMP/frontier-v74.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert r["lane"]=="continuous-start" and r["status"]=="advanced"
+          assert r["observed_entry"]==0x8000403C and r["observed_pc"]==0x80000500
+          assert r["stage"]==74 and r["pass_markers"]>=1
+          print("PASS: owner-original V74 continuous checkpoint authenticated")
+          PY
+      - name: Verify owner-original Wii external vector handler entry (V75)
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 research/native_recomp/boot_progress.py \
+            --lane continuous-start --baseline "$RUNNER_TEMP/frontier-v74.json" \
+            --require-progress --report "$RUNNER_TEMP/frontier-v75.json" \
+            --diagnostic-runner V75 \
+            --timeout 1400 --expected-entry 0x8000403C --expected-pc 0x80526CE0 \
+            --dol "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            --sha256 16a09adcf1987c1f3617d10f3a1cb830f32886afb583f9f8f88e0963ae5fe1f4 \
+            -- bash research/native_recomp/run_v75_continuous_external_vector.sh \
+              "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v75-private.log" 2>&1 || {
+              grep -E '^BOOT_DIAGNOSTIC stage=V75\.(runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v75-private.log" || true
+              grep -E '^BOOT_DIAGNOSTIC assertion_id=V75\.[0-9]{3}$' "$RUNNER_TEMP/v75-private.log" || true
+              echo 'V75 original Wii guest checkpoint refused; proprietary log withheld' >&2
+              exit 1
+            }
+          python3 - "$RUNNER_TEMP/frontier-v75.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert r["lane"]=="continuous-start" and r["status"]=="advanced"
+          assert r["observed_entry"]==0x8000403C and r["observed_pc"]==0x80526CE0
+          assert r["stage"]==75 and r["pass_markers"]>=1
+          print("PASS: owner-original V75 continuous checkpoint authenticated")
+          PY
       - name: Remove private originals and temporary translations
         if: always()
         run: |
@@ -1713,4 +1803,7 @@ jobs:
             "$RUNNER_TEMP/v69-private.log" "$RUNNER_TEMP/frontier-v69.json" \
             "$RUNNER_TEMP/v70-private.log" "$RUNNER_TEMP/frontier-v70.json" \
             "$RUNNER_TEMP/v71-private.log" "$RUNNER_TEMP/frontier-v71.json" \
-            "$RUNNER_TEMP/v72-private.log" "$RUNNER_TEMP/frontier-v72.json"
+            "$RUNNER_TEMP/v72-private.log" "$RUNNER_TEMP/frontier-v72.json" \
+            "$RUNNER_TEMP/v73-private.log" "$RUNNER_TEMP/frontier-v73.json" \
+            "$RUNNER_TEMP/v74-private.log" "$RUNNER_TEMP/frontier-v74.json" \
+            "$RUNNER_TEMP/v75-private.log" "$RUNNER_TEMP/frontier-v75.json"
