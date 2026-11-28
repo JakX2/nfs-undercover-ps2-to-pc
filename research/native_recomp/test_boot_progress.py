@@ -86,7 +86,7 @@ class BootProgressTests(unittest.TestCase):
         self.assertNotIn(secret,self.report.read_text())
 
 
-    def test_v71_v77_sequential_guest_checkpoints(self):
+    def test_v71_v80_sequential_guest_checkpoints(self):
         def command(pc,stage):
             return ("print('PASS: synthetic',"
                     f"'BOOT_PROGRESS entry=0x8000403C pc=0x{pc:08X} stage={stage}',"
@@ -95,7 +95,8 @@ class BootProgressTests(unittest.TestCase):
         baseline=self.root/"baseline.json"
         for stage,pc in ((71,0x805195EC),(72,0x8052A430),
                          (73,0x80529718),(74,0x80000500),(75,0x80526CE0),
-                         (76,0x80519318),(77,0x80529434)):
+                         (76,0x80519318),(77,0x80529434),
+                         (79,0x805190C0),(80,0x8052A51C)):
             self.report.replace(baseline)
             rc,data=self.invoke(command(pc,stage),
                                 ["--baseline",str(baseline),"--require-progress",
@@ -106,8 +107,8 @@ class BootProgressTests(unittest.TestCase):
             self.assertEqual(data["observed_pc"],pc)
             self.assertEqual(data["stage"],stage)
 
-    def test_v71_v77_failure_diagnostics_are_redacted(self):
-        for version in (71,72,73,74,75,76,77):
+    def test_v71_v80_failure_diagnostics_are_redacted(self):
+        for version in (71,72,73,74,75,76,77,79,80):
             marker=f"V{version}"
             secret=f"private-{marker}-original-bytes"
             code=(f"print('{marker}_STAGE fixture_generated',flush=True);"
