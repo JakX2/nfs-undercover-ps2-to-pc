@@ -129,6 +129,21 @@ class WindowsNativeRfi(unittest.TestCase):
         with self.assertRaises(ValueError):
             patch_label(label+tick+si,pc,word,trace='scheduler_trace')
 
+    def test_direct_second_vector_host_dispatch_preserves_validation(self):
+        header=(HERE/"wii_live_irq_return_binding_v922.h").read_text()
+        begin=header.index("template<class C>void observe(uint32_t pc,C& c){")
+        end=header.index("    if(route.stage()==4u){",begin)
+        branch=header[begin:end]
+        self.assertIn("if(reentry.stage()==1u){",branch)
+        self.assertIn("route.stage()!=3u||!pending_enabled()",branch)
+        self.assertIn("!reentry.outer_poll(c,cause(),mask(),v850::held(c))",branch)
+        self.assertEqual(branch.count("reentry.outer_poll("),1)
+        self.assertEqual(branch.count("reentry.vector_entry("),1)
+        self.assertLess(branch.index("reentry.outer_poll("),branch.index("advance(c,true)"))
+        self.assertLess(branch.index("advance(c,true)"),branch.index("reentry.vector_entry("))
+        self.assertIn("V932_REENTRY_POLL same_tick=1 no_guest_instruction=1",branch)
+        self.assertNotIn("++c.inst_count",branch)
+        self.assertNotIn("++ctx.inst_count",branch)
     def test_authenticated_guest_label_never_skips_original_instruction(self):
         pc=0x80010000;word=0x60000000
         label=f'loc_{pc:X}: ;\n    // 0x{pc:08X}: {word:08X}\n    ++ctx.inst_count;\n'

@@ -26,6 +26,7 @@ on:
       - 'research/native_recomp/prepare_v663_external_entry.py'
       - 'research/native_recomp/test_v663_external_entry.py'
       - 'research/native_recomp/test_v922_handoff_native_compile.py'
+      - 'research/native_recomp/wii_live_irq_return_binding_v922.h'
       - 'research/native_recomp/windows_transfer_prefix_v751.py'
       - 'research/native_recomp/windows_transfer_return_v752.py'
       - 'research/native_recomp/windows_transfer_suffix_v753.py'

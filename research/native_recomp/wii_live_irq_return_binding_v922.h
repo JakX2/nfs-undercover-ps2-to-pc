@@ -63,6 +63,14 @@ template<class C>bool poll(C& c){
 }
 template<class C>void observe(uint32_t pc,C& c){
     if(reentry.stage()){
+        // Guest-only dispatch can deliver the original vector callback
+        // directly, without a second host-only poll. Validate the same
+        // exact pending IRQ state and instruction tick at this boundary.
+        if(reentry.stage()==1u){
+            if(route.stage()!=3u||!pending_enabled()||
+               !reentry.outer_poll(c,cause(),mask(),v850::held(c)))reject(4);
+            std::cout<<"V932_REENTRY_POLL same_tick=1 no_guest_instruction=1"<<std::endl;
+        }
         if(!advance(c,true)||!reentry.vector_entry(c,pc,cause(),mask(),v850::held(c)))reject(4);
         std::cout<<std::dec<<"V932_REENTRY_RESULT native_rfi=1 second_exception=1 vector_entry=1 restored_context=1 visits="
             <<route.visits()<<" device_held=1 resumed_instruction_executed=0 boot_verified=0"<<std::endl;std::_Exit(0);
