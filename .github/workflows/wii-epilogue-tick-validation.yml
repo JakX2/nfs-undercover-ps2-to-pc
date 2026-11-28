@@ -1,0 +1,29 @@
+name: Wii V438 Owner Epilogue Tick Validation
+on:
+  push:
+    branches: [research/wii-epilogue-tick-validation]
+permissions:
+  contents: read
+jobs:
+  focused-original-free-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate focused owner runner shell syntax
+        run: |
+          set -euo pipefail
+          bash -n research/native_recomp/run_owner_epilogue_v737.sh
+          bash -n research/native_recomp/run_owner_live_epilogue_v762.sh
+          bash -n research/native_recomp/run_owner_irq_join_v923.sh
+      - name: Verify native tick contracts and dual-policy callbacks
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s research/native_recomp -p test_v438_native_tick.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_v438_guest_only_return_contracts.py -v
+      - name: Verify live epilogue and owner RFI contracts
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s research/native_recomp -p test_v923_windows_scheduler_return.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_v767_live_epilogue.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_v737_epilogue_shape.py -v
