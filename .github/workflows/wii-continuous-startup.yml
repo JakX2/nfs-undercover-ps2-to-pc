@@ -1837,6 +1837,7 @@ jobs:
             > "$RUNNER_TEMP/v77-private.log" 2>&1 || {
               grep -E '^BOOT_DIAGNOSTIC stage=V77\.(runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v77-private.log" || true
               grep -E '^BOOT_DIAGNOSTIC assertion_id=V77\.[0-9]{3}$' "$RUNNER_TEMP/v77-private.log" || true
+              grep -E '^BOOT_DIAGNOSTIC preflight=V77\.(0[0-9]|1[0-4])$' "$RUNNER_TEMP/v77-private.log" || true
               echo 'V77 original Wii guest checkpoint refused; proprietary log withheld' >&2
               exit 1
             }

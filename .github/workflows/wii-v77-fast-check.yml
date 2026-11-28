@@ -113,8 +113,32 @@ jobs:
           grep -E '^V77_ACK_STATE ctrl=[01] flag=[01] waiting=[01] returned=[01] queued=[01] writes=[01] read=[01]$' "$RUNNER_TEMP/v77-focused.log" || true
           grep -Fx 'BOOT_PROGRESS entry=0x8000403C pc=0x80529434 stage=77' "$RUNNER_TEMP/v77-focused.log"
           echo 'PASS: V77 original Wii ACK return with native reply checkpoint verified'
+      - name: Verify native V76 then V77 on one reused NWii source tree
+        run: |
+          set -euo pipefail
+          umask 077
+          here=research/native_recomp
+          bash "$here/run_v76_continuous_irq_dispatch.sh" \
+            "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v76-reuse.log" 2>&1 || {
+              grep -E '^V76_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v76-reuse.log" || true
+              echo 'V76 shared-source predecessor refused; owner details withheld' >&2
+              exit 1
+            }
+          grep -Fx 'BOOT_PROGRESS entry=0x8000403C pc=0x80519318 stage=76' "$RUNNER_TEMP/v76-reuse.log"
+          bash "$here/run_v77_continuous_ipc_ack.sh" \
+            "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v77-reuse.log" 2>&1 || {
+              grep -E '^V77_RUNNER_ABORT phase=(0[0-9]|1[0-4])$' "$RUNNER_TEMP/v77-reuse.log" || true
+              grep -E '^V77_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v77-reuse.log" || true
+              echo 'V77 shared-source continuation refused; owner details withheld' >&2
+              exit 1
+            }
+          grep -Fx 'BOOT_PROGRESS entry=0x8000403C pc=0x80529434 stage=77' "$RUNNER_TEMP/v77-reuse.log"
+          echo 'PASS: original Wii V76 and V77 shared original-free translator source'
       - name: Remove private originals and generated code
         if: always()
         run: |
           rm -rf -- "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals" \
-            "$RUNNER_TEMP/v77-focused.json" "$RUNNER_TEMP/v77-focused.log"
+            "$RUNNER_TEMP/v77-focused.json" "$RUNNER_TEMP/v77-focused.log" \
+            "$RUNNER_TEMP/v76-reuse.log" "$RUNNER_TEMP/v77-reuse.log"

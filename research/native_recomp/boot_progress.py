@@ -367,6 +367,15 @@ def run(args: argparse.Namespace) -> int:
             if prefix + "_STAGE " + stage in lines:
                 print(f"BOOT_DIAGNOSTIC stage={prefix}.{stage}")
         if prefix in ("V35", "V36", "V37", "V38", "V39", "V40", "V41", "V42", "V43", "V44", "V45", "V46", "V47", "V48", "V49", "V50", "V51", "V52", "V53", "V54", "V55", "V56", "V57", "V58", "V59", "V60", "V61", "V62", "V63", "V64", "V65", "V66", "V67", "V68", "V69", "V70", "V71", "V72", "V73", "V74", "V75", "V76", "V77", "V79", "V80", "V81", "V82", "V83", "V84", "V85"):
+            # The V77 shared-tree preflight can fail before any stage marker.
+            # Only this exact bounded phase number is printable, not stderr.
+            if prefix == "V77":
+                candidate = re.compile(r"^V77_RUNNER_ABORT phase=(0[0-9]|1[0-4])$")
+                for line in lines:
+                    match = candidate.fullmatch(line)
+                    if match:
+                        print(f"BOOT_DIAGNOSTIC preflight=V77.{match[1]}")
+                        break
             # A bounded numeric ID derived only from the public original-free
             # harness assertion literals. Never surface the private log itself.
             valid = re.compile(rf"^{prefix}_NATIVE_ASSERTION id=([0-9]{{3}})$")

@@ -11,12 +11,23 @@ root="$(cd "$1" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
 owner="$(realpath "$2")"
 work="$(mktemp -d)"
-trap 'rm -rf -- "$work"' EXIT
+# A private failure must not publish host paths, owner input, original words
+# or generated code. The current source-only bootstrap phase is sufficient.
+phase=0
+cleanup_v77(){
+  local status=$?
+  if (( status != 0 )); then
+    printf 'V77_RUNNER_ABORT phase=%02d\n' "$phase" >&2
+  fi
+  rm -rf -- "$work"
+}
+trap cleanup_v77 EXIT
 umask 077
 
 python3 "$here/verify_perf_combo_v29.py" "$root" > "$work/verify-runtime.log" 2>&1 || {
   echo 'V71 inherited performance/HID4 runtime invalid' >&2; exit 1;
 }
+phase=1
 python3 - "$root" "$here" > "$work/verify-cache.log" 2>&1 <<'PY'
 import sys
 from pathlib import Path
@@ -33,9 +44,12 @@ assert all(ctx.count(anchor)==0 for anchor in (
 assert emit.count(EMIT_AFTER)==1 and emit.count(ISYNC_AFTER)==1
 print("PASS: V71 reused verified V40 256-entry guest cache trace and emitter")
 PY
+phase=2
 g++ -std=c++20 -O2 -Wall -Wextra -Werror "$here/test_exi_id_device_v56.cpp" -o "$work/exi-device-test"
 "$work/exi-device-test"
+phase=3
 python3 "$here/test_jump_table_patch_v58.py"
+phase=4
 g++ -std=c++20 -O2 -I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" \
   "$here/test_jump_table_analyzer_v58.cpp" "$root/nWiiAnalyzer/src/analyzer.cpp" \
   "$root/nWiiAnalyzer/src/dolphin_sigdb.cpp" "$root/nWiiAnalyzer/src/signature_scanner.cpp" \
@@ -43,8 +57,10 @@ g++ -std=c++20 -O2 -I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" 
     echo 'V72 original-free jump-table analyzer test compile failed' >&2; exit 1;
   }
 "$work/jump-table-test"
+phase=5
 python3 "$here/apply_explicit_tail_roots_v71.py" "$root" --strict-native
 python3 "$here/apply_explicit_backward_tails_v76.py" "$root"
+phase=6
 g++ -std=c++20 -O2 -I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" \
   "$here/test_explicit_backward_tails_v76.cpp" "$root/nWiiAnalyzer/src/analyzer.cpp" \
   "$root/nWiiAnalyzer/src/dolphin_sigdb.cpp" "$root/nWiiAnalyzer/src/signature_scanner.cpp" \
@@ -52,6 +68,7 @@ g++ -std=c++20 -O2 -I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" 
     echo 'V72 original-free tail-root analyzer compile failed' >&2; exit 1;
   }
 "$work/tail-root-test"
+phase=7
 g++ -std=c++20 -O2 -Wall -Wextra -Werror "$here/test_exi_sram_device_v60.cpp" -o "$work/sram-device-test"
 "$work/sram-device-test"
 g++ -std=c++20 -O2 -Wall -Wextra -Werror -I"$root/nWiiRuntime/include" \
@@ -67,6 +84,7 @@ g++ -std=c++20 -O2 -Wall -Wextra -Werror -I"$root/nWiiRuntime/include" "$here/te
 python3 "$here/test_dcbz_patch_v67.py"
 g++ -std=c++20 -O2 -Wall -Wextra -Werror "$here/test_flat_cacheline_zero_v67.cpp" -o "$work/dcbz-test"
 "$work/dcbz-test"
+phase=8
 echo 'V77_STAGE runtime_cache_trace_verified'
 
 python3 "$here/make_start_to_ipc_ack_v77.py" "$owner" "$work/private.dol"   > "$work/build-private.log" 2>&1 || {
@@ -74,10 +92,12 @@ python3 "$here/make_start_to_ipc_ack_v77.py" "$owner" "$work/private.dol"   > "$
     echo 'V71 fixture construction failed; owner details withheld' >&2; exit 1;
   }
 echo 'V77_STAGE fixture_generated'
+phase=9
 python3 "$here/test_v77_continuous_ipc_ack_geometry.py" "$work/private.dol" "$owner"   > "$work/private-geometry.log" 2>&1 || {
     echo 'V71 STM geometry guard failed' >&2; exit 1;
   }
 echo 'V77_STAGE geometry_verified'
+phase=10
 
 g++ -std=c++20 -O2 -Wall -Wextra -Wno-sign-compare -Wno-unused-variable \
   -I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" -I"$root/nWiiRecomp/include" \
@@ -93,12 +113,14 @@ g++ -std=c++20 -O2 -Wall -Wextra -Wno-sign-compare -Wno-unused-variable \
     echo 'V73 generator compilation failed; details withheld' >&2; exit 1;
   }
 echo 'V77_STAGE generator_compiled'
+phase=11
 mkdir "$work/generated"
 "$work/generator" "$work/private.dol" "$work/generated" owner   > "$work/generation.log" 2>&1 || {
     python3 "$here/classify_v67_generator_failure.py" "$work/generation.log" "$here/generate_start_to_ipc_ack_v77.cpp"
     echo 'V72 original PPC generator guards failed; details withheld' >&2; exit 1;
   }
 echo 'V77_STAGE generation_complete'
+phase=12
 # Compile public harness and private generated source independently to
 # classify warnings without ever showing private source or diagnostics.
 for unit in harness generated loader; do
@@ -119,6 +141,7 @@ g++ "$work/harness.o" "$work/generated.o" "$work/loader.o" \
     echo 'V72 original translated native compilation failed' >&2; exit 1;
   }
 echo 'V77_STAGE native_compiled'
+phase=13
 "$work/native" "$work/private.dol" owner "$owner" > "$work/private-native.log" 2>&1 || {
   python3 "$here/classify_v67_native_failure.py" \
     "$work/private-native.log" "$here/test_start_to_ipc_ack_v77.cpp" || \
@@ -137,6 +160,7 @@ echo 'V77_STAGE native_compiled'
   exit 1
 }
 echo 'V77_STAGE native_test_passed'
+phase=14
 grep -E '^V77_ACK_STATE ctrl=[01] flag=[01] waiting=[01] returned=[01] queued=[01] writes=[01] read=[01]$' "$work/private-native.log" | sort -u
 grep -E '^V76_DISPATCH_STATE index=[01] context=[01] route=[01] masked=[01] ack=[01] pi=[01] mask=[01]$' "$work/private-native.log" | sort -u
 grep -E '^V75_VECTOR_STATE index=[01] context=[01] pc=[01] msr=[01] gpr=[01] special=[01]$' "$work/private-native.log" | sort -u
