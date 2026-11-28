@@ -5,6 +5,7 @@ on:
     paths:
       - 'research/native_recomp/*v68*'
       - 'research/native_recomp/*jump_table*v58*'
+      - 'research/native_recomp/boot_progress.py'
       - '.github/workflows/wii-v68-fast-check.yml'
   workflow_dispatch:
 permissions:
