@@ -13,6 +13,7 @@ CMP=CALL+4
 CONDITION=CALL+8
 EXIT_CALL=CALL+12
 EXPECTED_CALLEE=0x8052F830
+EXPECTED_EXIT_CALLEE=0x805293B0
 
 def branch16_dest(word:int,pc:int)->int:
     if word>>26!=16 or (word&1):
@@ -35,9 +36,18 @@ def analyze(words:tuple[int,int,int,int])->dict[str,int]:
     compare_imm=cmpword&0xFFFF
     compare_zero=int(compare_imm==0)
     test_eq=int(bi==bf*4+2 and not (bo&16))
+    branch_target=branch16_dest(words[2],CONDITION)
+    # Reject changed control flow instead of merely reporting its shape.
+    # A returned value of one is the verified original retry condition.
+    if reg!=3 or bf!=0 or compare_imm!=1 or (cmpword&0x00600000):
+        raise ValueError("V131 original r3 == 1 comparison differs")
+    if bo!=12 or bi!=2 or (words[2]&2) or branch_target!=CALL:
+        raise ValueError("V131 original equality back-edge differs")
+    if follow!=EXPECTED_EXIT_CALLEE:
+        raise ValueError("V131 original post-retry call differs")
     return dict(cmp_reg=reg,cmp_field=bf,compare_imm=compare_imm,compare_zero=compare_zero,
-                branch_bo=bo,branch_bi=bi,branch_target=branch16_dest(words[2],CONDITION),
-                retry_back=int(branch16_dest(words[2],CONDITION)==CALL),
+                branch_bo=bo,branch_bi=bi,branch_target=branch_target,
+                retry_back=int(branch_target==CALL),
                 tests_equal=test_eq,retry_on_equal=int(test_eq and bool(bo&8)),
                 next_call=follow)
 
