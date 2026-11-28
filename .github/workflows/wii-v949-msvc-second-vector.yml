@@ -10,6 +10,8 @@ on:
       - 'research/native_recomp/wii_pending_external_reentry_v932.h'
       - 'research/native_recomp/wii_external_return_v706.h'
       - 'research/native_recomp/test_second_vector_v940.cpp'
+      - 'research/native_recomp/test_second_si_dispatch_v944.cpp'
+      - 'research/native_recomp/wii_second_si_dispatch_v944.h'
 permissions:
   contents: read
 jobs:
@@ -33,4 +35,10 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit 1 }
             if (($output -join [Environment]::NewLine) -notmatch 'V940_SECOND_VECTOR_WITNESS synthetic=1 valid=1 refused=15 original_execution=0') { exit 1 }
             Write-Output "V949_MSVC_WITNESS mode=$mode valid=1 refused=15 original_execution=0"
+            $dispatch = Join-Path $build "Release/v951_dispatch_$mode.exe"
+            if (-not (Test-Path $dispatch -PathType Leaf)) { exit 1 }
+            $dispatchOutput = & $dispatch 2>&1
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            if (($dispatchOutput -join [Environment]::NewLine) -notmatch 'V944_SECOND_DISPATCH synthetic=1 valid=1 refused=16 pi_reads=1 captured_context=1 original_execution=0') { exit 1 }
+            Write-Output "V951_MSVC_WITNESS mode=$mode valid=1 refused=16 original_execution=0"
           }
