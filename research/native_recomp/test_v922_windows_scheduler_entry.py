@@ -127,7 +127,9 @@ template<class C>void dispatcher_resume(C& c,uint32_t pc,uint32_t w){
         self.assertIn('if(v726::witness.stage()!=5u||!v850::held(c))reject(6);',out)
         # Calling the helper twice at one tick is idempotent while held.
         self.assertIn('return v850::held(c)||advance_restore(c);',out)
-        self.assertIn('if(!restore_enabled()||restore.stage()!=1u',out)
+        self.assertIn('if(!restore_enabled())cause=1u;',out)
+        self.assertIn('V919_RESTORE_ENTRY_INVALID reason=',out)
+        self.assertLess(out.index('if(scheduler_handoff){'),out.index('if(!restore_enabled())cause=1u;'))
         self.assertIn('if(!v850::held(c)||!v726::witness.poll(c,true))reject(5);',out)
         self.assertLess(out.index('if(scheduler_pending||scheduler_traced)scheduler_refusal(1);'),
                         out.index('scheduler_handoff=true;'))

@@ -161,13 +161,15 @@ def patch_post_handler_observers(s):
     anchor='template<class C>void observe(uint32_t pc,C& c){'
     s=replace_exact(s,anchor,'inline thread_local bool scheduler_handoff=false;\n'+anchor)
     old='''template<class C>void observe(uint32_t pc,C& c){
-    if(!restore_enabled()||restore.stage()!=1u||!v850::held(c)||!restore.entry(c,pc))reject(6);'''
+    unsigned cause=0u;
+    if(!restore_enabled())cause=1u;'''
     new='''template<class C>void observe(uint32_t pc,C& c){
     if(scheduler_handoff){
         if(v726::witness.stage()!=5u||!v850::held(c))reject(6);
         return;
     }
-    if(!restore_enabled()||restore.stage()!=1u||!v850::held(c)||!restore.entry(c,pc))reject(6);'''
+    unsigned cause=0u;
+    if(!restore_enabled())cause=1u;'''
     s=replace_exact(s,old,new)
     old='''template<class C>bool poll(C& c){
     if(!v850::held(c)||!v726::witness.poll(c,true))reject(5);'''
