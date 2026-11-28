@@ -84,18 +84,28 @@ template<class C>void restore_before(C& c,uint32_t pc,uint32_t w){
 '''+a)
     a='    if(status_reg<32u){'
     s=replace_exact(s,a,'''    if(restore.stage()){
-        if(!v850::held(c)||ordinal||kind)reject(6);
+        auto refuse_restore_tail=[](unsigned code,unsigned stage){
+            // Bounded public categories; preserve original guest registers,
+            // RAM and service state rather than constructing a return.
+            std::cout<<"V919_RESTORE_TAIL_INVALID reason="<<code<<" stage="<<stage<<std::endl;
+            reject(6);
+        };
+        if(!v850::held(c)||ordinal||kind)refuse_restore_tail(1u,restore.stage());
         if(restore.stage()==3u){
-            if(!restore.returned(c,pc)||restore.visits()!=16u||
-               !v726::witness.restore_returned(c,pc,restore.visits(),true,12u)||
-               !epilogue_guard.start(c,epilogue_labels,pc))reject(6);
+            if(!restore.returned(c,pc))refuse_restore_tail(2u,restore.stage());
+            if(restore.visits()!=16u)refuse_restore_tail(3u,restore.stage());
+            if(!v726::witness.restore_returned(c,pc,restore.visits(),true,12u))
+                refuse_restore_tail(4u,restore.stage());
+            if(!epilogue_guard.start(c,epilogue_labels,pc))
+                refuse_restore_tail(5u,restore.stage());
             std::cout<<"V919_RESTORE_RETURN original_return=1 visits=16 gprs=15 follow_held=1"<<std::endl;
         }
-        if(restore.stage()!=4u||!epilogue_guard.before(c,pc,w,0u,0u)||
-           !v726::witness.before(c,pc,w,true))reject(6);
+        if(restore.stage()!=4u)refuse_restore_tail(6u,restore.stage());
+        if(!epilogue_guard.before(c,pc,w,0u,0u))refuse_restore_tail(7u,restore.stage());
+        if(!v726::witness.before(c,pc,w,true))refuse_restore_tail(8u,restore.stage());
         if(w==0x4e800020u){
             if(v726::witness.stage()!=3u||epilogue_guard.visits()!=epilogue_labels.size()||
-               epilogue_guard.writes())reject(6);
+               epilogue_guard.writes())refuse_restore_tail(9u,restore.stage());
             std::cout<<"V919_HANDLER_EPILOGUE original_restore_return=1 gprs=15 abi=1 blr_boundary=1 handler_return=0 boot_verified=0"<<std::endl;
             std::_Exit(0);
         }
