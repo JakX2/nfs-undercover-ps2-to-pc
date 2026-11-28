@@ -33,5 +33,21 @@ class AsyncSubmitTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/"run.sh";p.write_text(s)
             subprocess.run(["bash","-n",str(p)],check=True)
+    def test_owner_workflow_shared_v85_v86_predecessor_reentry(self):
+        wf=(HERE.parent.parent/'.github/workflows/wii-v86-stm-ioctl.yml').read_text()
+        a=wf.index('- name: Verify original V85 then V86 on one reused NWii source tree')
+        b=wf.index('- name: Remove private originals and generated code',a)
+        step=wf[a:b]
+        self.assertLess(step.index('run_v85_continuous_both_stm_opens.sh'),
+                        step.index('run_v86_continuous_stm_ioctl.sh'))
+        for stage,pc in ((85,'0x805265AC'),(86,'0x805195EC')):
+            self.assertIn(f'BOOT_PROGRESS entry=0x8000403C pc={pc} stage={stage}',step)
+            self.assertIn(f'v{stage}-shared.log',step)
+            self.assertIn(f'^V{stage}_STAGE ',step)
+            self.assertIn('owner details withheld',step)
+            self.assertIn(f'"$RUNNER_TEMP/v{stage}-shared.log"',wf[b:])
+        self.assertIn('set -euo pipefail',step)
+        self.assertIn('> "$RUNNER_TEMP/v85-shared.log" 2>&1',step)
+        self.assertIn('> "$RUNNER_TEMP/v86-shared.log" 2>&1',step)
 if __name__=="__main__":
     unittest.main()
