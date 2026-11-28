@@ -140,9 +140,16 @@ class WindowsNativeRfi(unittest.TestCase):
         self.assertEqual(branch.count("reentry.outer_poll("),1)
         self.assertEqual(branch.count("reentry.vector_entry("),1)
         self.assertLess(branch.index("reentry.outer_poll("),branch.index("advance(c,true)"))
-        self.assertLess(branch.index("advance(c,true)"),branch.index("reentry.vector_entry("))
+        self.assertLess(branch.index("advance(c,true,true)"),branch.index("reentry.vector_entry("))
         self.assertIn("V932_REENTRY_POLL same_tick=1 no_guest_instruction=1",branch)
         self.assertNotIn("++c.inst_count",branch)
+        advance=header[header.index("template<class C>bool advance("):
+                       header.index("template<class C>void begin(")]
+        self.assertIn("route.stage()!=3u||reentry.stage()!=2u",advance)
+        self.assertIn("second_vector?v861::device.held()",advance)
+        self.assertIn("v861::device.observe_dispatch(c.inst_count)",advance)
+        self.assertLess(advance.index("second_vector?v861::device.held()"),
+                        advance.index("v861::device.observe_dispatch(c.inst_count)"))
         self.assertNotIn("++ctx.inst_count",branch)
     def test_authenticated_guest_label_never_skips_original_instruction(self):
         pc=0x80010000;word=0x60000000

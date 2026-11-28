@@ -20,10 +20,17 @@ inline uint32_t mask(){return nwii::runtime::hw::pi_intmr.load();}
              <<" stage="<<route.stage()<<" visits="<<route.visits()<<std::endl;std::_Exit(126);
 }
 inline void event(){std::cout<<"V922_IRQ_RETURN_STAGE n="<<route.stage()<<std::endl;}
-template<class C>bool advance(C& c,bool outer=false){
+template<class C>bool advance(C& c,bool outer=false,bool second_vector=false){
+    // V861 authenticates exactly two wireless callback/handler return
+    // dispatch edges. The pending second IRQ vector is a different host
+    // dispatch edge: keep the held wireless device read-only, without
+    // consuming a third wireless return or manufacturing a guest tick.
+    if(second_vector&&(!outer||route.stage()!=3u||reentry.stage()!=2u||
+                       !pending_enabled()))return false;
     if(outer){
         if(!observe_completed_callback_dispatch(si_transfer_device,c.inst_count)||
-           (v861::active()&&!v861::device.observe_dispatch(c.inst_count)))return false;
+           (v861::active()&&!(second_vector?v861::device.held():
+                             v861::device.observe_dispatch(c.inst_count))))return false;
     }else if(!si_transfer_device.after_return_at(c.inst_count)||
              (v861::active()&&!v861::device.observe(c.inst_count)))return false;
     return v850::held(c);
@@ -71,7 +78,7 @@ template<class C>void observe(uint32_t pc,C& c){
                !reentry.outer_poll(c,cause(),mask(),v850::held(c)))reject(4);
             std::cout<<"V932_REENTRY_POLL same_tick=1 no_guest_instruction=1"<<std::endl;
         }
-        if(!advance(c,true)||!reentry.vector_entry(c,pc,cause(),mask(),v850::held(c)))reject(4);
+        if(!advance(c,true,true)||!reentry.vector_entry(c,pc,cause(),mask(),v850::held(c)))reject(4);
         std::cout<<std::dec<<"V932_REENTRY_RESULT native_rfi=1 second_exception=1 vector_entry=1 restored_context=1 visits="
             <<route.visits()<<" device_held=1 resumed_instruction_executed=0 boot_verified=0"<<std::endl;std::_Exit(0);
     }
