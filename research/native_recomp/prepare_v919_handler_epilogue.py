@@ -69,7 +69,17 @@ template<class C>void observe(uint32_t pc,C& c){
 }
 template<class C>void restore_before(C& c,uint32_t pc,uint32_t w){
     if(!active())return;
-    if(!restore_enabled()||restore.stage()!=2u||!advance_restore(c)||!restore.before(c,pc,w))reject(6);
+    unsigned cause=0u;
+    if(!restore_enabled()||restore.stage()!=2u)cause=1u;
+    else if(!advance_restore(c))cause=2u;
+    else if(!restore.before(c,pc,w))cause=3u;
+    if(cause){
+        // Publish only the bounded witness state. Original instruction words,
+        // addresses and CPU/IOS register contents remain private.
+        std::cout<<"V919_RESTORE_BEFORE_INVALID reason="<<cause<<" stage="
+                 <<restore.stage()<<" witness="<<restore.failure()<<std::endl;
+        reject(6);
+    }
 }
 '''+a)
     a='    if(status_reg<32u){'

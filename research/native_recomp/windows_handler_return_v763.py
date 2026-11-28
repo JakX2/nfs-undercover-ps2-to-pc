@@ -11,6 +11,7 @@ from audit_v852_callback_return import CALLBACK_RETURN
 from audit_v870_handler_suffix import inspect as audit_suffix, BAD as SUFFIX_FAULT
 RESTORE_FAULT = rb'V919_RESTORE_ENTRY_INVALID reason=[1-4] stage=[0-8]'
 RESTORE_START_FAULT = rb'V919_RESTORE_START_INVALID reason=[1-4]'
+RESTORE_BEFORE_FAULT = rb'V919_RESTORE_BEFORE_INVALID reason=[1-3] stage=[0-4] witness=[0-6]'
 from audit_v920_handler_return import inspect as audit_return, RETURN as HANDLER_RETURN
 from windows_combined_callback_v762 import inspect_completed as callback_return, diagnostic as prior
 from windows_startup_scope_v434 import MAX_LOG
@@ -55,4 +56,5 @@ def diagnostic(line: bytes) -> bool:
         prior(line) or re.fullmatch(SUFFIX_FAULT, line) is not None
         or re.fullmatch(RESTORE_FAULT, line) is not None
         or re.fullmatch(RESTORE_START_FAULT, line) is not None
+        or re.fullmatch(RESTORE_BEFORE_FAULT, line) is not None
     )
