@@ -86,6 +86,44 @@ class BootProgressTests(unittest.TestCase):
         self.assertNotIn(secret,self.report.read_text())
 
 
+    def test_v71_v72_sequential_guest_checkpoints(self):
+        def command(pc,stage):
+            return ("print('PASS: synthetic',"
+                    f"'BOOT_PROGRESS entry=0x8000403C pc=0x{pc:08X} stage={stage}',"
+                    "sep=chr(10))")
+        self.invoke(command(0x80519944,70),lane="continuous-start")
+        baseline=self.root/"baseline.json"
+        for stage,pc in ((71,0x805195EC),(72,0x8052A430)):
+            self.report.replace(baseline)
+            rc,data=self.invoke(command(pc,stage),
+                                ["--baseline",str(baseline),"--require-progress",
+                                 "--expected-pc",f"0x{pc:08X}"],
+                                lane="continuous-start")
+            self.assertEqual(rc,0)
+            self.assertEqual(data["status"],"advanced")
+            self.assertEqual(data["observed_pc"],pc)
+            self.assertEqual(data["stage"],stage)
+
+    def test_v71_v72_failure_diagnostics_are_redacted(self):
+        for version in (71,72):
+            marker=f"V{version}"
+            secret=f"private-{marker}-original-bytes"
+            code=(f"print('{marker}_STAGE fixture_generated',flush=True);"
+                  f"print('{marker}_NATIVE_ASSERTION id={version:03d}',flush=True);"
+                  f"print('{secret}',flush=True);"
+                  "raise SystemExit(7)")
+            args=["--lane","synthetic","--report",str(self.report),
+                  "--diagnostic-runner",marker,"--",sys.executable,"-c",code]
+            output=io.StringIO()
+            with contextlib.redirect_stdout(output),contextlib.redirect_stderr(io.StringIO()):
+                rc=main(args)
+            self.assertEqual(rc,1)
+            emitted=output.getvalue()
+            self.assertIn(f"BOOT_DIAGNOSTIC stage={marker}.fixture_generated",emitted)
+            self.assertIn(f"BOOT_DIAGNOSTIC assertion_id={marker}.{version:03d}",emitted)
+            self.assertNotIn(secret,emitted)
+            self.assertNotIn(secret,self.report.read_text())
+
     def test_regressed_stage_is_rejected(self):
         self.invoke("print('PASS: synthetic\\nBOOT_PROGRESS entry=0x8000403C pc=0x805208C4 stage=27')",
                     lane="continuous-start")
