@@ -19,6 +19,7 @@ SOURCES=(
     ("test_si_handler_return_v725.cpp","V725_HANDLER_RETURN synthetic=1 valid=3 refused=17"),
     ("test_external_return_v706.cpp","V706_EXTERNAL_RETURN synthetic=1 cases=22 valid=1 rejects=21"),
     ("test_irq_leaf_finish_dispatch_v927.cpp","V927_LEAF_DISPATCH synthetic=1 valid=2 refused=4"),
+    ("test_second_completion_ack_v950.cpp","V950_GUEST_DISPATCH synthetic=1 valid=1 refused=3"),
     ("test_cold_external_entry_v663.cpp","V663_EXTERNAL synthetic=1 rejects=16"),
     ("test_callback_prefix_v800.cpp","V804_CALLBACK_PREFIX synthetic=1 valid=3 refused=21"),
     ("test_callback_handoff_v808.cpp","V808_CALLBACK_HANDOFF synthetic=1 valid=2 refused=11"),
