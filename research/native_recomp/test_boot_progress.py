@@ -56,12 +56,12 @@ class BootProgressTests(unittest.TestCase):
         self.assertEqual(data["observed_pc"], 0x805208C4)
 
     def test_guest_pc_may_move_backward_on_later_stage(self):
-        self.invoke("print('PASS: synthetic\nBOOT_PROGRESS entry=0x8000403C pc=0x8052094C stage=69')",
+        self.invoke("print('PASS: synthetic\\nBOOT_PROGRESS entry=0x8000403C pc=0x8052094C stage=69')",
                     lane="continuous-start")
         baseline=self.root/"baseline.json"
         self.report.replace(baseline)
         rc,data=self.invoke(
-            "print('PASS: synthetic\nBOOT_PROGRESS entry=0x8000403C pc=0x80519944 stage=70')",
+            "print('PASS: synthetic\\nBOOT_PROGRESS entry=0x8000403C pc=0x80519944 stage=70')",
             ["--baseline",str(baseline),"--require-progress",
              "--expected-pc","0x80519944"],lane="continuous-start")
         self.assertEqual(rc,0)
