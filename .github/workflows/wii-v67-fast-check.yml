@@ -13,7 +13,25 @@ concurrency:
   group: wii-v67-focus-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  original-free-v67:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate V67 arena-clear fixture, classification and native source guards
+        run: |
+          set -euo pipefail
+          bash -n research/native_recomp/run_v67_continuous_arena_clear.sh
+          python3 -m py_compile \
+            research/native_recomp/make_start_to_arena_clear_v67.py \
+            research/native_recomp/test_v67_continuous_arena_clear_geometry.py \
+            research/native_recomp/classify_v67_fixture_failure.py \
+            research/native_recomp/classify_v67_generator_failure.py \
+            research/native_recomp/classify_v67_compile_failure.py \
+            research/native_recomp/classify_v67_native_failure.py
+          python3 research/native_recomp/test_dcbz_patch_v67.py
   focused-owner-v67:
+    needs: original-free-v67
     if: vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
