@@ -1,6 +1,17 @@
-# NFS Undercover PS2/Wii → Carbon PC
+# Need for Speed: Undercover (PS2/Wii) native PC port research
 
-Research repository for an **offline native-format porting investigation**. This is **not yet a playable PC port**.
+Research project prioritizing **ahead-of-time static recompilation of the original Wii PowerPC game into native Windows C++**, with PS2/Wii comparisons and Carbon PC engine/asset research as secondary workstreams. This is **not yet a playable PC port**.
+
+## Native Wii recompilation status (2026-11-28)
+
+Development: [draft PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36), branch `research/wii-native-recomp-preflight`. All original Wii executables, game assets, private PowerPC instruction slices and generated game-derived C++ remain private.
+
+- **Verified owner-original focused continuous `__start` execution:** [V67 arena clear](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46176188363) reached `0x80520944`, [V68 interrupt-enable return](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46176937921) reached `0x80520948`, and [V69 IPC-client return](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46176937958) reached `0x8052094C`, all from original entry `0x8000403C`.
+- **Deeper separately focused original execution:** [V130](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46124343808) reached guest function `0x8052F830`; [V131](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46177414341) authenticated its retry condition with `r3=1`, CR0 equality and the taken backward branch. This does **not** mean SC/IOS initialization or original startup has completed.
+- **Integrated continuous startup regression:** the last completed passing pipeline verified V66 at `0x80520908`. V67–V69 have been added to the same-step-advancing pipeline but still require a completed green integrated run.
+- **Native runtime and full-image work:** original Wii interrupt handler, RFI, scheduler/context and SI/IOS paths have passed individual owner-original tests. Complete native Windows executable linking has been demonstrated, but a successful full-game native boot, original `main`, first frame, frontend and gameplay **have not** been verified. See the [boot-first runbook](research/native_recomp/BOOT_FIRST_RUNBOOK.md).
+
+The original game's behavior remains the reference. Synthetic hardware/device contracts, directly entered functions, private owner-original execution, successful linking, complete boot and playable gameplay are distinct milestones. The draft PR stays draft until the latter are verified.
 
 ## Original-source world-stream findings
 
