@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """V87 original-free derivation and runner regression."""
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -28,8 +29,33 @@ class EventTest(unittest.TestCase):
         self.assertIn("BOOT_PROGRESS entry=0x8000403C pc=0x805265D4 stage=87",s)
         self.assertIn("V87_DEFERRED",s)
         self.assertIn("restore_stm_ioctl_v86.py",s)
+    def test_runner_bash_syntax(self):
+        # The portable geometry contract runs regardless of host shell.
+        # Linux CI also requires actual Bash syntax validation.
+        bash=shutil.which("bash")
+        if bash is None:
+            self.skipTest("Bash unavailable; runner geometry checked separately")
+        s=runner((HERE/"run_v79_continuous_reply_entry.sh").read_text())
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/"run.sh";p.write_text(s)
-            subprocess.run(["bash","-n",str(p)],check=True)
+            subprocess.run([bash,"-n",str(p)],check=True)
+    def test_owner_workflow_shared_v86_v87_predecessor_reentry(self):
+        wf=(HERE.parent.parent/".github/workflows/wii-v87-stm-event.yml").read_text()
+        a=wf.index("- name: Verify original V86 then V87 on one reused NWii source tree")
+        b=wf.index("- name: Remove private originals and generated code",a)
+        step=wf[a:b]
+        self.assertLess(step.index("run_v86_continuous_stm_ioctl.sh"),
+                        step.index("run_v87_continuous_stm_event.sh"))
+        for stage,pc in ((86,"0x805195EC"),(87,"0x805265D4")):
+            self.assertIn(f"BOOT_PROGRESS entry=0x8000403C pc={pc} stage={stage}",step)
+            self.assertIn(f"v{stage}-shared.log",step)
+            self.assertIn(f"^V{stage}_STAGE ",step)
+            self.assertIn("owner details withheld",step)
+            self.assertIn(f'"$RUNNER_TEMP/v{stage}-shared.log"',wf[b:])
+        self.assertIn("set -euo pipefail",step)
+        self.assertEqual(step.count("native_test_passed)$'"),2)
+        self.assertEqual(wf.count("- name: Remove private originals and generated code"),1)
+        self.assertEqual(wf.count("        if: always()"),1)
+        self.assertNotIn("native_test_passed)        if: always()",step)
 if __name__=="__main__":
     unittest.main()
