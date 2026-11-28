@@ -58,8 +58,10 @@ int main(){
         ctl.write(0,0,8u);need(visit());need(w.deselected(guest,tick));need(visit());
         need(w.returned(guest,tick)&&w.held()&&s.sram()==guest);
         if(trial==23){ctl.write(0,0,0x130u);need(!w.held());++refused;continue;}
-        if(trial==25){need(!w.observe_dispatch(tick+2)&&w.failure()==2);++refused;continue;}
-        need(w.observe_dispatch(++tick)&&w.held());
+        if(trial==25){need(!w.observe_dispatch(tick+(UNDERCOVER_WII_GUEST_ONLY_DISPATCH?1u:2u))&&w.failure()==2);++refused;continue;}
+        // Legacy host edges advance one tick; V438 host dispatch must not.
+        if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0) ++tick;
+        need(w.observe_dispatch(tick)&&w.held());
         if(trial==26){need(!w.observe_dispatch(tick)&&w.failure()==2);++refused;continue;}
         need(visit()&&w.held());++valid;
     }

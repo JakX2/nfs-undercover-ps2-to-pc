@@ -23,6 +23,7 @@ SOURCES=(
     ("test_callback_handoff_v808.cpp","V808_CALLBACK_HANDOFF synthetic=1 valid=2 refused=11"),
     ("test_wii_pending_external_reentry_v932.cpp","PASS: original-free recoverable pending-SI interrupt reentry"),
     ("test_live_epilogue_select_v1284.cpp","V1284_SELECT_EPILOGUE synthetic=1 valid=2 refused=28"),
+    ("test_wireless_profile_trace_v859.cpp","V859_WIRELESS_PROFILE valid=12 refused=16 bytes=44"),
 )
 
 

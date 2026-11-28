@@ -1,6 +1,12 @@
 #pragma once
 #include "wii_exi_profile_v501.h"
 #include "wii_wireless_sram_write_v857.h"
+#ifndef UNDERCOVER_WII_GUEST_ONLY_DISPATCH
+#define UNDERCOVER_WII_GUEST_ONLY_DISPATCH 0
+#endif
+static_assert(UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0 ||
+              UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 1,
+              "unknown native dispatch guest tick policy");
 namespace undercover::wii {
 // Bind V857 to the existing CPU-thread profile, not a new scheduler.
 // Call observe after each authenticated native instruction boundary.
@@ -48,11 +54,19 @@ public:
         }
         return stage()!=5u||held()?true:fail(5);
     }
-    // Outer dispatcher tick: no guest instruction or endpoint service.
-    // Only an already completed and still-held transaction can cross it.
+    // Outer dispatch is not a translated guest instruction under V438.
+    // The returned SRAM transaction remains held, and the callback can
+    // cross this host edge at most once without advancing the EXI clock.
     bool observe_dispatch(uint64_t tick){
-        if(stage()!=5u||!held())return fail(2);
-        return observe(tick);
+        if(stage()!=5u||!held()||dispatch_seen_)return fail(2);
+        if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 1) {
+            if(tick!=last_)return fail(2);
+        }else{
+            // The legacy dispatcher incremented a phantom host tick.
+            if(!observe(tick))return false;
+        }
+        dispatch_seen_=true;
+        return held()?true:fail(5);
     }
     bool preselect(const Bytes& guest,uint64_t tick){
         if(!common()||tick!=last_||!trace_.preselect(session_->controller(),session_->endpoint(),session_->completed(),guest))return fail(5);
@@ -77,6 +91,7 @@ private:
     std::array<std::array<uint32_t,5>,2> regs_{};
     uint64_t seen_=0,epoch_=0,start_=0,last_=0;
     unsigned error_=0;
+    bool dispatch_seen_=false;
     bool fail(unsigned n){if(!error_)error_=n;return false;}
     static bool valid(const ExiController::Request& q){return q.channel==0u&&q.device==1u&&!q.dma&&q.direction==1u&&q.length==4u&&q.token!=0u;}
     bool common()const{
