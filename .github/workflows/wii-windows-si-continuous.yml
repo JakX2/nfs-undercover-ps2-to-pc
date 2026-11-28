@@ -85,8 +85,8 @@ permissions:
 concurrency:
   # Replace stale push builds so the latest owner-original code is tested.
   # Preserve separately dispatched RFI experiments across ordinary pushes.
-  group: wii-windows-continuous-si-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  group: wii-windows-continuous-si-${{ github.ref }}-${{ github.event_name }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   source-gates:
