@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute three original-free return witnesses in legacy and V438 guest-only modes.
+"""Execute native callback and return witnesses in legacy and V438 guest-only modes.
 
 The current native dispatcher emits a tick only at an authentic translated
 PPC label. Never compensate with a phantom host-dispatch tick. Preserve the
@@ -19,6 +19,9 @@ SOURCES=(
     ("test_si_handler_return_v725.cpp","V725_HANDLER_RETURN synthetic=1 valid=3 refused=17"),
     ("test_external_return_v706.cpp","V706_EXTERNAL_RETURN synthetic=1 cases=22 valid=1 rejects=21"),
     ("test_cold_external_entry_v663.cpp","V663_EXTERNAL synthetic=1 rejects=16"),
+    ("test_callback_prefix_v800.cpp","V804_CALLBACK_PREFIX synthetic=1 valid=3 refused=21"),
+    ("test_callback_handoff_v808.cpp","V808_CALLBACK_HANDOFF synthetic=1 valid=2 refused=11"),
+    ("test_wii_pending_external_reentry_v932.cpp","PASS: original-free recoverable pending-SI interrupt reentry"),
 )
 
 

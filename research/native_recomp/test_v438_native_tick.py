@@ -108,6 +108,10 @@ class Tests(unittest.TestCase):
 
     def test_repeated_host_dispatch_reports_each_guest_milestone_once(self):
         patched=rewrite(FULL_SOURCE,require_dispatch=True)
+        # Generated run_game uses setjmp/longjmp for native dispatch.
+        # A nonvolatile local modified across that boundary is diagnosed by
+        # GCC -Werror=clobbered in the owner-generated handler return path.
+        self.assertIn('volatile uint64_t last_dispatch_diagnostic_count = 0;',HISTORY_ONCE)
         for marker in (HISTORY_ONCE,DIAGNOSTIC_ONCE,DIAGNOSTIC_END_ONCE):
             self.assertEqual(patched.count(marker),2)
         for corrupted in (patched.replace(HISTORY_ONCE,HISTORY,1),
@@ -126,7 +130,7 @@ class Tests(unittest.TestCase):
 struct Context { uint64_t inst_count=0; uint32_t pc=0x80010000; };
 int main(){
     Context ctx;
-    uint64_t last_dispatch_diagnostic_count = 0;
+    volatile uint64_t last_dispatch_diagnostic_count = 0;
     for(uint64_t tick: {0ull,100000ull,100000ull,100001ull,200000ull,200000ull}){
         ctx.inst_count=tick;
         for(int i=0;i<32;++i){

@@ -86,13 +86,26 @@ int main(){
         if(t==7)ctl.write(Control,SiController::TC_INT);
         if(t==8)ctl.write(Buffer,0);
         if(t==9)++tick;
-        ++tick;
-        if(t==10){const uint64_t fake=tick;need(!observe_completed_callback_dispatch(device,fake)&&device.failure()==7);++refused;continue;}
+        // Only legacy dispatch advances the instruction clock. V438 must
+        // observe the completed token at the still-current guest tick.
+        if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0)++tick;
+        if(t==10){
+            const uint64_t fake=tick+UNDERCOVER_WII_GUEST_ONLY_DISPATCH;
+            need(!observe_completed_callback_dispatch(device,fake)&&
+                 device.failure()==(UNDERCOVER_WII_GUEST_ONLY_DISPATCH?0u:7u));
+            ++refused;continue;
+        }
         if(t>=6&&t<=9){need(!observe_completed_callback_dispatch(device,tick));++refused;continue;}
         const auto before=ctl.read(Control);
         const auto token=ctl.issued_tokens(),completed=scheduler.completed();
         need(observe_completed_callback_dispatch(device,tick)&&route.entry(c,C,device.held_now()));
-        if(t==11){need(!observe_completed_callback_dispatch(device,tick)&&device.failure()==7);++refused;continue;}
+        if(t==11){
+            if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 1)
+                need(!route.entry(c,C,device.held_now())&&route.failure()==2);
+            else
+                need(!observe_completed_callback_dispatch(device,tick)&&device.failure()==7);
+            ++refused;continue;
+        }
         auto step=[&](uint32_t pc,uint32_t w){
             scheduler.advance(++tick);need(device.after_return_at(tick));
             return route.before(c,pc,w,device.held_now());
@@ -110,5 +123,6 @@ int main(){
         ++pass;
     }
     need(pass==2&&refused==11);
-    std::cout<<"V808_CALLBACK_HANDOFF synthetic=1 valid=2 refused=11 real_si=1 dispatcher_tick=1 original_execution=0\n";
+    std::cout<<"V808_CALLBACK_HANDOFF synthetic=1 valid=2 refused=11 real_si=1 dispatcher_tick="
+             <<(1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)<<" original_execution=0\n";
 }
