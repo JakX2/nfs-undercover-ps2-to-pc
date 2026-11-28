@@ -8,7 +8,7 @@ static void need(bool b,const std::source_location l=std::source_location::curre
 int main(){
     unsigned valid=0,refused=0;
     WirelessProfileTrace absent;need(!absent.begin({},0,0,1)&&absent.failure()==1);++refused;
-    for(unsigned trial=0;trial<27;++trial){
+    for(unsigned trial=0;trial<29;++trial){
         std::atomic<uint32_t> cause{0};WiiIrqBanks banks(cause);ExiController ctl(banks);
         ExiHostProfile p{};p.latency=1+trial%4;p.di_config=1;
         for(unsigned i=0;i<64;++i)p.sram[i]=uint8_t(17*i+7);
@@ -63,8 +63,21 @@ int main(){
         if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0) ++tick;
         need(w.observe_dispatch(tick)&&w.held());
         if(trial==26){need(!w.observe_dispatch(tick)&&w.failure()==2);++refused;continue;}
+        // Immediate replay of the first host-only edge is forbidden.
+        if(trial==27){need(!w.observe_dispatch(tick)&&w.failure()==2);++refused;continue;}
+        // Return from the original SI handler after genuine guest progress.
+        need(visit()&&w.held());
+        if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0) ++tick;
+        need(w.observe_dispatch(tick)&&w.held());
+        // A third dispatcher observation is not one of the two authenticated
+        // return edges, even if a real instruction has executed since.
+        if(trial==28){
+            need(visit()&&w.held());
+            if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0) ++tick;
+            need(!w.observe_dispatch(tick)&&w.failure()==2);++refused;continue;
+        }
         need(visit()&&w.held());++valid;
     }
-    need(valid==12&&refused==16&&!ExiProfileSession::current());
+    need(valid==12&&refused==18&&!ExiProfileSession::current());
     std::cout<<"V859_WIRELESS_PROFILE valid="<<valid<<" refused="<<refused<<" bytes=44 tokens=12 prior_tokens=2 scheduler=1 original_execution=0\n";
 }

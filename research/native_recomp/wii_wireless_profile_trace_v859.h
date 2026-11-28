@@ -54,18 +54,21 @@ public:
         }
         return stage()!=5u||held()?true:fail(5);
     }
-    // Outer dispatch is not a translated guest instruction under V438.
-    // The returned SRAM transaction remains held, and the callback can
-    // cross this host edge at most once without advancing the EXI clock.
+    // The genuine wireless callback and then its enclosing SI IRQ handler
+    // each return across a distinct host dispatcher edge (V863 and V920).
+    // Host dispatch itself is not a guest instruction under V438. Admit
+    // exactly two such boundaries, never a repeated observation of one edge,
+    // and require actual guest instructions between the separate returns.
     bool observe_dispatch(uint64_t tick){
-        if(stage()!=5u||!held()||dispatch_seen_)return fail(2);
+        if(stage()!=5u||!held()||dispatch_edges_>=2u||
+           (dispatch_edges_&&tick<=last_dispatch_tick_))return fail(2);
         if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 1) {
             if(tick!=last_)return fail(2);
         }else{
-            // The legacy dispatcher incremented a phantom host tick.
+            // Legacy dispatch contributes one historical phantom host tick.
             if(!observe(tick))return false;
         }
-        dispatch_seen_=true;
+        last_dispatch_tick_=tick;++dispatch_edges_;
         return held()?true:fail(5);
     }
     bool preselect(const Bytes& guest,uint64_t tick){
@@ -91,7 +94,8 @@ private:
     std::array<std::array<uint32_t,5>,2> regs_{};
     uint64_t seen_=0,epoch_=0,start_=0,last_=0;
     unsigned error_=0;
-    bool dispatch_seen_=false;
+    unsigned dispatch_edges_=0u;
+    uint64_t last_dispatch_tick_=0u;
     bool fail(unsigned n){if(!error_)error_=n;return false;}
     static bool valid(const ExiController::Request& q){return q.channel==0u&&q.device==1u&&!q.dma&&q.direction==1u&&q.length==4u&&q.token!=0u;}
     bool common()const{
