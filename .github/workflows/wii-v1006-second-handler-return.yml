@@ -5,6 +5,8 @@ on:
     branches: [research/wii-native-recomp-preflight]
     paths:
       - 'research/native_recomp/*v1006*'
+      - 'research/native_recomp/wii_second_completion_ack_v950.h'
+      - 'research/native_recomp/test_second_completion_ack_v950.cpp'
       - '.github/workflows/wii-v1006-second-handler-return.yml'
 permissions:
   contents: read
