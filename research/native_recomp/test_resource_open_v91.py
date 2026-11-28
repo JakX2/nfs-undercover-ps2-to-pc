@@ -2,6 +2,7 @@
 """V91 original-free exact resource fixture and derivation regression."""
 import struct
 import unittest
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -58,7 +59,31 @@ class ResourceTest(unittest.TestCase):
         script=runner((HERE/"run_v79_continuous_reply_entry.sh").read_text())
         self.assertIn("BOOT_PROGRESS entry=0x8000403C pc=0x80519944 stage=91",script)
         self.assertLess(script.index("restore_post_stm_v89.py"),script.index("restore_resource_init_v91.py"))
+    def test_runner_bash_syntax(self):
+        bash=shutil.which("bash")
+        if bash is None:
+            self.skipTest("Bash unavailable; runner geometry checked separately")
+        script=runner((HERE/"run_v79_continuous_reply_entry.sh").read_text())
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/"run.sh";p.write_text(script)
-            subprocess.run(["bash","-n",str(p)],check=True)
+            subprocess.run([bash,"-n",str(p)],check=True)
+    def test_owner_workflow_shared_v90_v91_predecessor_reentry(self):
+        wf=(HERE.parent.parent/".github/workflows/wii-v91-resource-open.yml").read_text()
+        a=wf.index("- name: Verify original V90 then V91 on one reused NWii source tree")
+        b=wf.index("- name: Remove private originals and generated code",a)
+        entry=wf[a:b]
+        self.assertLess(entry.index("run_v90_continuous_console_route.sh"),
+                        entry.index("run_v91_continuous_resource_open.sh"))
+        self.assertIn("BOOT_PROGRESS entry=0x8000403C pc=0x(8051E7E4|8052F94C) stage=90",entry)
+        self.assertIn("BOOT_PROGRESS entry=0x8000403C pc=0x80519944 stage=91",entry)
+        for stage in (90,91):
+            self.assertIn(f"^V{stage}_STAGE ",entry)
+            self.assertIn(f"v{stage}-shared.log",entry)
+            self.assertIn(f'"$RUNNER_TEMP/v{stage}-shared.log"',wf[b:])
+        self.assertIn("owner details withheld",entry)
+        self.assertIn("set -euo pipefail",entry)
+        self.assertEqual(entry.count("native_test_passed)$'"),2)
+        self.assertEqual(wf.count("- name: Remove private originals and generated code"),1)
+        self.assertEqual(wf.count("        if: always()"),1)
+        self.assertNotIn("native_test_passed)        if: always()",entry)
 if __name__=="__main__":unittest.main()

@@ -25,6 +25,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Verify original-free V90/V91 replay guards
+        run: |
+          set -euo pipefail
+          python3 research/native_recomp/test_console_route_v90.py
+          python3 research/native_recomp/test_resource_open_v91.py
+          bash -n research/native_recomp/run_v90_continuous_console_route.sh
+          bash -n research/native_recomp/run_v91_continuous_resource_open.sh
       - name: Install pinned owner staging dependency
         run: python3 -m pip install --quiet 'gdown==5.2.0'
       - name: Stage SHA-pinned owner Wii game locally
@@ -127,8 +134,33 @@ jobs:
           grep -E '^V91_RESOURCE_BUFFER route=[01] bounds=[01]$|^V91_RESOURCE_OPEN route=[01] abi=[01] path=[01] devices=[01] pending=[01] kind=[0-8]$|^V91_LITERAL count=[0-3]$|^V91_PATH_DIAGNOSTIC length=[0-9]{1,2} mem2=[01]$' "$RUNNER_TEMP/v91-focused.log"
           grep -Fx 'BOOT_PROGRESS entry=0x8000403C pc=0x80519944 stage=91' "$RUNNER_TEMP/v91-focused.log"
           echo 'PASS: V91 original IOS resource open reached'
+      - name: Verify original V90 then V91 on one reused NWii source tree
+        run: |
+          set -euo pipefail
+          umask 077
+          here=research/native_recomp
+          # Each runner builds a distinct executable but reuses the same
+          # exact pinned NWii analyzer and runtime source tree.
+          bash "$here/run_v90_continuous_console_route.sh" \
+            "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v90-shared.log" 2>&1 || {
+              grep -E '^V90_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v90-shared.log" || true
+              echo 'V90 shared-source predecessor refused; owner details withheld' >&2
+              exit 1
+            }
+          grep -E '^BOOT_PROGRESS entry=0x8000403C pc=0x(8051E7E4|8052F94C) stage=90$' "$RUNNER_TEMP/v90-shared.log"
+          bash "$here/run_v91_continuous_resource_open.sh" \
+            "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v91-shared.log" 2>&1 || {
+              grep -E '^V91_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v91-shared.log" || true
+              echo 'V91 shared-source continuation refused; owner details withheld' >&2
+              exit 1
+            }
+          grep -Fx 'BOOT_PROGRESS entry=0x8000403C pc=0x80519944 stage=91' "$RUNNER_TEMP/v91-shared.log"
+          echo 'PASS: original Wii V90 then V91 shared original-free translator source'
       - name: Remove private originals and generated code
         if: always()
         run: |
           rm -rf -- "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals" \
-            "$RUNNER_TEMP/v91-focused.json" "$RUNNER_TEMP/v91-focused.log"
+            "$RUNNER_TEMP/v91-focused.json" "$RUNNER_TEMP/v91-focused.log" \
+            "$RUNNER_TEMP/v90-shared.log" "$RUNNER_TEMP/v91-shared.log"
