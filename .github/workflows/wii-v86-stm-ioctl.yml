@@ -127,12 +127,7 @@ jobs:
           bash "$here/run_v85_continuous_both_stm_opens.sh" \
             "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
             > "$RUNNER_TEMP/v85-shared.log" 2>&1 || {
-              grep -E '^V85_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)        if: always()
-        run: |
-          rm -rf -- "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals" \
-            "$RUNNER_TEMP/v86-focused.json" "$RUNNER_TEMP/v86-focused.log" \
-            "$RUNNER_TEMP/v85-shared.log" "$RUNNER_TEMP/v86-shared.log"
- "$RUNNER_TEMP/v85-shared.log" || true
+              grep -E '^V85_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v85-shared.log" || true
               echo 'V85 shared-source predecessor refused; owner details withheld' >&2
               exit 1
             }
@@ -140,11 +135,7 @@ jobs:
           bash "$here/run_v86_continuous_stm_ioctl.sh" \
             "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
             > "$RUNNER_TEMP/v86-shared.log" 2>&1 || {
-              grep -E '^V86_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)        if: always()
-        run: |
-          rm -rf -- "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals" \
-            "$RUNNER_TEMP/v86-focused.json" "$RUNNER_TEMP/v86-focused.log"
- "$RUNNER_TEMP/v86-shared.log" || true
+              grep -E '^V86_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v86-shared.log" || true
               echo 'V86 shared-source continuation refused; owner details withheld' >&2
               exit 1
             }
@@ -154,4 +145,5 @@ jobs:
         if: always()
         run: |
           rm -rf -- "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals" \
-            "$RUNNER_TEMP/v86-focused.json" "$RUNNER_TEMP/v86-focused.log"
+            "$RUNNER_TEMP/v86-focused.json" "$RUNNER_TEMP/v86-focused.log" \
+            "$RUNNER_TEMP/v85-shared.log" "$RUNNER_TEMP/v86-shared.log"
