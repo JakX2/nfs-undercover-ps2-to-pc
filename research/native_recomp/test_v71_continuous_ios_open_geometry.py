@@ -3,10 +3,34 @@
 import argparse,struct
 from pathlib import Path
 from make_start_to_stm_v70 import make as previous,OPEN
-from make_start_to_ios_open_v71 import SIZE,PROFILE,ALLOC,ALLOC_SIZE,STOP
+from make_start_to_ios_open_v71 import SIZE,PROFILE,ALLOC,ALLOC_SIZE,STOP,OPEN,allocator_tail_branch
 from make_start_to_epilogue_v41 import sections_of
 from make_start_to_si_sampling_v58 import data_sections
 from make_osinit_execparams_v28 import text_at,SC,BLR,NOP
+import unittest
+
+class AllocatorTailBranchControls(unittest.TestCase):
+    def test_exact_relative_negative_offset(self):
+        word=(18<<26)|((ALLOC-PROFILE)&0x03fffffc)
+        self.assertTrue(allocator_tail_branch(word))
+        self.assertEqual(ALLOC-PROFILE,-0x204)
+
+    def test_refuse_mutated_or_absolute_tail(self):
+        original=(18<<26)|((ALLOC-PROFILE)&0x03fffffc)
+        invalid=(original|1,original|2,original+4,original-4,
+                 original^(1<<26),original&~0x02000000,True,-1,0x100000000)
+        for word in invalid:
+            with self.subTest(word=word):
+                self.assertFalse(allocator_tail_branch(word))
+
+    def test_fixture_edits_remain_nonoverlapping(self):
+        regions=((OPEN,SIZE),(ALLOC,ALLOC_SIZE),(PROFILE,4),(STOP,8))
+        for i,(start,size) in enumerate(regions):
+            self.assertEqual(start&3,0)
+            self.assertEqual(size&3,0)
+            for other,width in regions[i+1:]:
+                self.assertTrue(start+size<=other or other+width<=start)
+
 def verify(actual,owner):
     old=previous(owner);raw=owner.read_bytes();expected,_=sections_of(old);got,_=sections_of(actual)
     def put(pc,before,after):

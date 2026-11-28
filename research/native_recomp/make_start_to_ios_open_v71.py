@@ -12,6 +12,17 @@ PROFILE=0x8051ad38
 ALLOC=0x8051ab34
 ALLOC_SIZE=0x204
 STOP=0x805195ec
+
+def allocator_tail_branch(word):
+    """Only an unlinked, relative PPC b from PROFILE into ALLOC qualifies."""
+    if type(word) is not int or not 0<=word<=0xffffffff:
+        return False
+    if word>>26!=18 or word&3:
+        return False
+    li=word&0x03fffffc
+    displacement=(li^0x02000000)-0x02000000
+    return ((PROFILE+displacement)&0xffffffff)==ALLOC
+
 EDGES=((0x80519988,PROFILE),(0x80519a18,0x805222c0),(0x80519a38,STOP))
 def make(owner):
     private=bytearray(previous(owner));raw=owner.read_bytes()
@@ -22,7 +33,7 @@ def make(owner):
     if len(returns)!=1 or returns[0]<0xf4:
         raise ValueError("V71 original IOS_Open return geometry changed")
     leaf=word(text_at(raw,PROFILE,4),0)
-    if leaf>>26!=18 or leaf&3 or (PROFILE+((leaf&0x3fffffc)-((leaf&0x2000000)<<1)))&0xffffffff!=ALLOC:
+    if not allocator_tail_branch(leaf):
         raise ValueError("V71 original allocator tail differs")
     alloc=text_at(raw,ALLOC,ALLOC_SIZE)
     if word(alloc,ALLOC_SIZE-4)!=BLR:
