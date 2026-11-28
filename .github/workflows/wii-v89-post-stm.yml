@@ -25,6 +25,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Verify original-free V88/V89 replay guards
+        run: |
+          set -euo pipefail
+          python3 research/native_recomp/test_stm_return_v88.py
+          python3 research/native_recomp/test_post_stm_v89.py
+          bash -n research/native_recomp/run_v88_continuous_stm_return.sh
+          bash -n research/native_recomp/run_v89_continuous_post_stm.sh
       - name: Install pinned owner staging dependency
         run: python3 -m pip install --quiet 'gdown==5.2.0'
       - name: Stage SHA-pinned owner Wii game locally
@@ -123,8 +130,33 @@ jobs:
           grep -E '^V89_SUBSYSTEM route=[01] queue=[01] abi=[01] version=[01] pending=[01]$' "$RUNNER_TEMP/v89-focused.log"
           grep -Fx 'BOOT_PROGRESS entry=0x8000403C pc=0x8051FD44 stage=89' "$RUNNER_TEMP/v89-focused.log"
           echo 'PASS: V89 original post-STM subsystem console query reached'
+      - name: Verify original V88 then V89 on one reused NWii source tree
+        run: |
+          set -euo pipefail
+          umask 077
+          here=research/native_recomp
+          # Each runner builds a distinct executable but reuses the same
+          # authenticated pinned NWii source tree. No in-process handoff.
+          bash "$here/run_v88_continuous_stm_return.sh" \
+            "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v88-shared.log" 2>&1 || {
+              grep -E '^V88_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v88-shared.log" || true
+              echo 'V88 shared-source predecessor refused; owner details withheld' >&2
+              exit 1
+            }
+          grep -Fx 'BOOT_PROGRESS entry=0x8000403C pc=0x80520968 stage=88' "$RUNNER_TEMP/v88-shared.log"
+          bash "$here/run_v89_continuous_post_stm.sh" \
+            "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v89-shared.log" 2>&1 || {
+              grep -E '^V89_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v89-shared.log" || true
+              echo 'V89 shared-source continuation refused; owner details withheld' >&2
+              exit 1
+            }
+          grep -Fx 'BOOT_PROGRESS entry=0x8000403C pc=0x8051FD44 stage=89' "$RUNNER_TEMP/v89-shared.log"
+          echo 'PASS: original Wii V88 then V89 shared original-free translator source'
       - name: Remove private originals and generated code
         if: always()
         run: |
           rm -rf -- "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals" \
-            "$RUNNER_TEMP/v89-focused.json" "$RUNNER_TEMP/v89-focused.log"
+            "$RUNNER_TEMP/v89-focused.json" "$RUNNER_TEMP/v89-focused.log" \
+            "$RUNNER_TEMP/v88-shared.log" "$RUNNER_TEMP/v89-shared.log"
