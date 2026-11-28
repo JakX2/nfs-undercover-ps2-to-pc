@@ -5,6 +5,9 @@ on:
     branches: [research/wii-native-recomp-preflight]
     paths:
       - '.github/workflows/wii-v932-pending-rfi.yml'
+      - 'research/native_recomp/wii_live_irq_return_binding_v922.h'
+      - 'research/native_recomp/test_v932_direct_dispatch_compile.py'
+      - 'research/native_recomp/test_windows_native_rfi_v926.py'
 permissions:
   contents: read
 jobs:
