@@ -83,8 +83,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  # Replace stale push builds so the latest owner-original code is tested.
-  # Preserve separately dispatched RFI experiments across ordinary pushes.
+  # Keep active original-image builds while the V949 independent
+  # lane validates a newer commit; never cancel a private run.
   group: wii-windows-continuous-si-${{ github.ref }}-${{ github.event_name }}-${{ github.sha }}
   cancel-in-progress: false
 

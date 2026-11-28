@@ -352,24 +352,25 @@ class WindowsProgression(unittest.TestCase):
             with self.assertRaises(ProgressionFailure):
                 run_native_rfi(*args, BASE, unused)
 
-    def test_windows_ci_replaces_stale_pushes_but_preserves_manual_rfi(self):
-        # The owner-private build is lengthy. New source commits must reach
-        # native execution without waiting for obsolete branch jobs.
-        # Manual native-RFI investigations should not be cancelled by pushes.
+    def test_windows_ci_preserves_active_owner_runs_and_manual_rfi(self):
+        # In-progress private Windows image builds cannot be canceled by a
+        # second-vector source change. Distinct commits have distinct groups;
+        # the opt-in manual native RFI lane is also isolated by event name.
         workflow = (Path(__file__).resolve().parents[2] /
                     '.github/workflows/wii-windows-si-continuous.yml'
                     ).read_text(encoding='utf-8')
         self.assertRegex(
             workflow,
             r"(?m)^concurrency:\n"
-            r"  # Replace stale push builds so the latest owner-original code is tested\.\n"
-            r"  # Preserve separately dispatched RFI experiments across ordinary pushes\.\n"
-            r"  group: wii-windows-continuous-si-\$\{\{ github\.ref \}\}-\$\{\{ github\.event_name \}\}\n"
-            r"  cancel-in-progress: \$\{\{ github\.event_name == 'push' \}\}\n"
+            r"  # Keep active original-image builds while the V949 independent\n"
+            r"  # lane validates a newer commit; never cancel a private run\.\n"
+            r"  group: wii-windows-continuous-si-\$\{\{ github\.ref \}\}-\$\{\{ github\.event_name \}\}-\$\{\{ github\.sha \}\}\n"
+            r"  cancel-in-progress: false\n"
         )
         self.assertIn('if: always()', workflow)
         self.assertIn('--owner-progression-matrix', workflow)
         self.assertIn('--owner-native-rfi', workflow)
+        self.assertNotIn('--owner-native-second-vector', workflow)
 
     def test_options_are_opt_in_and_mutually_exclusive(self):
         self.assertIn('owner_progression_matrix', inspect.signature(windows_build).parameters)
