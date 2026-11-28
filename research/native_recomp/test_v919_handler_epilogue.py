@@ -15,6 +15,8 @@ class Epilogue(unittest.TestCase):
     def test_patch(self):
         s=patch_binding((HERE/'wii_handler_suffix_binding_v868.h').read_text())
         self.assertIn('restore_returned(c,pc,restore.visits(),true,12u)',s)
+        self.assertIn('V919_RESTORE_ENTRY_INVALID reason=',s)
+        self.assertIn('else if(!restore.entry(c,pc))cause=4u;',s)
         self.assertIn('v726::witness.stage()!=3u',s)
         with self.assertRaises(ValueError):patch_binding(s)
         b='loc_80004000: ;\n    // 0x80004000: 4E800020\n    ++ctx.inst_count;\n    ctx.si_instruction_boundary();\n    return;\n}'

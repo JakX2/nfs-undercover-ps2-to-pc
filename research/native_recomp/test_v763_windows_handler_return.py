@@ -77,6 +77,10 @@ class WindowsHandlerReturn(unittest.TestCase):
 
     def test_geometry_and_diagnostic(self):
         self.assertTrue(diagnostic(b'V868_HANDLER_SUFFIX_INVALID reason=3 guard=4 handler=0 visits=2 writes=1'))
+        self.assertTrue(diagnostic(b'V919_RESTORE_ENTRY_INVALID reason=2 stage=0'))
+        self.assertTrue(diagnostic(b'V919_RESTORE_ENTRY_INVALID reason=4 stage=1'))
+        self.assertFalse(diagnostic(b'V919_RESTORE_ENTRY_INVALID reason=5 stage=1'))
+        self.assertFalse(diagnostic(b'V919_RESTORE_ENTRY_INVALID reason=2 stage=1 private=1'))
         self.assertFalse(diagnostic(b'V868_HANDLER_SUFFIX_INVALID reason=3 guard=4 handler=0 visits=2 writes=1 private=1'))
         for args in ((b'unknown',True,False),(b'unknown',0,1),
                      ('text',0,False),(b'x'*(8*1024*1024+1),0,False)):

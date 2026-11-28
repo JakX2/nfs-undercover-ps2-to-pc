@@ -54,7 +54,17 @@ inline bool restore_enabled(){const char* v=std::getenv("UNDERCOVER_V919_HANDLER
         (!v861::active()||v861::device.observe(c.inst_count))&&v850::held(c);
 }
 template<class C>void observe(uint32_t pc,C& c){
-    if(!restore_enabled()||restore.stage()!=1u||!v850::held(c)||!restore.entry(c,pc))reject(6);
+    unsigned cause=0u;
+    if(!restore_enabled())cause=1u;
+    else if(restore.stage()!=1u)cause=2u;
+    else if(!v850::held(c))cause=3u;
+    else if(!restore.entry(c,pc))cause=4u;
+    if(cause){
+        // Public bounded categories only. Never log the private branch target,
+        // guest register contents, memory, or original instruction words.
+        std::cout<<"V919_RESTORE_ENTRY_INVALID reason="<<cause<<" stage="<<restore.stage()<<std::endl;
+        reject(6);
+    }
     std::cout<<"V919_RESTORE_ENTRY original_target=1"<<std::endl;
 }
 template<class C>void restore_before(C& c,uint32_t pc,uint32_t w){
