@@ -7,6 +7,8 @@ on:
       - '.github/workflows/wii-v949-windows-second-vector-audit.yml'
       - 'research/native_recomp/windows_second_vector_v949.py'
       - 'research/native_recomp/test_windows_second_vector_v949.py'
+      - 'research/native_recomp/prepare_windows_second_vector_v949.py'
+      - 'research/native_recomp/test_prepare_windows_second_vector_v949.py'
 permissions:
   contents: read
 jobs:
@@ -22,3 +24,4 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s research/native_recomp -p test_windows_native_rfi_audit_v926.py -v
           python3 -m unittest discover -s research/native_recomp -p test_windows_second_vector_v949.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_prepare_windows_second_vector_v949.py -v
