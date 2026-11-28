@@ -21,6 +21,7 @@ struct Cpu{
 };
 static void need(bool b){if(!b)throw std::runtime_error("V940 second vector assertion");}
 int main(){
+    constexpr uint64_t host_edge_ticks=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH;
     unsigned valid=0,refused=0;
     for(unsigned i=0;i<16;++i){
         Cpu c;PendingExternalReentry reentry;SecondVectorWitness w({T,D,C,Nop,Vec,Tramp});
@@ -30,7 +31,7 @@ int main(){
         for(unsigned k=0;k<32;++k)c.mmu.words[C+4*k]=0;
         for(unsigned off:{128u,132u,136u,140u,408u,412u})c.mmu.words[C+off]=0;
         need(reentry.enter(c,Other|Mask,Mask,Image,true,true)&&reentry.outer_poll(c,Other|Mask,Mask,true));
-        ++c.inst_count;need(reentry.vector_entry(c,V,Other|Mask,Mask,true));
+        c.inst_count+=host_edge_ticks;need(reentry.vector_entry(c,V,Other|Mask,Mask,true));
         if(i==1)c.mmu.words[T]^=1u;
         bool ok=w.begin(c,reentry,Other|Mask,Mask,i!=2);
         if(i==1||i==2){need(!ok&&w.failure()==1);++refused;continue;}need(ok);
@@ -51,7 +52,7 @@ int main(){
         if(i==9)c.msr^=1u;
         ok=w.poll(c,Other|Mask,Mask,true);
         if(i==8||i==9){need(!ok&&w.failure()==4);++refused;continue;}need(ok);
-        if(i!=10)++c.inst_count;
+        c.inst_count+=(i==10?1u-host_edge_ticks:host_edge_ticks);
         if(i==11)c.mmu.words[C+12]^=1u;
         ok=w.entry(c,T,Other|Mask,Mask,true);
         if(i==10||i==11){need(!ok&&w.failure()==(i==10?5u:6u));++refused;continue;}need(ok&&w.stage()==2);
@@ -60,7 +61,7 @@ int main(){
         for(unsigned k=0;k<32;++k)c.mmu.words[C+4*k]=gp[k];
         c.pc=D;
         need(w.poll(c,Other|Mask,Mask,true));
-        if(i!=14)++c.inst_count;
+        c.inst_count+=(i==14?1u-host_edge_ticks:host_edge_ticks);
         if(i==12)c.mmu.words[C+124]^=1u;
         if(i==13)c.mmu.words[C+128]^=1u;
         ok=w.entry(c,D,Other|Mask,Mask,i!=15);
