@@ -21,6 +21,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s research/native_recomp -p test_boot_progress.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_v74_runtime_integration.py -v
+          python3 -m py_compile research/native_recomp/apply_exception_sprg.py research/native_recomp/apply_mtmsr_resume_v74.py
           bash -n research/native_recomp/run_v26_recovered_tests.sh
           bash -n research/native_recomp/run_v27_continuous_interrupt.sh
           bash -n research/native_recomp/run_v28_continuous_execparams.sh
@@ -1717,6 +1719,12 @@ jobs:
           assert r["stage"]==73 and r["pass_markers"]>=1
           print("PASS: owner-original V73 continuous checkpoint authenticated")
           PY
+      - name: Prepare original-free IRQ SPRG and mtmsr resume semantics (V74)
+        run: |
+          set -euo pipefail
+          python3 research/native_recomp/apply_exception_sprg.py "$RUNNER_TEMP/nwii"
+          python3 research/native_recomp/apply_mtmsr_resume_v74.py "$RUNNER_TEMP/nwii"
+          python3 research/native_recomp/test_mtmsr_resume_patch_v74.py
       - name: Verify owner-original Wii external IRQ vector entry (V74)
         run: |
           set -euo pipefail
