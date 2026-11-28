@@ -78,6 +78,8 @@ class NativeGuestOnlyReturnContracts(unittest.TestCase):
 
     def test_focused_owner_probes_use_guest_only_dispatch(self):
         for name in (
+            "run_owner_context_v720.sh",
+            "run_owner_irq_finish_v927.sh",
             "run_owner_live_epilogue_v762.sh",
             "run_owner_irq_join_v923.sh",
             "run_owner_pending_rfi_v933.sh",
