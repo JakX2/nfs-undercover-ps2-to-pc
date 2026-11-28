@@ -78,6 +78,11 @@ jobs:
           python3 -m py_compile research/native_recomp/make_start_to_ipc_ack_v77.py research/native_recomp/test_v77_continuous_ipc_ack_geometry.py
           python3 -m py_compile research/native_recomp/derive_v79_reply_harness.py research/native_recomp/derive_v79_reply_generator.py research/native_recomp/derive_v80_reply_wake_harness.py research/native_recomp/derive_v80_reply_wake_runner.py
           python3 -m unittest discover -s research/native_recomp -p test_reply_entry_derivation.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_ready_thread_v81.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_thread_resume_v82.py -v
+          python3 -m py_compile research/native_recomp/derive_v81_ready_thread_harness.py research/native_recomp/derive_v81_ready_thread_runner.py research/native_recomp/derive_v82_thread_resume_harness.py research/native_recomp/derive_v82_thread_resume_runner.py
+          bash -n research/native_recomp/run_v81_continuous_ready_thread.sh
+          bash -n research/native_recomp/run_v82_continuous_thread_resume.sh
           python3 -m py_compile research/native_recomp/make_start_to_arena_clear_v67.py research/native_recomp/test_v67_continuous_arena_clear_geometry.py research/native_recomp/classify_v67_fixture_failure.py research/native_recomp/classify_v67_generator_failure.py research/native_recomp/classify_v67_compile_failure.py research/native_recomp/classify_v67_native_failure.py
           python3 research/native_recomp/test_dcbz_patch_v67.py
           python3 -m py_compile research/native_recomp/make_start_to_exi_idcache_v55.py research/native_recomp/test_v55_continuous_exi_idcache_geometry.py research/native_recomp/classify_v55_native_failure.py
@@ -622,7 +627,7 @@ jobs:
     # Independent source-only and private checkpoints run concurrently for faster feedback.
     if: github.event_name == 'push' && github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -1893,6 +1898,62 @@ jobs:
           assert r["stage"]==80 and r["pass_markers"]>=1
           print("PASS: owner-original V80 continuous checkpoint authenticated")
           PY
+      - name: Verify owner-original Wii waking thread READY-queue scheduler entry (V81)
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 research/native_recomp/boot_progress.py \
+            --lane continuous-start --baseline "$RUNNER_TEMP/frontier-v80.json" \
+            --require-progress --report "$RUNNER_TEMP/frontier-v81.json" \
+            --diagnostic-runner V81 \
+            --timeout 1400 --expected-entry 0x8000403C --expected-pc 0x80529718 \
+            --dol "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            --sha256 16a09adcf1987c1f3617d10f3a1cb830f32886afb583f9f8f88e0963ae5fe1f4 \
+            -- bash research/native_recomp/run_v81_continuous_ready_thread.sh \
+              "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v81-private.log" 2>&1 || {
+              grep -E '^BOOT_DIAGNOSTIC stage=V81\.(runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v81-private.log" || true
+              grep -E '^BOOT_DIAGNOSTIC assertion_id=V81\.[0-9]{3}$' "$RUNNER_TEMP/v81-private.log" || true
+              echo 'V81 original Wii guest checkpoint refused; proprietary log withheld' >&2
+              exit 1
+            }
+          python3 - "$RUNNER_TEMP/frontier-v81.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert r["lane"]=="continuous-start" and r["status"]=="advanced"
+          assert r["observed_entry"]==0x8000403C and r["observed_pc"]==0x80529718
+          assert r["stage"]==81 and r["pass_markers"]>=1
+          print("PASS: owner-original V81 continuous checkpoint authenticated")
+          PY
+      - name: Verify owner-original Wii resumed thread interrupt-restore entry (V82)
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 research/native_recomp/boot_progress.py \
+            --lane continuous-start --baseline "$RUNNER_TEMP/frontier-v81.json" \
+            --require-progress --report "$RUNNER_TEMP/frontier-v82.json" \
+            --diagnostic-runner V82 \
+            --timeout 1400 --expected-entry 0x8000403C --expected-pc 0x805265D4 \
+            --dol "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            --sha256 16a09adcf1987c1f3617d10f3a1cb830f32886afb583f9f8f88e0963ae5fe1f4 \
+            -- bash research/native_recomp/run_v82_continuous_thread_resume.sh \
+              "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            > "$RUNNER_TEMP/v82-private.log" 2>&1 || {
+              grep -E '^BOOT_DIAGNOSTIC stage=V82\.(runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v82-private.log" || true
+              grep -E '^BOOT_DIAGNOSTIC assertion_id=V82\.[0-9]{3}$' "$RUNNER_TEMP/v82-private.log" || true
+              echo 'V82 original Wii guest checkpoint refused; proprietary log withheld' >&2
+              exit 1
+            }
+          python3 - "$RUNNER_TEMP/frontier-v82.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert r["lane"]=="continuous-start" and r["status"]=="advanced"
+          assert r["observed_entry"]==0x8000403C and r["observed_pc"]==0x805265D4
+          assert r["stage"]==82 and r["pass_markers"]>=1
+          print("PASS: owner-original V82 continuous checkpoint authenticated")
+          PY
       - name: Remove private originals and temporary translations
         if: always()
         run: |
@@ -1938,4 +1999,6 @@ jobs:
             "$RUNNER_TEMP/v76-private.log" "$RUNNER_TEMP/frontier-v76.json" \
             "$RUNNER_TEMP/v77-private.log" "$RUNNER_TEMP/frontier-v77.json" \
             "$RUNNER_TEMP/v79-private.log" "$RUNNER_TEMP/frontier-v79.json" \
-            "$RUNNER_TEMP/v80-private.log" "$RUNNER_TEMP/frontier-v80.json"
+            "$RUNNER_TEMP/v80-private.log" "$RUNNER_TEMP/frontier-v80.json" \
+            "$RUNNER_TEMP/v81-private.log" "$RUNNER_TEMP/frontier-v81.json" \
+            "$RUNNER_TEMP/v82-private.log" "$RUNNER_TEMP/frontier-v82.json"
