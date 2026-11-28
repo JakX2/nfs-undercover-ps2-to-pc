@@ -44,9 +44,22 @@ void accepts_recoverable_si() {
     assert(cpu.srr0==0x80004000u && cpu.srr1==(0x8002u&undercover::wii::ExternalSrr1Mask));
     assert(cpu.msr==(0x8002u&~undercover::wii::ExternalMsrClear));
     assert(reentry.outer_poll(cpu,8u,8u,true));
-    ++cpu.inst_count; // authentic outer dispatcher tick; no guest instruction
+    // Legacy dispatch counted a host edge. V438 guest-only dispatch
+    // must not fabricate a Wii instruction before the vector label.
+    if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0) ++cpu.inst_count;
     assert(reentry.vector_entry(cpu,undercover::wii::ExternalVector,8u,8u,true));
     assert(reentry.stage()==3u);
+}
+void rejects_wrong_dispatch_clock() {
+    Cpu cpu;
+    PendingExternalReentry reentry;
+    const auto vector=cpu.mmu.vector;
+    assert(reentry.enter(cpu,8u,8u,vector,true,true));
+    assert(reentry.outer_poll(cpu,8u,8u,true));
+    // Deliberately present the opposite compiler dispatch tick policy.
+    if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 1) ++cpu.inst_count;
+    assert(!reentry.vector_entry(cpu,undercover::wii::ExternalVector,8u,8u,true));
+    assert(reentry.failure()==3u);
 }
 void rejects_unrecoverable_or_masked() {
     for(const uint32_t msr : {0x8000u,0x8001u,0x0002u,0x0000u}) {
@@ -79,6 +92,7 @@ void rejects_modified_vector_and_source() {
 }
 int main() {
     accepts_recoverable_si();
+    rejects_wrong_dispatch_clock();
     rejects_unrecoverable_or_masked();
     rejects_modified_vector_and_source();
     std::cout << "PASS: original-free recoverable pending-SI interrupt reentry\n";

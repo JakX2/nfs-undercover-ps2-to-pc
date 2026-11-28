@@ -37,7 +37,9 @@ public:
         stage_=2;return true;
     }
     template<class C>bool vector_entry(C& c,uint32_t pc,uint32_t cause,uint32_t mask,bool held){
-        if(stage_!=2u||pc!=ExternalVector||c.inst_count-tick_!=1u||!state(c,cause,mask,held))return fail(3);
+        if(stage_!=2u||pc!=ExternalVector||
+           c.inst_count-tick_!=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH||
+           !state(c,cause,mask,held))return fail(3);
         stage_=3;return true;
     }
 private:

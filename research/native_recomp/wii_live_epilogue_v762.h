@@ -63,7 +63,8 @@ public:
     template<class C>bool entry(C& c,uint32_t pc,uint32_t cause,uint32_t mask){
         if(select_state_==2u){
             if(stage_!=1u||!common(c,cause,mask)||pc!=e_.switch_target||c.pc!=pc||next_!=pc||
-               c.inst_count-last_!=1u||depth_!=1u||c.lr!=stack_[0]||c.gpr[3]!=0u||
+               c.inst_count-last_!=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH||
+               depth_!=1u||c.lr!=stack_[0]||c.gpr[3]!=0u||
                !captured_->saved_integer(c,e_.context).ok())return fail(2);
             last_=c.inst_count;select_state_=3u;return true;
         }
@@ -75,7 +76,8 @@ public:
         const bool outer_resume=select_state_==5u;
         if(stage_!=1||!common(c,cause,mask)||entry_due_||pending_||pc!=next_||
            (select_state_==1u||select_state_==2u||select_state_==4u)||
-           c.inst_count-last_!=(outer_resume?2u:1u)||!mapped(c,pc)||c.mmu.read32(pc)!=w||++visits_>512u)return fail(3);
+           c.inst_count-last_!=(outer_resume?2u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH:1u)||
+           !mapped(c,pc)||c.mmu.read32(pc)!=w||++visits_>512u)return fail(3);
         if(outer_resume){
             if(pc!=e_.dispatcher+8u||c.pc!=pc||depth_||!getter_returned_||c.lr!=pc)return fail(7);
             select_state_=6u;

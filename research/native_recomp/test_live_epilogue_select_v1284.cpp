@@ -61,14 +61,19 @@ static void trial(uint32_t source,unsigned fault,bool cleared=false){
     c.pc=G;
     if(fault==11)++c.inst_count;
     ok=w.poll(c,cause,mask);if(fault==11){assert(!ok&&w.failure()==8u);return;}assert(ok);
-    ++c.inst_count;
+    // The branch to SelectThread is an outer host dispatch, not a
+    // translated Wii instruction under V438 guest-only counting.
+    if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0) ++c.inst_count;
     if(fault==12)c.lr+=4u;
     ok=w.entry(c,G,cause,mask);if(fault==12){assert(!ok&&w.failure()==2u);return;}assert(ok);
     assert(step(G)&&entry(Get,G+4u)&&step(Get));c.gpr[3]=fault==13?Context+4u:Context;
     ok=step(G+4u);if(fault==13){assert(!ok&&w.failure()==7u);return;}assert(ok);
     c.lr=J+8u;assert(step(G+8u)&&w.select_state()==4u);c.pc=J+8u;
     assert(w.poll(c,cause,mask));
-    if(fault!=14)++c.inst_count;
+    // Case 14 deliberately applies the opposite outer-dispatch policy.
+    // step() itself always executes one genuine guest label.
+    if(fault!=14&&UNDERCOVER_WII_GUEST_ONLY_DISPATCH==0)++c.inst_count;
+    if(fault==14&&UNDERCOVER_WII_GUEST_ONLY_DISPATCH==1)++c.inst_count;
     ok=step(J+8u);if(fault==14){assert(!ok&&w.failure()==3u);return;}assert(ok&&w.select_state()==6u);
     c.gpr[3]=Context;assert(step(J+12u)&&entry(L,J+16u));
     c.gpr=gp;c.gqr=gq;c.cr=cr;c.lr=lr;c.ctr=ctr;c.xer=xer;c.srr0=Resume;c.srr1=msr;
@@ -94,7 +99,8 @@ int main(){
     for(uint32_t source:{8u,HollywoodIrq::PI_HOLLYWOOD}){
         for(unsigned fault=0;fault<=14;++fault)trial(source,fault);
     }
-    std::cout<<"V1284_SELECT_EPILOGUE synthetic=1 valid=2 refused=28 tail=1 getter=1 outer_ticks=2 original_rfi=0\n";
+    std::cout<<"V1284_SELECT_EPILOGUE synthetic=1 valid=2 refused=28 tail=1 getter=1 outer_ticks="
+             <<(2u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)<<" original_rfi=0\n";
     for(unsigned fault=0;fault<=15;++fault)trial(HollywoodIrq::PI_HOLLYWOOD,fault,true);
     std::cout<<"V1303_CLEARED_SELECT synthetic=1 valid=1 refused=15 same_idle_rfi=1 original_execution=0\n";
 }

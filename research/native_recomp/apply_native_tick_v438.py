@@ -25,7 +25,7 @@ DISPATCH_AFTER='    out << "        uint32_t target = ctx.pc;\\n        if (ctx.
 # without another translated guest instruction (e.g. callback/RFI churn).
 # Report each milestone once per run_game invocation, never once per host edge.
 HISTORY='    out << "    static uint32_t pc_history[10] = {0};\\n";'
-HISTORY_ONCE='    out << "    uint64_t last_dispatch_diagnostic_count = 0;\\n";\n'+HISTORY
+HISTORY_ONCE='    out << "    volatile uint64_t last_dispatch_diagnostic_count = 0;\\n";\n'+HISTORY
 DIAGNOSTIC='           "100000) == 0) std::cout << \\"Dispatcher PC: 0x\\" << std::hex << "'
 DIAGNOSTIC_ONCE='           "100000) == 0 && ctx.inst_count != last_dispatch_diagnostic_count) { last_dispatch_diagnostic_count = ctx.inst_count; std::cout << \\"Dispatcher PC: 0x\\" << std::hex << "'
 DIAGNOSTIC_END='           "target << std::endl;\\n";'
