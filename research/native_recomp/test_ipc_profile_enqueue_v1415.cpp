@@ -23,7 +23,7 @@ static void trial(unsigned fd,bool available,bool wrap,unsigned fault){
     if(available){for(unsigned i:{2u,7u}){c.mmu.write32(A+4*i,0);c.mmu.write32(F+4*i,0xffffffffu);}}
     IpcProfileEnqueueWitness w;
     IpcProfileLayout layout{{P,4},{fault==2?P:U,4},{A,128},{F,fault==3?124u:128u}};
-    bool ok=w.begin(c,layout,{fault==4?A:R,64},{Sp,64},{Ring,80},fault==5?2u:fd,fault!=1);
+    bool ok=w.begin(c,layout,{fault==4?A:R,64},{Sp,64},{Ring,80},fault==5?IpcProfileEnqueueWitness::DescriptorSlots:fd,fault!=1);
     if(fault>=1&&fault<=5){assert(!ok);return;}assert(ok&&w.slot_available()==available);
     if(fault==6)c.mmu.write32(A+12,0);
     ok=w.authorize(c,P,fault==7?prior:prior+1u,fault==8?2u:4u,fault!=9);
@@ -42,14 +42,14 @@ static void trial(unsigned fd,bool available,bool wrap,unsigned fault){
     if(fault==13){assert(!w.complete(c));return;}
     ok=w.authorize(c,fault==14?A+28:A+8,R,4,true);
     if(fault==14){assert(!ok);return;}assert(ok);c.mmu.write32(A+8,R);
-    ok=w.authorize(c,F+8,fault==15?1u-fd:fd,4,true);
+    ok=w.authorize(c,F+8,fault==15?(fd+1u)%IpcProfileEnqueueWitness::DescriptorSlots:fd,4,true);
     if(fault==15){assert(!ok);return;}assert(ok);c.mmu.write32(F+8,fd);
     if(fault==16)c.mmu.write32(A+28,R);
     assert(w.complete(c)==(fault!=16));
 }
 int main(){
-    for(unsigned fd:{0u,1u})for(bool available:{false,true})for(bool wrap:{false,true}){
+    for(unsigned fd:{0u,1u,2u,IpcProfileEnqueueWitness::DescriptorSlots-1u})for(bool available:{false,true})for(bool wrap:{false,true}){
         for(unsigned f=0;f<=16;++f)trial(fd,available,wrap,f);
     }
-    std::cout<<"V1415_PROFILE_TEST cases=136 original_execution=0\n";
+    std::cout<<"V1415_PROFILE_TEST cases=272 original_execution=0\n";
 }

@@ -12,13 +12,16 @@ struct IpcProfileLayout {
 // No host writes, counter seeding, mailbox operations or IOS service.
 class IpcProfileEnqueueWitness {
 public:
+    // Match the native IOS service's 24-slot descriptor table.
+    // Only the range is admitted: the owner callsite must still prove the FD.
+    static constexpr uint32_t DescriptorSlots=24u;
     unsigned failure()const{return error_;}
     unsigned stores()const{return stores_;}
     bool slot_available()const{return slot_<slots_;}
     unsigned selected_slot()const{return slot_;}
     template<class C>bool begin(C& c,IpcProfileLayout p,AllocatorRange request,
                                 AllocatorRange stack,AllocatorRange ring,uint32_t fd,bool authenticated){
-        if(cpu_||error_||!authenticated||fd>1u||request.size<64u||(request.base&31u)||
+        if(cpu_||error_||!authenticated||fd>=DescriptorSlots||request.size<64u||(request.base&31u)||
            !mapped(c,request)||p.pending.size!=4u||p.unissued.size!=4u||
            p.pointers.size!=p.descriptors.size||p.pointers.size<8u||
            p.pointers.size>256u||(p.pointers.size&3u))return fail(1);
