@@ -13,7 +13,21 @@ concurrency:
   group: wii-v68-focus-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  original-free-v68:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source-only original Wii continuous startup candidate
+        run: |
+          set -euo pipefail
+          bash -n research/native_recomp/run_v68_continuous_irq_enable.sh
+          python3 -m py_compile \
+            research/native_recomp/make_start_to_irq_enable_v68.py \
+            research/native_recomp/test_v68_continuous_irq_enable_geometry.py
+          python3 research/native_recomp/test_dcbz_patch_v67.py
   focused-owner-v68:
+    needs: original-free-v68
     if: vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -84,16 +98,30 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          bash research/native_recomp/run_v68_continuous_irq_enable.sh \
-            "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+          python3 research/native_recomp/boot_progress.py \
+            --lane continuous-start --report "$RUNNER_TEMP/v68-focused.json" \
+            --diagnostic-runner V68 \
+            --timeout 1400 --expected-entry 0x8000403C --expected-pc 0x80520948 \
+            --dol "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
+            --sha256 16a09adcf1987c1f3617d10f3a1cb830f32886afb583f9f8f88e0963ae5fe1f4 \
+            -- bash research/native_recomp/run_v68_continuous_irq_enable.sh \
+              "$RUNNER_TEMP/nwii" "$RUNNER_TEMP/originals/NfsMWRelease.dol" \
             > "$RUNNER_TEMP/v68-focused.log" 2>&1 || {
               grep -E '^V68_STAGE (runtime_cache_trace_verified|fixture_generated|geometry_verified|generator_compiled|generation_complete|native_compiled|native_test_passed)$' "$RUNNER_TEMP/v68-focused.log" || true
               grep -E '^V67_NATIVE_ASSERTION id=[0-9]{3}$' "$RUNNER_TEMP/v68-focused.log" || true
               echo 'V68 candidate failed; private logs withheld' >&2
               exit 1
             }
-          grep -Fx 'BOOT_PROGRESS entry=0x8000403C pc=0x80520948 stage=68' "$RUNNER_TEMP/v68-focused.log"
-          echo 'PASS: V68 original Wii continuous interrupt-enable return checkpoint verified'
+          python3 - "$RUNNER_TEMP/v68-focused.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+          assert r['lane']=='continuous-start' and r['status']=='passed_instrumented'
+          assert r['observed_entry']==0x8000403C
+          assert r['observed_pc']==0x80520948 and r['stage']==68
+          assert r['pass_markers']>=1
+          print('PASS: V68 original Wii continuous interrupt-enable return checkpoint verified')
+          PY
       - name: Remove private originals and generated code
         if: always()
         run: |
