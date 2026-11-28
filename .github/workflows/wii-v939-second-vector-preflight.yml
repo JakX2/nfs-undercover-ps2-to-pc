@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/wii-v939-second-vector-preflight.yml'
       - 'research/native_recomp/prepare_v939_second_vector.py'
+      - 'research/native_recomp/wii_live_irq_return_binding_v922.h'
+      - 'research/native_recomp/test_v939_second_vector.py'
       - 'research/native_recomp/wii_second_vector_v939.h'
       - 'research/native_recomp/audit_v939_second_vector.py'
 permissions:

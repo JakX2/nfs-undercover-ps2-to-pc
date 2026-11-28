@@ -49,8 +49,19 @@ inline bool second_enabled(){const char* v=std::getenv("UNDERCOVER_V939_SECOND_V
         return false;
     }
 '''+a)
-    a='    if(reentry.stage()){\n        if(!advance(c,true)||!reentry.vector_entry'
-    s=replace_exact(s,a,'''    if(second.stage()){
+    # Accept both the standalone RFI observer and the guarded direct-vector
+    # callback, but refuse unknown or duplicated vector transitions.
+    vector_calls=(
+        '        if(!advance(c,true)||!reentry.vector_entry(c,pc,cause(),mask(),v850::held(c)))reject(4);',
+        '        if(!advance(c,true,true)||!reentry.vector_entry(c,pc,cause(),mask(),v850::held(c)))reject(4);',
+    )
+    if sum(s.count(call) for call in vector_calls)!=1:
+        raise ValueError('second vector reentry seam')
+    # The second-vector continuation belongs before the authenticated
+    # vector observer, not inside a particular host-poll implementation.
+    a='template<class C>void observe(uint32_t pc,C& c){\n    if(reentry.stage()){'
+    s=replace_exact(s,a,'''template<class C>void observe(uint32_t pc,C& c){
+    if(second.stage()){
         if(c.inst_count==second.last_tick()+1u){
             if(!advance(c,true))reject_second(3);
         }else if(c.inst_count!=second.last_tick()||!v850::held(c))reject_second(3);
@@ -64,7 +75,7 @@ inline bool second_enabled(){const char* v=std::getenv("UNDERCOVER_V939_SECOND_V
         }
         return;
     }
-'''+a)
+    if(reentry.stage()){''')
     a='\n            <<route.visits()<<" device_held=1 resumed_instruction_executed=0 boot_verified=0"<<std::endl;std::_Exit(0);'
     s=replace_exact(s,a,a.replace('std::_Exit(0);','')+'''
         if(!second_enabled())std::_Exit(0);

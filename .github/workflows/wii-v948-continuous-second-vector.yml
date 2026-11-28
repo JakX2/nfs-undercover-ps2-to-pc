@@ -5,6 +5,8 @@ on:
     branches: [research/wii-native-recomp-preflight]
     paths:
       - '.github/workflows/wii-v948-continuous-second-vector.yml'
+      - 'research/native_recomp/prepare_v939_second_vector.py'
+      - 'research/native_recomp/wii_live_irq_return_binding_v922.h'
 permissions:
   contents: read
 jobs:
