@@ -25,6 +25,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Verify original-free V85/V86 replay guards
+        run: |
+          set -euo pipefail
+          python3 research/native_recomp/test_stm_ioctl_fixture_v86.py
+          python3 research/native_recomp/test_stm_ioctl_harness_v86.py
+          bash -n research/native_recomp/run_v85_continuous_both_stm_opens.sh
+          bash -n research/native_recomp/run_v86_continuous_stm_ioctl.sh
       - name: Install pinned owner staging dependency
         run: python3 -m pip install --quiet 'gdown==5.2.0'
       - name: Stage SHA-pinned owner Wii game locally

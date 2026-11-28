@@ -47,6 +47,12 @@ class AsyncSubmitTest(unittest.TestCase):
             self.assertIn('owner details withheld',step)
             self.assertIn(f'"$RUNNER_TEMP/v{stage}-shared.log"',wf[b:])
         self.assertIn('set -euo pipefail',step)
+        # Prevent source surgery from accidentally substituting shell
+        # regex end-anchors into workflow YAML (which suppresses all jobs).
+        self.assertEqual(wf.count('- name: Remove private originals and generated code'),1)
+        self.assertEqual(wf.count('        if: always()'),1)
+        self.assertEqual(step.count("native_test_passed)$'"),2)
+        self.assertNotIn('native_test_passed)        if: always()',step)
         self.assertIn('> "$RUNNER_TEMP/v85-shared.log" 2>&1',step)
         self.assertIn('> "$RUNNER_TEMP/v86-shared.log" 2>&1',step)
 if __name__=="__main__":
