@@ -69,6 +69,8 @@ class NativeGuestOnlyReturnContracts(unittest.TestCase):
             "run_owner_epilogue_v737.sh",
             "run_owner_live_epilogue_v762.sh",
             "run_owner_irq_join_v923.sh",
+            "run_owner_pending_rfi_v933.sh",
+            "run_owner_second_vector_v935.sh",
         ):
             with self.subTest(script=name):
                 contents=(HERE/name).read_text(encoding="utf-8")

@@ -16,6 +16,8 @@ jobs:
           bash -n research/native_recomp/run_owner_epilogue_v737.sh
           bash -n research/native_recomp/run_owner_live_epilogue_v762.sh
           bash -n research/native_recomp/run_owner_irq_join_v923.sh
+          bash -n research/native_recomp/run_owner_pending_rfi_v933.sh
+          bash -n research/native_recomp/run_owner_second_vector_v935.sh
       - name: Verify native tick contracts and dual-policy callbacks
         run: |
           set -euo pipefail
