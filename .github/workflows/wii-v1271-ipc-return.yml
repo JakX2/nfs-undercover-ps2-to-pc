@@ -8,6 +8,9 @@ on:
       - 'research/native_recomp/prepare_v1270_ipc_epilogue.py'
       - 'research/native_recomp/test_v1270_ipc_epilogue.py'
       - 'research/native_recomp/test_live_epilogue_select_v1284.cpp'
+      - 'research/native_recomp/run_v1256_native_scheduler_postack.sh'
+      - 'research/native_recomp/test_native_scheduler_postack_v1256.cpp'
+      - 'research/native_recomp/test_v1260_scheduler_vector.py'
       - '.github/workflows/wii-v1271-ipc-return.yml'
 permissions:
   contents: read
