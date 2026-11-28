@@ -24,6 +24,7 @@ jobs:
           python3 -m unittest discover -s research/native_recomp -p test_v438_native_tick.py -v
           python3 -m unittest discover -s research/native_recomp -p test_v438_guest_only_return_contracts.py -v
           python3 -m unittest discover -s research/native_recomp -p test_v939_second_vector.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_v950_dispatch_clock.py -v
       - name: Verify live epilogue and owner RFI contracts
         run: |
           set -euo pipefail

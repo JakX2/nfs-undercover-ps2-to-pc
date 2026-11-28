@@ -1,5 +1,11 @@
 #pragma once
 #include "wii_postack_transfer_device_v771.h"
+#ifndef UNDERCOVER_WII_GUEST_ONLY_DISPATCH
+#define UNDERCOVER_WII_GUEST_ONLY_DISPATCH 0
+#endif
+static_assert(UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0 ||
+              UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 1,
+              "unknown native dispatch guest tick policy");
 namespace undercover::wii {
 // A separate successor-token ACK transaction. No cold COMCSR constants,
 // no PI writes, no token reset, and no implicit acknowledgement on handoff.
@@ -46,11 +52,13 @@ public:
            !c.mmu.get_ptr(pc)||!c.mmu.get_ptr(pc+3u)||c.mmu.read32(pc)!=w)return fail(5);
         stage_=4u;return arm_access(c,pc,w);
     }
-    // A separately witnessed native indirect dispatch consumes one outer
-    // dispatcher tick, but performs no guest instruction or device access.
+    // An authenticated indirect dispatch crosses a host-only edge.
+    // Legacy dispatch counted a phantom tick, but V438 does not.
+    // The following genuine PPC instruction is still checked in before().
     template<class C>bool accept_dispatch_tick(C& c){
         if(stage_!=4u||error_||armed_||!safe(c)||!tick_||&c.inst_count!=tick_||
-           c.inst_count-last_!=1u||!state(false))return fail(5);
+           c.inst_count-last_!=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH||
+            !state(false))return fail(5);
         last_=c.inst_count;return true;
     }
     bool successor_verified(uint64_t tick)const{return stage_==3u&&!armed_&&tick_&&*tick_==tick&&last_==tick&&state(false);}

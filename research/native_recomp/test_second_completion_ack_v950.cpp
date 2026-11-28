@@ -101,7 +101,46 @@ static void ipc_device_guard(){
     need(valid==1&&refused==9);
     std::cout<<"V1234_SI_QUIESCENCE valid=1 refused=9 unrelated_pi_allowed=1 token_preserved=1 original_execution=0\n";
 }
+static void dispatch_clock_policy(){
+    unsigned valid=0,refused=0;
+    for(unsigned wrong=0;wrong<2;++wrong){
+        std::atomic<uint32_t> cause{Other},mask{SI};SiController ctl(cause);SecondCompletionAck w;Cpu c;
+        const uint32_t cfg=SiController::TC_MASK|0x00010300u;
+        const std::array<uint8_t,3> response{9u,0u,0u};
+        for(unsigned n=0;n<2;++n){
+            ctl.write(SiController::Control,cfg|SiController::TSTART);
+            ctl.complete(ctl.pending()->token,response);
+            if(!n)ctl.write(SiController::Control,cfg|SiController::TC_INT);
+        }
+        c.gpr[3]=Base;c.mmu.words={{A,Load},{A+4u,Store},{A+8u,Nop},{A+12u,Nop}};
+        need(w.arm(ctl,cause,mask,c.inst_count,2u,true));
+        ++c.inst_count;need(w.before(c,A,Load,true));
+        uint32_t value=0;need(w.read(ctl,SiController::Control,value));
+        c.gpr[4]=value|SiController::TC_INT;
+        ++c.inst_count;need(w.before(c,A+4u,Store,true)&&w.write(ctl,SiController::Control,c.gpr[4]));
+        ++c.inst_count;need(w.before(c,A+8u,Nop,true)&&w.resume_after_ack(c,A+8u,Nop));
+        need(w.postack_held()&&cause==Other&&ctl.issued_tokens()==2u);
+        const uint64_t completed=c.inst_count,token=ctl.issued_tokens();
+        // Wrong-policy input always advances the opposite host tick count.
+        c.inst_count+=wrong?UNDERCOVER_WII_GUEST_ONLY_DISPATCH:1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH;
+        if(wrong){
+            need(!w.accept_dispatch_tick(c)&&w.failure()==5u);
+            need(ctl.issued_tokens()==token&&cause==Other);
+            ++refused;continue;
+        }
+        need(w.accept_dispatch_tick(c)&&w.postack_held()&&
+             c.inst_count==completed+1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH&&
+             ctl.issued_tokens()==token&&cause==Other);
+        // Only the next real guest label advances the instruction counter.
+        ++c.inst_count;need(w.before(c,A+12u,Nop,true)&&w.postack_held());
+        ++valid;
+    }
+    need(valid==1u&&refused==1u);
+    std::cout<<"V950_DISPATCH_CLOCK synthetic=1 valid=1 refused=1 guest_only="
+             <<UNDERCOVER_WII_GUEST_ONLY_DISPATCH<<" original_execution=0\\n";
+}
 int main(){
+    dispatch_clock_policy();
     ipc_device_guard();
     response_provenance();
     unsigned valid=0,refused=0;
