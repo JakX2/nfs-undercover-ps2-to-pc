@@ -139,7 +139,7 @@ class WindowsNativeRfi(unittest.TestCase):
         self.assertIn("!reentry.outer_poll(c,cause(),mask(),v850::held(c))",branch)
         self.assertEqual(branch.count("reentry.outer_poll("),1)
         self.assertEqual(branch.count("reentry.vector_entry("),1)
-        self.assertLess(branch.index("reentry.outer_poll("),branch.index("advance(c,true)"))
+        self.assertLess(branch.index("reentry.outer_poll("),branch.index("advance(c,true,true)"))
         self.assertLess(branch.index("advance(c,true,true)"),branch.index("reentry.vector_entry("))
         self.assertIn("V932_REENTRY_POLL same_tick=1 no_guest_instruction=1",branch)
         self.assertNotIn("++c.inst_count",branch)
