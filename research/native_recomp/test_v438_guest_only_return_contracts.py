@@ -76,4 +76,21 @@ class NativeGuestOnlyReturnContracts(unittest.TestCase):
         self.assertIn('apply_native_tick_v438',linux)
 
 
+    def test_focused_owner_probes_use_guest_only_dispatch(self):
+        for name in (
+            "run_owner_live_epilogue_v762.sh",
+            "run_owner_irq_join_v923.sh",
+            "run_owner_pending_rfi_v933.sh",
+            "run_owner_second_vector_v935.sh",
+        ):
+            with self.subTest(script=name):
+                source=(HERE/name).read_text(encoding="utf-8")
+                self.assertIn("apply_native_tick_v438",source)
+                native=[line for line in source.splitlines()
+                        if "g++" in line and "-fsanitize=" in line]
+                self.assertEqual(len(native),1)
+                self.assertIn("-DUNDERCOVER_WII_GUEST_ONLY_DISPATCH=1",native[0])
+                self.assertEqual(source.count("-DUNDERCOVER_WII_GUEST_ONLY_DISPATCH="),1)
+
+
 if __name__=="__main__":unittest.main()
