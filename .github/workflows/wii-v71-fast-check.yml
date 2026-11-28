@@ -13,7 +13,21 @@ concurrency:
   group: wii-v71-focus-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  original-free-v71:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify PPC relative branch and independent V71 fixture layout
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s research/native_recomp \
+            -p test_v71_continuous_ios_open_geometry.py -v
+          python3 -m py_compile \
+            research/native_recomp/make_start_to_ios_open_v71.py \
+            research/native_recomp/test_v71_continuous_ios_open_geometry.py
   focused-owner-v71:
+    needs: original-free-v71
     if: vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
