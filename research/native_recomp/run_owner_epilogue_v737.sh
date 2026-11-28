@@ -20,7 +20,7 @@ for mode in nonsplit split; do
   mkdir "$work/$mode"
   "$work/generator" "$work/$mode" "$mode" > "$work/generate.log" 2>&1 || { echo "V737_TRANSLATION failed=1";exit 1; }
   python3 "$here/prepare_owner_epilogue_v737.py" "$dol" "$elf" "$work/$mode" --install
-  g++ -std=c++20 -O1 -fsanitize=address,undefined -Wall -Wextra -Werror -Wno-unused-label -fno-pie -no-pie \
+  g++ -std=c++20 -O1 -DUNDERCOVER_WII_GUEST_ONLY_DISPATCH=1 -fsanitize=address,undefined -Wall -Wextra -Werror -Wno-unused-label -fno-pie -no-pie \
     -I"$work" -I"$here" -I"$root/nWiiRuntime/include" "$here/test_owner_epilogue_v737.cpp" "$work/$mode"/*.cpp -o "$work/probe" > "$work/build.log" 2>&1 || { echo "V737_NATIVE_BUILD failed=1";exit 1; }
   timeout 20s "$work/probe" valid > "$work/run.log" 2>&1 || {
     grep -Ex 'V737_CONTEXT_FAULT kind=[1-9] line=[0-9]{1,4} stage=[0-5] witness=[0-4] visits=[0-9]{1,3} outer=[0-9]{1,2} back_polls=[0-9]{1,3}|V737_CONTEXT_MISMATCH gpr=[0-9]{1,2} cr=[01] lr=[01] ctr=[01] xer=[01] srr0=[01] srr1=[01] gqr=[0-8] exception_state=[01]' "$work/run.log" || true

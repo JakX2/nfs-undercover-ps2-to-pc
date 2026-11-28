@@ -61,6 +61,21 @@ class NativeGuestOnlyReturnContracts(unittest.TestCase):
         self.assertNotEqual(bad.returncode,0)
         self.assertIn("unknown native dispatch guest tick policy",bad.stderr)
 
+    def test_focused_owner_probes_compile_with_v438_guest_ticks(self):
+        # The owner probes patch the pinned emitter with V438. The C++
+        # witnesses must be compiled using the same clock contract; otherwise
+        # their pre/post-dispatch state checks reject genuine execution.
+        for name in (
+            "run_owner_epilogue_v737.sh",
+            "run_owner_live_epilogue_v762.sh",
+            "run_owner_irq_join_v923.sh",
+        ):
+            with self.subTest(script=name):
+                contents=(HERE/name).read_text(encoding="utf-8")
+                self.assertIn("apply_native_tick_v438",contents)
+                self.assertIn("g++ -std=c++20 -O1 -DUNDERCOVER_WII_GUEST_ONLY_DISPATCH=1",contents)
+                self.assertNotIn("g++ -std=c++20 -O1 -fsanitize=address,undefined",contents)
+
     def test_windows_emitter_and_tick_policy_remain_coupled(self):
         from inspect import getsource
         from windows_full_build_v426 import build
