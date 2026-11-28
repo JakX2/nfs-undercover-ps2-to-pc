@@ -67,6 +67,20 @@ def main()->int:
             raise ValueError("V131 Wii owner authentication mismatch")
         words=struct.unpack(">IIII",text_at(raw,CALL,16))
         result=analyze(words)
+    except ValueError as exc:
+        # Fixed enums only: never emit authenticated guest bytes or words.
+        kind={
+            "V131 original r3 == 1 comparison differs": "compare",
+            "V131 original equality back-edge differs": "back_edge",
+            "V131 original post-retry call differs": "exit_call",
+            "V131 original CMPLI window differs": "shape",
+            "V131 first OSInit retry callsite differs": "entry_call",
+            "V131 original conditional branch shape differs": "branch_shape",
+            "V131 Wii owner authentication mismatch": "auth",
+        }.get(str(exc),"other")
+        print(f"V131_OSINIT_RETRY_MISMATCH kind={kind}")
+        print("V131_OSINIT_RETRY result=failed")
+        return 1
     except Exception:
         print("V131_OSINIT_RETRY result=failed")
         return 1
