@@ -53,7 +53,9 @@ int main(){
                 need(polled);
                 if(t==22){need(!w.dispatch_poll(c,true)&&w.failure()==2);++refused;continue;}
             }
-            if(t!=23)++c.inst_count;
+            // Case 23 always injects the *wrong* dispatcher tick policy.
+            if(t!=23&&UNDERCOVER_WII_GUEST_ONLY_DISPATCH==0)++c.inst_count;
+            if(t==23&&UNDERCOVER_WII_GUEST_ONLY_DISPATCH==1)++c.inst_count;
             if(t==20||t==23){need(!w.entry(c,C,true)&&w.failure()==2);++refused;continue;}
         }
         if(t==8)++c.inst_count;

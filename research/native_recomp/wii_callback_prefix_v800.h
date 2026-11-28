@@ -2,6 +2,12 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#ifndef UNDERCOVER_WII_GUEST_ONLY_DISPATCH
+#define UNDERCOVER_WII_GUEST_ONLY_DISPATCH 0
+#endif
+static_assert(UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0 ||
+              UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 1,
+              "unknown native dispatch guest tick policy");
 namespace undercover::wii {
 // Read-only witness for an authenticated bctrl, callback prologue,
 // compiler save leaf and the first unexecuted post-save instruction.
@@ -53,8 +59,9 @@ private:
         next_=root_;stage_=1;return true;
     }
 public:
-    // The pinned bctrl emitter returns to the outer dispatcher. Its
-    // pending callback poll happens before the one outer dispatch tick.
+    // The bctrl emitter returns to the outer dispatcher. Its pending
+    // callback poll happens before a legacy host tick, or with no host
+    // tick at all under V438 guest-only instruction counting.
     // Do not use this lane for a direct native call. Raw unaligned CTR
     // is refused because the pinned emitter does not mask it itself.
     template<class C>bool start_dispatch(C& c,uint32_t pc,uint32_t word,bool identity,bool device){
@@ -70,7 +77,9 @@ public:
     template<class C>bool entry(C& c,uint32_t pc,bool device){
         const bool outer=stage_==1&&dispatch_;
         if((stage_!=1&&stage_!=3)||!common(c,device)||c.pc!=pc||
-           pc!=next_||(outer&&!polled_)||c.inst_count-last_!=unsigned(outer)||!state(c))return fail(2);
+           pc!=next_||(outer&&!polled_)||
+           c.inst_count-last_!=(outer?1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH:0u)||
+           !state(c))return fail(2);
         if(outer)last_=c.inst_count;
         stage_=stage_==1?2u:4u;return true;
     }
