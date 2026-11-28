@@ -53,7 +53,8 @@ class V74RuntimeIntegration(unittest.TestCase):
             good.replace(SHELL[1], "          echo missing", 1),
             good.replace(SHELL[2] + "\n", "", 1),
             good.replace(SHELL[2], SHELL[3], 1),
-            good.replace("        run: |\n" + SHELL[0], "        run: echo skipped\n" + SHELL[0], 1),
+            good.replace(PREP + "\n        run: |\n" + SHELL[0],
+                         PREP + "\n        run: echo skipped\n" + SHELL[0], 1),
         ]
         for i, source in enumerate(bad):
             with self.subTest(case=i), self.assertRaises(ValueError):
