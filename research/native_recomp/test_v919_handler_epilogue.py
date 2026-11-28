@@ -17,6 +17,9 @@ class Epilogue(unittest.TestCase):
         self.assertIn('restore_returned(c,pc,restore.visits(),true,12u)',s)
         self.assertIn('V919_RESTORE_ENTRY_INVALID reason=',s)
         self.assertIn('else if(!restore.entry(c,pc))cause=4u;',s)
+        self.assertIn('V919_RESTORE_START_INVALID reason=',s)
+        self.assertIn('if(!v726::witness.before_authenticated(c,pc,w,true,12u))refuse_restore_start(3u);',s)
+        self.assertIn('if(!restore.start(c,pc,w,v726::witness.entry_gprs()))refuse_restore_start(4u);',s)
         self.assertIn('v726::witness.stage()!=3u',s)
         with self.assertRaises(ValueError):patch_binding(s)
         b='loc_80004000: ;\n    // 0x80004000: 4E800020\n    ++ctx.inst_count;\n    ctx.si_instruction_boundary();\n    return;\n}'

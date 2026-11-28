@@ -81,6 +81,11 @@ class WindowsHandlerReturn(unittest.TestCase):
         self.assertTrue(diagnostic(b'V919_RESTORE_ENTRY_INVALID reason=4 stage=1'))
         self.assertFalse(diagnostic(b'V919_RESTORE_ENTRY_INVALID reason=5 stage=1'))
         self.assertFalse(diagnostic(b'V919_RESTORE_ENTRY_INVALID reason=2 stage=1 private=1'))
+        for cause in range(1,5):
+            self.assertTrue(diagnostic(f'V919_RESTORE_START_INVALID reason={cause}'.encode()))
+        self.assertFalse(diagnostic(b'V919_RESTORE_START_INVALID reason=0'))
+        self.assertFalse(diagnostic(b'V919_RESTORE_START_INVALID reason=5'))
+        self.assertFalse(diagnostic(b'V919_RESTORE_START_INVALID reason=3 pc=0x80000000'))
         self.assertFalse(diagnostic(b'V868_HANDLER_SUFFIX_INVALID reason=3 guard=4 handler=0 visits=2 writes=1 private=1'))
         for args in ((b'unknown',True,False),(b'unknown',0,1),
                      ('text',0,False),(b'x'*(8*1024*1024+1),0,False)):

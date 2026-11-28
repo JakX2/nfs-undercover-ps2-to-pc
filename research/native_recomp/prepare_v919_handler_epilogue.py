@@ -95,9 +95,16 @@ template<class C>void restore_before(C& c,uint32_t pc,uint32_t w){
 '''+a)
     a='    if(kind){'
     return replace_exact(s,a,'''    if(kind==1u&&ordinal==12u&&restore_enabled()){
-        if(lane!=6u||index_branch.stage()!=5u||pc!=restore_expected.site||w!=restore_expected.branch||
-           !v726::witness.before_authenticated(c,pc,w,true,12u)||
-           !restore.start(c,pc,w,v726::witness.entry_gprs()))reject(6);
+        // Keep the original short-circuit contract, but identify which
+        // witness refused the authentic restore handoff.
+        auto refuse_restore_start=[](unsigned code){
+            std::cout<<"V919_RESTORE_START_INVALID reason="<<code<<std::endl;
+            reject(6);
+        };
+        if(lane!=6u||index_branch.stage()!=5u)refuse_restore_start(1u);
+        if(pc!=restore_expected.site||w!=restore_expected.branch)refuse_restore_start(2u);
+        if(!v726::witness.before_authenticated(c,pc,w,true,12u))refuse_restore_start(3u);
+        if(!restore.start(c,pc,w,v726::witness.entry_gprs()))refuse_restore_start(4u);
         std::cout<<std::dec<<"V868_HANDLER_SUFFIX_RESULT after="<<lane<<" next="<<ordinal<<" kind="<<kind
             <<" visits="<<guard.visits()<<" writes="<<guard.writes()<<" executed=0 handler_return=0 boot_verified=0"<<std::endl;
         std::cout<<"V919_RESTORE_START after=6 next=12 kind=1 original_call=1"<<std::endl;
