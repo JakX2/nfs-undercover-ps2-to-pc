@@ -22,6 +22,7 @@ SOURCES=(
     ("test_callback_prefix_v800.cpp","V804_CALLBACK_PREFIX synthetic=1 valid=3 refused=21"),
     ("test_callback_handoff_v808.cpp","V808_CALLBACK_HANDOFF synthetic=1 valid=2 refused=11"),
     ("test_wii_pending_external_reentry_v932.cpp","PASS: original-free recoverable pending-SI interrupt reentry"),
+    ("test_live_epilogue_select_v1284.cpp","V1284_SELECT_EPILOGUE synthetic=1 valid=2 refused=28"),
 )
 
 
