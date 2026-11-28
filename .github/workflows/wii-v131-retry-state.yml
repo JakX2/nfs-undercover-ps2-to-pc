@@ -12,7 +12,26 @@ concurrency:
   group: wii-v131-retry-state-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  original-free-v131:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate authenticated OSInit retry-state observer without owner data
+        run: |
+          set -euo pipefail
+          bash -n research/native_recomp/run_v131_retry_state.sh
+          python3 -m py_compile \
+            research/native_recomp/diagnose_v131_osinit_retry.py \
+            research/native_recomp/derive_v131_retry_state_runner.py \
+            research/native_recomp/derive_v131_retry_state_harness.py
+          python3 -m unittest discover -s research/native_recomp -p test_v131_osinit_retry.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_v131_retry_native.py -v
   owner-retry-probe-v131:
+    needs: original-free-v131
     if: vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
