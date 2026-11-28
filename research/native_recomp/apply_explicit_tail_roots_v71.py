@@ -23,9 +23,20 @@ NEW_BRANCH="""        } else if (inst.is_unconditional_branch()) {
               explicit_roots.count(target) && known_functions.count(target))
             break;
           if (target != 0) {"""
+# V76 refines the exact V71 predicate. Accept its complete installed form
+# when the earlier V71 step is replayed on an already-upgraded NWii tree.
+# Partial or altered analyzers still fail closed.
+V71_TAIL="          if (current_pc == func_start && target != func_start &&\n              explicit_roots.count(target) && known_functions.count(target))\n            break;"
+V76_TAIL="          if (target != func_start && explicit_roots.count(target) &&\n              known_functions.count(target) &&\n              (current_pc == func_start ||\n               (explicit_roots.count(func_start) && target < func_start)))\n            break;"
+V76_BRANCH=NEW_BRANCH.replace(V71_TAIL,V76_TAIL)
+assert V76_BRANCH != NEW_BRANCH
+
 def rewrite(source):
     pairs=((OLD_ROOTS,NEW_ROOTS),(OLD_BRANCH,NEW_BRANCH))
     if all(source.count(new)==1 for old,new in pairs):return source
+    if (source.count(NEW_ROOTS)==1 and source.count(V76_BRANCH)==1 and
+            source.count(NEW_BRANCH)==0):
+        return source
     if any(source.count(old)!=1 or new in source for old,new in pairs):
         raise ValueError("unexpected explicit-root analyzer layout")
     for old,new in pairs:source=source.replace(old,new)

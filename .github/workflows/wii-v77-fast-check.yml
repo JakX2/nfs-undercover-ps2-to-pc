@@ -58,6 +58,7 @@ jobs:
           git -C "$RUNNER_TEMP/nwii" checkout -q --detach FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/nwii" rev-parse HEAD)" = 595f176f1d24cc54ff2e8389feed12d7fb553cc2
           here=research/native_recomp
+          python3 -m unittest discover -s "$here" -p test_v71_v76_patch_reentry.py -v
           python3 "$here/apply_nonsplit_dispatch_v15.py" "$RUNNER_TEMP/nwii"
           python3 "$here/apply_perf_sprs_v29.py" "$RUNNER_TEMP/nwii"
           python3 "$here/test_perf_patch_guards_v29.py" "$RUNNER_TEMP/nwii"
