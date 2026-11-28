@@ -20,7 +20,7 @@ for mode in nonsplit split; do
   mkdir "$work/$mode"
   "$work/generator" "$work/$mode" "$mode" > "$work/generate.log" 2>&1 || { echo "V955_TRANSLATION failed=1";exit 1; }
   python3 "$here/prepare_owner_second_handler_frontier_v1004.py" "$dol" "$elf" "$work/$mode" --install
-  g++ -std=c++20 -O1 -fsanitize=address,undefined -Wall -Wextra -Werror -Wno-unused-label -Wno-error=type-limits -fno-pie -no-pie "${inc[@]}" "$here/test_owner_second_handler_frontier_v1004.cpp" "$work/$mode"/*.cpp -o "$work/probe" > "$work/build.log" 2>&1 || { python3 "$here/diagnose_build_v910.py" "$work/build.log" "test_owner_second_handler_frontier_v1004.cpp";echo "V955_BUILD native=0";exit 1; }
+  g++ -std=c++20 -O1 -DUNDERCOVER_WII_GUEST_ONLY_DISPATCH=1 -fsanitize=address,undefined -Wall -Wextra -Werror -Wno-unused-label -Wno-error=type-limits -fno-pie -no-pie "${inc[@]}" "$here/test_owner_second_handler_frontier_v1004.cpp" "$work/$mode"/*.cpp -o "$work/probe" > "$work/build.log" 2>&1 || { python3 "$here/diagnose_build_v910.py" "$work/build.log" "test_owner_second_handler_frontier_v1004.cpp";echo "V955_BUILD native=0";exit 1; }
   for trial in {0..7}; do
     timeout 20s "$work/probe" "$trial" postack "$dol" > "$work/run.log" 2>&1 || {
       grep -Ex 'V955_ACK_FAULT kind=[0-9]{1,2} line=[0-9]{1,4} trial=[0-7] visits=[0-9]{1,4} ack_stage=[0-5] ack_reason=[0-5] ack_visits=[0-9]{1,4} ack_entries=[0-9]{1,4} stage=[0-6] reason=[0-5] entries=[0-9]{1,2} polls=[0-9]{1,4} reads=[0-9]{1,3}' "$work/run.log" || true
