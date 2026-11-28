@@ -79,7 +79,7 @@ public:
     template<class C>bool entry(C& c,uint32_t pc,uint32_t cause,uint32_t mask,bool held){
         if(!common(c,cause,mask,held)||stage_>2u||local_poll_||(edge_!=1u&&edge_!=3u)||
            c.pc!=pc||pc!=next_||pc!=(stage_==1u?e_.trampoline:e_.dispatcher)||
-           c.inst_count-last_!=unsigned(edge_==3u)||!captured_||
+           c.inst_count-last_!=(edge_==3u?1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH:0u)||!captured_||
            c.gpr[3]!=4u||c.gpr[4]!=e_.context)return fail(5);
         const auto saved=captured_->saved_integer(c,e_.context);
         gpr_mask_=saved.gpr_mask;special_mask_=saved.special_mask;

@@ -30,7 +30,8 @@ int main(){
         for(unsigned k=0;k<32;++k)c.mmu.words[C+4*k]=0;
         for(unsigned off:{128u,132u,136u,140u,408u,412u})c.mmu.words[C+off]=0;
         need(reentry.enter(c,Other|Mask,Mask,Image,true,true)&&reentry.outer_poll(c,Other|Mask,Mask,true));
-        ++c.inst_count;need(reentry.vector_entry(c,V,Other|Mask,Mask,true));
+        if constexpr (UNDERCOVER_WII_GUEST_ONLY_DISPATCH == 0)++c.inst_count;
+        need(reentry.vector_entry(c,V,Other|Mask,Mask,true));
         if(i==1)c.mmu.words[T]^=1u;
         bool ok=w.begin(c,reentry,Other|Mask,Mask,i!=2);
         if(i==1||i==2){need(!ok&&w.failure()==1);++refused;continue;}need(ok);
@@ -51,7 +52,9 @@ int main(){
         if(i==9)c.msr^=1u;
         ok=w.poll(c,Other|Mask,Mask,true);
         if(i==8||i==9){need(!ok&&w.failure()==4);++refused;continue;}need(ok);
-        if(i!=10)++c.inst_count;
+        // Case 10 intentionally supplies the opposite host-dispatch tick policy.
+        if((i!=10&&UNDERCOVER_WII_GUEST_ONLY_DISPATCH==0)||
+           (i==10&&UNDERCOVER_WII_GUEST_ONLY_DISPATCH==1))++c.inst_count;
         if(i==11)c.mmu.words[C+12]^=1u;
         ok=w.entry(c,T,Other|Mask,Mask,true);
         if(i==10||i==11){need(!ok&&w.failure()==(i==10?5u:6u));++refused;continue;}need(ok&&w.stage()==2);
@@ -60,7 +63,9 @@ int main(){
         for(unsigned k=0;k<32;++k)c.mmu.words[C+4*k]=gp[k];
         c.pc=D;
         need(w.poll(c,Other|Mask,Mask,true));
-        if(i!=14)++c.inst_count;
+        // Case 14 must fail for either policy at the dispatcher edge.
+        if((i!=14&&UNDERCOVER_WII_GUEST_ONLY_DISPATCH==0)||
+           (i==14&&UNDERCOVER_WII_GUEST_ONLY_DISPATCH==1))++c.inst_count;
         if(i==12)c.mmu.words[C+124]^=1u;
         if(i==13)c.mmu.words[C+128]^=1u;
         ok=w.entry(c,D,Other|Mask,Mask,i!=15);
