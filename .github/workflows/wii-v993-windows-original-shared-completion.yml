@@ -115,6 +115,9 @@ jobs:
           # validation must not leak its child code into the workflow step.
           exit 0
   owner-original-windows:
+    # V993 run 46264980078 linked but refused at V989 phase 2.
+    # This explicit diagnostic retry permits only redacted call-edge and
+    # MSR-site ordinal masks; the original fail-closed guard is unchanged.
     concurrency:
       group: wii-v993-owner-${{ github.ref }}-${{ github.sha }}
       cancel-in-progress: false
