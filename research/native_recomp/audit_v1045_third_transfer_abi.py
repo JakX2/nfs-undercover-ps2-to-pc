@@ -13,7 +13,7 @@ def inspect(raw,rc):
     prior=raw;returned=False
     if len(hits)==1:
         i=hits[0];prior=b'\n'.join(rows[:i])
-        returned=rows[i]==third.RESULT and not any(l.startswith(TAGS) for l in rows[i+1:])
+        returned=rows[i]==third.RESULT and i==len(rows)-1
     line,base=abi.inspect(prior,rc)
     m=re.fullmatch(r'V1041_ABI_CENSUS verified=1 admission=([0-2]) original_transfer_executed=0 boot_verified=0',line)
     admission=int(m[1]) if base and m else 0
