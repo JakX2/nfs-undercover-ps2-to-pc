@@ -43,6 +43,19 @@ class WindowsSecondTimeBuild(unittest.TestCase):
             with self.subTest(file=file):
                 self.assertNotIn('--owner-native-second-time',workflow)
 
+    def test_nested_completion_is_required_before_later_time_witness(self):
+        # Both authentic V975 and V981 owner modes select the same seven-edge
+        # route. The handler's separate time return must never hide an early
+        # post-ACK return that skipped its three Wii OS leaves.
+        header=(HERE/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
+        self.assertIn('if((post_helper_leaves_enabled()||time_enabled())&&',header)
+        self.assertIn('calls.entries()!=6u||calls.returns()!=6u||calls.msr_writes()!=2u',header)
+        self.assertIn('reject(9);',header)
+        probe=(HERE/'test_second_frontier_mmio_v984.cpp').read_text(encoding='utf-8')
+        self.assertIn('mode!="post-time-skip-leaves"',probe)
+        flow=(HERE.parent.parent/'.github/workflows/wii-v984-msvc-composed-second-frontier.yml').read_text(encoding='utf-8')
+        self.assertIn('V975_MSVC_SKIP_NESTED mode=$mode refused=1',flow)
+
     def test_owner_original_workflow_is_private_and_strictly_opt_in(self):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v975-windows-original-time.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)

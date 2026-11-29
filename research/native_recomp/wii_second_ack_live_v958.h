@@ -1209,12 +1209,12 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
 #endif
 #endif
 #ifdef UNDERCOVER_V975_PRIVATE_TIME
-        // V970 has seven original call edges. Completion must return from
-        // save, completion, nested time and all three OS leaves, and observe
-        // both verified MSR sites, before claiming the post-ACK result.
-        // This is a V970-only gate: earlier V967 and later V975 behavior
-        // is unchanged. No guest instruction or return is synthesized.
-        if(post_helper_leaves_enabled()&&
+        // Both seven-edge modes (V970 and its V975/V981 successors) must
+        // return through the original nested time helper and three OS
+        // leaves, observing both authenticated MSR sites. A later time
+        // return cannot validate a skipped earlier helper. Legacy V967
+        // without these seven edges remains unaffected.
+        if((post_helper_leaves_enabled()||time_enabled())&&
            (calls.entries()!=6u||calls.returns()!=6u||calls.msr_writes()!=2u))reject(9);
 #endif
         std::cout<<std::dec<<"V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits="

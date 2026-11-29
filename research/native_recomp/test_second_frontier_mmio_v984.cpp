@@ -86,7 +86,15 @@ int main(int argc,char** argv){
     // would otherwise observe an apparent helper return.
     if(mode=="post-helper-no-time")
         need(v958::post_helper_leaves_enabled()&&!v958::time_enabled());
-    if(mode=="post-helper-leaves"||mode=="post-then-time"||mode=="post-then-time-frontier"){
+    // All V975/V981 modes must prove the nested post-ACK leaves before
+    // entering the *later* handler time helper. Only diagnostic refusals
+    // and the dedicated skip-leaves negative case retain the short route.
+    const bool complete_post_helper=
+        mode=="post-helper-leaves"||mode=="post-then-time"||
+        mode=="post-then-time-frontier"||
+        (v958::time_enabled()&&mode!="guard-postack"&&
+         mode!="frame-postack"&&mode!="post-time-skip-leaves");
+    if(complete_post_helper){
         // Synthetic counterpart of the genuine completion's nested time
         // helper and three OS leaves. The seven-edge route is authenticated
         // but the later separate handler time call must stay unexecuted.
@@ -151,12 +159,14 @@ int main(int argc,char** argv){
             }
             need(false); // V975 time return exits first.
         }
-        need(false); // V967's exact post-ACK terminal exits first.
+        if(mode=="post-helper-leaves")need(false); // V967 exits here.
     }
-    visit(Completion+12,Blr);
-    if(mode=="post-return")c.gpr[14]^=1u;
-    if(mode=="frame-postack")c.mmu.words[v958::context+124]^=1u;
-    visit(H+8,Nop,mode=="guard-postack");
+    if(!complete_post_helper){
+        visit(Completion+12,Blr);
+        if(mode=="post-return")c.gpr[14]^=1u;
+        if(mode=="frame-postack")c.mmu.words[v958::context+124]^=1u;
+        visit(H+8,Nop,mode=="guard-postack");
+    }
     need(v958::time_enabled()&&v958::post_seen&&v958::ack.postack_held());
     visit(H+12,bl(H+12,Nested));c.pc=Nested;c.lr=H+16;v958::observe(c.pc,c);
     visit(Nested,bl(Nested,Disable));c.pc=mode=="wrong-leaf"?Time:Disable;c.lr=Nested+4;v958::observe(c.pc,c);
