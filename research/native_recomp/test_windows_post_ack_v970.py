@@ -44,12 +44,12 @@ class WindowsPostAckAudit(unittest.TestCase):
         # six matched returns and exactly two MSR writes before the V967
         # terminal. An early BLR must remain a bounded stage-4 refusal.
         invalid=(b'V958_ACK_INVALID kind=9 stage=4 reason=0 '
-                 b'call_reason=0 visits=10\\n')
+                 b'call_reason=0 visits=10\n')
         self.assertTrue(diagnostic(invalid.strip()))
         good=sample()
         forged=good.replace(RESULT,invalid+RESULT)
         for log in (v960_sample()+invalid,
-                    v960_sample()+invalid+RESULT+b'\\n',
+                    v960_sample()+invalid+RESULT+b'\n',
                     forged):
             for rc in (0,126):
                 with self.subTest(rc=rc,bytes=len(log)):
