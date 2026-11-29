@@ -89,6 +89,28 @@ class WindowsPostAckBuild(unittest.TestCase):
         self.assertFalse(verify(sample().replace(b'V967_POST_ACK_RESULT',
              seamline+b'V967_POST_ACK_RESULT'),0)[1])
 
+    def test_observed_original_v970_stage_four_refusal_is_not_success(self):
+        # Public evidence from authenticated native Windows run 46249535715.
+        # The original V960 W1C passed; stage-4 visit 57 did not establish
+        # the later helper return. Never replace a failure with a synthetic
+        # continuation or accept diagnostic classification as proof of boot.
+        from test_windows_second_ack_v960 import sample as v960_sample
+        from windows_post_ack_v970 import inspect as verify,diagnostic
+        invalid=(b'V958_ACK_INVALID kind=1 stage=4 reason=0 '
+                 b'call_reason=0 visits=57\n')
+        seam=(b'V970_POST_ACK_SEAM guard=1 saved_frame=1 '
+              b'depth=2 visits=57 boot_verified=0\n')
+        for raw in (v960_sample()+invalid,
+                    v960_sample()+seam+invalid):
+            with self.subTest(extra=len(raw)):
+                result,ok=verify(raw,126)
+                self.assertFalse(ok,result)
+                self.assertIn('v960_prefix_valid=1',result)
+                self.assertIn('original_helper_return=0 saved_fields=0',result)
+                self.assertIn('handler_instruction_executed=0 boot_verified=0',result)
+        self.assertTrue(diagnostic(invalid.strip()))
+        self.assertTrue(diagnostic(seam.strip()))
+
     def test_owner_original_workflow_is_manual_and_private(self):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)
