@@ -37,6 +37,24 @@ class WindowsPostAckBuild(unittest.TestCase):
             with self.subTest(workflow=workflow):
                 self.assertNotIn('--owner-native-post-ack',content)
 
+    def test_real_v960_windows_ack_census_is_valid_v970_predecessor(self):
+        # Actual, independently verified V960 native Windows observation:
+        # only public bounded markers, no private game code or instruction.
+        from test_windows_post_ack_v970 import sample
+        from test_windows_second_ack_v960 import RESULT as synthetic_ack
+        from windows_post_ack_v970 import inspect as verify
+        observed=synthetic_ack.replace(
+            b'visits=152 reads=2 writes=1',
+            b'visits=48 reads=3 writes=1')
+        self.assertNotEqual(observed,synthetic_ack)
+        candidate=sample().replace(synthetic_ack,observed)
+        row,ok=verify(candidate,0)
+        self.assertTrue(ok,row)
+        self.assertIn('v960_prefix_valid=1 original_helper_return=1',row)
+        self.assertFalse(verify(candidate.replace(b'reads=3',b'reads=0'),0)[1])
+        self.assertFalse(verify(candidate.replace(b'original_w1c=1',b'original_w1c=0'),0)[1])
+        self.assertFalse(verify(candidate.replace(b'token_preserved=1',b'token_preserved=0'),0)[1])
+
     def test_owner_original_workflow_is_manual_and_private(self):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)
