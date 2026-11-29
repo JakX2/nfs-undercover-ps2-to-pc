@@ -28,7 +28,7 @@ class WindowsPostAckBuild(unittest.TestCase):
     def test_cli_and_predecessor_lane_isolation(self):
         script=(HERE/'windows_full_build_v426.py').read_text(encoding='utf-8')
         self.assertIn("p.add_argument('--owner-native-post-ack'",script)
-        self.assertIn("a.owner_native_second_ack,a.owner_native_post_ack)",script)
+        self.assertIn("a.owner_native_second_ack,a.owner_native_post_ack,a.owner_native_second_time)",script)
         for workflow in ('wii-v949-windows-original-second-vector.yml',
                          'wii-v954-windows-original-dispatch.yml',
                          'wii-v960-windows-original-second-ack.yml',

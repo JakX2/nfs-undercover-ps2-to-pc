@@ -9,6 +9,8 @@ on:
       - 'research/native_recomp/test_windows_second_time_v975.py'
       - 'research/native_recomp/prepare_windows_second_time_v975.py'
       - 'research/native_recomp/test_prepare_windows_second_time_v975.py'
+      - 'research/native_recomp/windows_full_build_v426.py'
+      - 'research/native_recomp/test_windows_second_time_build_v975.py'
 permissions:
   contents: read
 jobs:
@@ -24,7 +26,8 @@ jobs:
         shell: pwsh
         run: |
           foreach ($spec in @('test_windows_second_time_v975.py',
-                              'test_prepare_windows_second_time_v975.py')) {
+                              'test_prepare_windows_second_time_v975.py',
+                              'test_windows_second_time_build_v975.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
@@ -36,3 +39,4 @@ jobs:
       - run: |
           python3 -m unittest discover -s research/native_recomp -p test_windows_second_time_v975.py -v
           python3 -m unittest discover -s research/native_recomp -p test_prepare_windows_second_time_v975.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_windows_second_time_build_v975.py -v
