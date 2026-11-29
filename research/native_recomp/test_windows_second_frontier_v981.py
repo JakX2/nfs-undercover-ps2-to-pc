@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """V981 original-free chained Windows frontier audit and mutation tests."""
 import unittest
+from itertools import product
 from windows_startup_scope_v434 import MAX_LOG
 from windows_second_frontier_v981 import inspect,diagnostic,RESULT
 from test_windows_second_time_v975 import sample as v975_sample
@@ -23,6 +24,26 @@ class WindowsSecondFrontier(unittest.TestCase):
         row,ok=inspect(v975_sample()+NOT_ADMITTED+b'\n',0)
         self.assertTrue(ok,row)
         self.assertIn('admitted=0 visits=13',row)
+
+    def test_exact_four_flag_admission_truth_table(self):
+        # The original callsite may be reached with an unadmitted transfer.
+        # Its flag census is still valid, but admission must match the
+        # exact AND of type, idle, queue match, and callback identity.
+        for flags in product((0,1), repeat=4):
+            t,idl,q,cb=flags
+            admitted=int(all(flags))
+            marker=GOOD
+            for key,v in (('type',t),('idle',idl),('queue_match',q),
+                          ('callback_known',cb),('admitted',admitted)):
+                marker=marker.replace((key+'=1').encode(),(key+'='+str(v)).encode())
+            with self.subTest(flags=flags):
+                row,ok=inspect(v975_sample()+marker+b'\n',0)
+                self.assertTrue(ok,row)
+                self.assertIn('admitted='+str(admitted),row)
+                forged=marker.replace(
+                    ('admitted='+str(admitted)).encode(),
+                    ('admitted='+str(1-admitted)).encode())
+                self.assertFalse(inspect(v975_sample()+forged+b'\n',0)[1])
 
     def test_forgery_duplicate_and_unwitnessed_call_rejected(self):
         good=sample()
