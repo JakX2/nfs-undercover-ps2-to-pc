@@ -219,6 +219,39 @@ def run_stage(name,args,work,seconds,**kwargs):
         raise BuildError(name+'_'+reason)
     print(f'V426_WINDOWS_STAGE stage={name} passed=1',flush=True)
 
+def optional_call_trace(work: Path, launch: Path, symbols: Path,
+                        rc: int, timed_out: bool) -> str:
+    """Best-effort diagnostic; never determine the owner-original audit result.
+
+    Raw trace and subprocess output stay in private scratch. Only a strictly
+    validated numeric summary or fixed unavailable status reaches public CI.
+    """
+    unavailable='NATIVE_CALL_TRACE status=unavailable boot_verified=0'
+    trace_args=[sys.executable,HOST/'trace_calls.py',
+                '--log',launch/'private.log','--symbols',symbols,
+                '--exit-code',str(rc),
+                '--private-report',work/'native-call-trace.private.txt']
+    if timed_out:
+        trace_args.append('--timed-out')
+    try:
+        status={}
+        trace_rc=command(trace_args,work/'native_call_trace.log',30,
+                         timeout_status=status)
+        if trace_rc or status['expired']:
+            return unavailable
+        line=(work/'native_call_trace.log').read_text(encoding='utf-8').strip()
+        if re.fullmatch(
+                r'NATIVE_CALL_TRACE status=ok entries=[0-9]+ distinct_sample=[0-9]+ '
+                r'unique_capped=[01] mapped_entries=[0-9]+ main_name_seen=[01] '
+                r'after_alarm_entries=[0-9]+ '
+                r'stop=(timeout|exception|nonzero_exit|deliberate_exit|zero_ambiguous) boot_verified=0',
+                line):
+            return line
+    except (OSError, ValueError, UnicodeError):
+        pass
+    return unavailable
+
+
 def owner_scope(scope,synthetic):
     try:patches,observer,_=contract(scope,synthetic)
     except ValueError as e:raise BuildError('owner_scope') from e
@@ -680,24 +713,10 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                timeout_status=launch_status)
     if (launch/'private.log').stat().st_size>8*1024*1024:raise BuildError('launch_log')
     raw=(launch/'private.log').read_bytes()
-    # Optional original-free private call trace. Private head/tail data stays in
-    # ephemeral owner scratch; public CI gets counts only.
+    # Optional diagnostics must never mask the original guest execution audit.
     if not synthetic and os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY')=='1':
-        trace_args=[sys.executable,HOST/'trace_calls.py',
-                    '--log',launch/'private.log','--symbols',symbols,
-                    '--exit-code',str(rc),
-                    '--private-report',work/'native-call-trace.private.txt']
-        if launch_status['expired']:trace_args.append('--timed-out')
-        run_stage('native_call_trace',trace_args,work,30)
-        trace_row=(work/'native_call_trace.log').read_text(encoding='utf-8').strip()
-        if not re.fullmatch(
-                r'NATIVE_CALL_TRACE status=ok entries=[0-9]+ distinct_sample=[0-9]+ '
-                r'unique_capped=[01] mapped_entries=[0-9]+ main_name_seen=[01] '
-                r'after_alarm_entries=[0-9]+ '
-                r'stop=(timeout|exception|nonzero_exit|deliberate_exit|zero_ambiguous) boot_verified=0',
-                trace_row):
-            raise BuildError('native_call_trace_public')
-        print(trace_row,flush=True)
+        print(optional_call_trace(work,launch,symbols,rc,launch_status['expired']),
+              flush=True)
     if synthetic:
         markers=[l for l in raw.splitlines() if l.startswith(b'V426_SYNTHETIC_SWAP')]
         ok=(not launch_status['expired'] and rc==0 and

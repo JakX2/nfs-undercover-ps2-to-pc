@@ -4,6 +4,8 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
+import windows_full_build_v426 as win
 
 sys.path.insert(0, str(Path(__file__).parent))
 import trace_calls as t
@@ -97,6 +99,47 @@ class CallTrace(unittest.TestCase):
             self.assertNotIn('8000403C', out.getvalue())
             self.assertEqual(t.main(['--log', str(base / 'log'), '--symbols', str(base / 'symbols'),
                                      '--exit-code', '0', '--private-report', str(base / 'private')]), 1)
+
+
+class OptionalIntegration(unittest.TestCase):
+    def test_optional_trace_valid_summary_is_reported(self):
+        with tempfile.TemporaryDirectory() as td:
+            work = Path(td)
+            summary = ('NATIVE_CALL_TRACE status=ok entries=2 distinct_sample=2 '
+                       'unique_capped=0 mapped_entries=2 main_name_seen=0 '
+                       'after_alarm_entries=1 stop=zero_ambiguous boot_verified=0')
+            def fake_command(args, log, seconds, timeout_status=None):
+                self.assertEqual(seconds, 30)
+                self.assertIn('--private-report', args)
+                self.assertNotIn('--timed-out', args)
+                timeout_status['expired'] = False
+                log.write_text(summary, encoding='utf-8')
+                return 0
+            with mock.patch.object(win, 'command', side_effect=fake_command):
+                self.assertEqual(win.optional_call_trace(work,work,work/'symbols.csv',0,False),
+                                 summary)
+
+    def test_optional_trace_failure_does_not_mask_original_audit(self):
+        with tempfile.TemporaryDirectory() as td:
+            work = Path(td)
+            unavailable='NATIVE_CALL_TRACE status=unavailable boot_verified=0'
+            for exit_status, contents, expired in (
+                (1, '', False),
+                (0, 'leaking pc=0x8000403C', False),
+                (124, '', True),
+            ):
+                with self.subTest(exit_status=exit_status, contents=contents):
+                    def fake_command(args, log, seconds, timeout_status=None):
+                        self.assertIn('--timed-out', args)
+                        timeout_status['expired'] = expired
+                        log.write_text(contents, encoding='utf-8')
+                        return exit_status
+                    with mock.patch.object(win, 'command', side_effect=fake_command):
+                        self.assertEqual(win.optional_call_trace(
+                            work,work,work/'symbols.csv',124,True), unavailable)
+            with mock.patch.object(win, 'command', side_effect=OSError('private error')):
+                self.assertEqual(win.optional_call_trace(work,work,work/'symbols.csv',0,False),
+                                 unavailable)
 
 
 if __name__ == '__main__':
