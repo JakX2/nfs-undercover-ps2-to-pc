@@ -47,14 +47,15 @@ class WindowsOriginalHandlerReturn(unittest.TestCase):
             (SUCCESS+HANDLER_RETURN+b'\n',0,False,'zero'),
             (PREFIX+HANDLER+b'\n'+CALLBACK_RETURN+b'\n'+HANDLER_RETURN+b'\n',0,False,'zero'),
             (PREFIX+CALLBACK_RETURN+b'\n'+HANDLER_RETURN+b'\n',0,False,'zero'),
-            (SUCCESS.replace(b'visits=12',b'visits=11'),0,False,'zero'),
+            # Target the post-suffix record, not coincidental identical fields in the authenticated prefix.
+            (SUCCESS.replace(CALLBACK_RETURN,CALLBACK_RETURN.replace(b'visits=12',b'visits=11')),0,False,'zero'),
             (SUCCESS.replace(b'visits=20',b'visits=19'),0,False,'zero'),
             (SUCCESS.replace(b'visits=21',b'visits=20'),0,False,'zero'),
             (SUCCESS.replace(b'restored_gprs=15',b'restored_gprs=14'),0,False,'zero'),
             (SUCCESS.replace(b'branch_taken=1',b'branch_taken=0'),0,False,'zero'),
             (SUCCESS.replace(b'status_reads=1',b'status_reads=0'),0,False,'zero'),
             (SUCCESS.replace(b'status_writes=1',b'status_writes=0'),0,False,'zero'),
-            (SUCCESS.replace(b'dispatcher_instruction_executed=0',b'dispatcher_instruction_executed=1'),0,False,'zero'),
+            (SUCCESS.replace(HANDLER_RETURN,HANDLER_RETURN.replace(b'dispatcher_instruction_executed=0',b'dispatcher_instruction_executed=1')),0,False,'zero'),
         ):
             with self.subTest(status=status,tail=raw[-70:]):
                 row,ok=inspect(raw,rc,timeout)
