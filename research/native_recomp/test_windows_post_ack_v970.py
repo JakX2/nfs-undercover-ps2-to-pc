@@ -39,6 +39,28 @@ class WindowsPostAckAudit(unittest.TestCase):
             with self.subTest(tail=log[-100:]):
                 self.assertFalse(inspect(log,0)[1])
 
+    def test_missing_nested_os_leaves_are_not_accepted_as_helper_return(self):
+        # The V970 source route now requires six genuine call entries,
+        # six matched returns and exactly two MSR writes before the V967
+        # terminal. An early BLR must remain a bounded stage-4 refusal.
+        invalid=(b'V958_ACK_INVALID kind=9 stage=4 reason=0 '
+                 b'call_reason=0 visits=10\\n')
+        self.assertTrue(diagnostic(invalid.strip()))
+        good=sample()
+        forged=good.replace(RESULT,invalid+RESULT)
+        for log in (v960_sample()+invalid,
+                    v960_sample()+invalid+RESULT+b'\\n',
+                    forged):
+            for rc in (0,126):
+                with self.subTest(rc=rc,bytes=len(log)):
+                    row,ok=inspect(log,rc)
+                    self.assertFalse(ok,row)
+                    self.assertIn('v960_prefix_valid=1',row)
+                    self.assertIn('original_helper_return=0',row)
+        self.assertFalse(diagnostic(
+            b'V958_ACK_INVALID kind=9 stage=4 reason=0 call_reason=0 '
+            b'visits=10 raw_pc=0x80000000'))
+
     def test_timeout_nonzero_and_diagnostics(self):
         for rc in (1,126,-1073741819):
             row,ok=inspect(sample(),rc)

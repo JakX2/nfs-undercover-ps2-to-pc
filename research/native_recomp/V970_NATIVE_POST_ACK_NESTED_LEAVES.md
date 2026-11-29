@@ -47,6 +47,14 @@ The existing, independently authenticated
 OS leaves plus the rest of the known bounded call tree, preserving original
 branch instructions, native labels, saved integer context and SI token.
 
+A further **V970-only native guard** now requires the completion's entire
+six-entry/six-return call graph and exactly two authorized MSR writes before
+emitting `V967_POST_ACK_RESULT`. A return that skips the nested time helper
+is a stage-4 refusal (`kind=9`), not a shortcut to V975 or successful V970.
+This is checked in the production public V958 runtime, with a synthetic
+negative route in both MSVC dispatch modes and GCC sanitizer validation.
+It neither injects instructions nor relaxes the existing source/CPU guards.
+
 ## Minimal V970 correction
 
 The V970 builder now invokes the already-existing original-code V975
