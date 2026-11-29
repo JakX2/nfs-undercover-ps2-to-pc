@@ -9,6 +9,7 @@ on:
       - 'research/native_recomp/prepare_windows_second_ack_v960.py'
       - 'research/native_recomp/windows_second_ack_v960.py'
       - 'research/native_recomp/test_windows_second_ack_build_v960.py'
+      - 'research/native_recomp/test_prepare_windows_second_ack_v960.py'
 permissions:
   contents: read
 concurrency:
@@ -43,7 +44,10 @@ jobs:
           }
   owner-original-windows:
     needs: source-gates
-    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
+    # Do not relaunch the expensive owner-original image on every source
+    # correction while V954's authenticated original dispatcher is unresolved.
+    # Research-branch owner runs require an explicit tagged push.
+    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v960-owner-run]')))
     runs-on: windows-2022
     timeout-minutes: 150
     steps:

@@ -7,6 +7,10 @@ from unittest.mock import patch
 from prepare_windows_second_ack_v960 import (
     HERE,REQUIRED_BINDING,REQUIRED_HANDLER,REQUIRED_SI,preflight,install,
 )
+from prepare_v524_si_sampling import patch_si as patch_sampling
+from prepare_v529_si_discovery import patch_si as patch_discovery
+from prepare_v672_si_ack_route import patch_si as patch_first_ack
+from prepare_v777_transfer_return import patch_si as patch_transfer
 
 class WindowsSecondAckInstaller(unittest.TestCase):
     def stage(self,root):
@@ -23,7 +27,8 @@ class WindowsSecondAckInstaller(unittest.TestCase):
         (dest/'wii_handler_suffix_binding_v868.h').write_text(
             '\n'.join(REQUIRED_HANDLER)+'\n',encoding='utf-8')
         (dest/'wii_si_binding_v512.h').write_text(
-            '\n'.join(REQUIRED_SI)+'\n',encoding='utf-8')
+            '\n'.join(REQUIRED_SI)+
+            '\nsi_transfer_device.stage()\nsi_transfer_device.stage()\n',encoding='utf-8')
         return dest
 
     def test_authenticated_source_and_owner_installer_delegation(self):
@@ -65,6 +70,26 @@ class WindowsSecondAckInstaller(unittest.TestCase):
             with self.assertRaises(ValueError):preflight(root,HERE)
             p.unlink()
             preflight(root,HERE)
+
+
+    def test_exact_v777_native_si_read_write_composition(self):
+        # Apply the production source patches to the real SI binding instead
+        # of relying only on a hand-written preflight marker fixture.
+        raw=(HERE/'wii_si_binding_v512.h').read_text(encoding='utf-8')
+        full=patch_transfer(patch_first_ack(patch_discovery(patch_sampling(raw))))
+        self.assertEqual(full.count('si_transfer_device.stage()'),2)
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);dest=self.stage(root)
+            si=dest/'wii_si_binding_v512.h'
+            si.write_text(full,encoding='utf-8')
+            preflight(root,HERE)
+            for changed in (
+                full.replace('si_transfer_device.stage()','broken.stage()',1),
+                full.replace('si_transfer_device.stage()','si_transfer_device.stage() or si_transfer_device.stage()',1),
+            ):
+                si.write_text(changed,encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    preflight(root,HERE)
 
     def test_bad_types_and_sizes_rejected(self):
         with tempfile.TemporaryDirectory() as td:
