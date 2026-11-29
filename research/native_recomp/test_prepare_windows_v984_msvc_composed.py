@@ -73,6 +73,8 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
         self.assertIn('mode!="post-time-skip-leaves"',cpp)
         self.assertIn('mode=="post-helper-repeat-restore"',cpp)
         self.assertIn('v958::calls.edge_mask()==0x67u&&v958::calls.msr_mask()==0x02u',cpp)
+        self.assertIn('v958::calls.entries()==6u&&v958::calls.returns()==4u&&',cpp)
+        self.assertNotIn('v958::calls.entries()==6u&&v958::calls.returns()==6u&&',cpp)
         self.assertIn('V975_MSVC_SKIP_NESTED mode=$mode refused=1',flow)
         self.assertIn('V975_MSVC_REPEATED_LEAF mode=$mode refused=1',flow)
 

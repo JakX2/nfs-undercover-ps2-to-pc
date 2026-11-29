@@ -130,7 +130,10 @@ int main(int argc,char** argv){
             c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
             c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
             visit(Nested+12,Nop);
-            need(v958::calls.entries()==6u&&v958::calls.returns()==6u&&
+            // Four returns are complete inside Nested: Save, Time,
+            // Restore and repeated Restore. The Nested and Completion
+            // returns are still pending, so do not assert six yet.
+            need(v958::calls.entries()==6u&&v958::calls.returns()==4u&&
                  v958::calls.msr_writes()==2u);
             need(v958::calls.edge_mask()==0x67u&&v958::calls.msr_mask()==0x02u);
         }

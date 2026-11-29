@@ -31,6 +31,9 @@ class ComposedFrontier(unittest.TestCase):
             env=os.environ.copy();env['UNDERCOVER_V958_SECOND_ACK']='1'
             result=b'V975_TIME_RESULT original_time=1 original_leaves=3 unchanged_msr=2 saved_fields=38 token_preserved=1 visits=12 handler_instruction_executed=0 boot_verified=0'
             post_with_leaves=b'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=16 handler_instruction_executed=0 boot_verified=0'
+            # Keep positive and deliberate early-return probes separate;
+            # a repeated Restore must reach V958's kind=9 refusal rather
+            # than stopping at an in-fixture assertion.
             for mode in ('valid','queue-mismatch','busy','changed-frame','changed-msr-frontier','unguarded','time-only','post-helper-leaves','post-helper-no-time','post-time-skip-leaves','post-helper-repeat-restore','post-then-time','post-then-time-frontier'):
                 with self.subTest(mode=mode):
                     runenv=env.copy()
