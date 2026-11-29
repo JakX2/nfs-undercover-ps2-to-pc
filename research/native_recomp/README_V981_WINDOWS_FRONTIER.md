@@ -72,6 +72,21 @@ timed-out or nonzero-exit evidence and always reports
   the genuine guarded V958/V975/V981 C++20 header compiled and the earlier
   synthetic ACK/post-ACK witness passed under guest-only and legacy tick
   modes. Neither synthetic execution invokes the original frontier.
+- [V982 runtime admission](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46251047319):
+  the unmodified V981 `inspect_si_transfer_arguments` template **executed
+  natively** under MSVC with synthetic Wii memory: one admitted request and
+  four independent refusals for queue mismatch, nonzero big-endian byte,
+  absent callback mapping and out-of-range channel in **both** tick modes.
+  All original execution flags remained zero.
+- [V981 admission truth table](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46251108444):
+  source-only Windows and Linux tests covered all 16 binary combinations of
+  transfer type, idle controller, queue identity and callback identity;
+  admission must equal their conjunction. The original-free audit does not
+  pretend that a rejected transfer is a verified call execution.
+- [V982 native prerequisite refusals](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46251196943):
+  the real V958 C++ `start` returned a refusal without retaining handler
+  ownership when V981 was enabled but either V975 time or V967 post-ACK was
+  disabled. Guest-only and legacy Windows native builds both passed.
 
 Reproduce the original-free Python checks:
 
