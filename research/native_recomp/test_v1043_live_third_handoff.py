@@ -174,7 +174,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                 with self.subTest(successful_third=mode):
                     got=subprocess.run([str(exe),'success-abi-live-'+mode],
                                        env=success_env,capture_output=True,timeout=10)
-                    self.assertEqual(got.stderr,b'' if mode in ('exact','tail','tamper','reg','tick') else got.stderr)
+                    self.assertEqual(got.stderr,b'')
                     rows=got.stdout.splitlines()
                     self.assertEqual(got.returncode,0,got.stdout+got.stderr)
                     if mode in ('exact','tail'):

@@ -246,10 +246,14 @@ int main(int argc,char** argv){
         visit(H+20,v958::transfer_branch,true);
         need(v958::third_ready&&v958::third_admission==(mode.ends_with("-exact")?1u:2u));
         const auto ctrl=ctl.read(C),status=ctl.read(S),buffer=ctl.read(B);
-        const bool tamper=mode.ends_with("-tamper")||mode.ends_with("-reg")||mode.ends_with("-tick");
-        if(mode.ends_with("-tamper"))c.mmu.words[v958::transfer_slots+64+28]^=1u;
-        if(mode.ends_with("-reg"))c.gpr[10]^=1u;
-        if(mode.ends_with("-tick"))scheduler.advance(++tick);
+        // Root-only faults must not shadow later alarm/RFI -tick cases.
+        const bool root_tamper=mode=="error-abi-live-tamper"||mode=="success-abi-live-tamper";
+        const bool root_reg=mode=="error-abi-live-reg"||mode=="success-abi-live-reg";
+        const bool root_tick=mode=="error-abi-live-tick"||mode=="success-abi-live-tick";
+        const bool tamper=root_tamper||root_reg||root_tick;
+        if(root_tamper)c.mmu.words[v958::transfer_slots+64+28]^=1u;
+        if(root_reg)c.gpr[10]^=1u;
+        if(root_tick)scheduler.advance(++tick);
         const bool admitted=SiBinding::handoff_second_transfer(c,cause,mask,H+20);
         need(admitted!=tamper&&ctl.read(C)==ctrl&&ctl.read(S)==status&&ctl.read(B)==buffer&&ctl.issued_tokens()==2u);
         if(tamper){
