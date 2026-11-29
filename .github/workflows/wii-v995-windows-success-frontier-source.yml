@@ -99,7 +99,7 @@ jobs:
               'callback-corrupt' = @($ack,$shared,$post,$callback.Replace('target_class=2','target_class=4'))
               'callback-unaligned' = @($ack,$shared,$post,$callback.Replace('aligned=1','aligned=0'))
               direct = @($ack,$shared,$post,$time,$direct)
-              'direct-mismatch' = @($ack,$shared,$post,$time,$direct.Replace('queue_match=1 admitted=1','queue_match=0 admitted=0'))
+              'direct-mismatch' = @($ack,$shared,$post,$time,$direct.Replace('queue_match=1','queue_match=0').Replace('admitted=1','admitted=0'))
             }
             foreach ($case in @('callback','callback-unknown','callback-unmapped',
                                 'callback-corrupt','callback-unaligned','direct','direct-mismatch')) {

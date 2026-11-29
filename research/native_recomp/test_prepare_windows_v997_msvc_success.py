@@ -55,6 +55,8 @@ class WindowsSyntheticSuccessFrontier(unittest.TestCase):
         self.assertIn('v971_mmio_guest_only v971_mmio_legacy', flow)
         self.assertIn('V997_MSVC_SUCCESS mode=$mode valid=1 original_execution=0', flow)
         self.assertIn('V997_MSVC_REFUSAL mode=$mode refused=1 original_execution=0', flow)
+        self.assertIn("$direct.Replace('queue_match=1','queue_match=0').Replace('admitted=1','admitted=0')", flow)
+        self.assertNotIn("$direct.Replace('queue_match=1 admitted=1'", flow)
         self.assertNotIn('WII_ORIGINAL_DOL_ID', flow)
         self.assertNotIn('upload-artifact', flow)
 
