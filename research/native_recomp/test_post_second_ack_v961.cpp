@@ -81,7 +81,15 @@ int main(){
             continue;
         }
         if(fault>=15){
-            if(fault!=16)c.inst_count+=fault==17?2u:1u;
+            // Native dispatch may be host-only (zero guest ticks) or
+            // legacy-counted (one guest tick). Keep the successful probe
+            // aligned to its compile-time policy while refusing the opposite
+            // count and an additional forged successor tick.
+            constexpr uint64_t expected=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH;
+            if(fault==15)c.inst_count+=expected;
+            else if(fault==16)c.inst_count+=expected?0u:1u;
+            else if(fault==17)c.inst_count+=expected?2u:1u;
+            else c.inst_count+=1u;
             if(fault==18)mask=0;
             if(fault==19)c.msr|=0x8000u;
             const bool admitted=w.accept_dispatch_tick(c);
