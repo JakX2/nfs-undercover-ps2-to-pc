@@ -1,0 +1,45 @@
+name: Wii V960 MSVC Native Second ACK Witness
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v960-msvc-second-ack.yml'
+      - 'research/native_recomp/v960_msvc_witness/CMakeLists.txt'
+      - 'research/native_recomp/test_second_ack_live_v959.cpp'
+      - 'research/native_recomp/synthetic_second_ack_expectations_v959.h'
+      - 'research/native_recomp/wii_second_ack_live_v958.h'
+      - 'research/native_recomp/wii_second_completion_ack_v950.h'
+      - 'research/native_recomp/wii_bounded_ack_call_route_v956.h'
+permissions:
+  contents: read
+jobs:
+  original-free-windows-msvc:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++20 second ACK witnesses under both tick policies
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'v960-msvc'
+          cmake -S research/native_recomp/v960_msvc_witness -B $build -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake --build $build --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($mode in @('guest_only','legacy')) {
+            $exe = Join-Path $build "Release/v960_ack_$mode.exe"
+            if (-not (Test-Path $exe -PathType Leaf)) { exit 1 }
+            Remove-Item Env:UNDERCOVER_V958_SECOND_ACK -ErrorAction SilentlyContinue
+            $default = & $exe default 2>&1
+            if ($LASTEXITCODE -ne 0 -or ($default -join [Environment]::NewLine) -notmatch 'V959_DEFAULT inactive=1') { exit 1 }
+            $env:UNDERCOVER_V958_SECOND_ACK = '1'
+            $valid = & $exe valid 2>&1
+            if ($LASTEXITCODE -ne 0 -or ($valid -join [Environment]::NewLine) -notmatch 'V958_ACK_RESULT original_w1c=1 next_label=1 saved_fields=38 token_preserved=1 visits=6 reads=1 writes=1 boot_verified=0') { exit 1 }
+            foreach ($trial in @('frame','guard','entry','return','read','write')) {
+              $bad = & $exe $trial 2>&1
+              if ($LASTEXITCODE -ne 126 -or ($bad -join [Environment]::NewLine) -notmatch 'V958_ACK_INVALID kind=[1-8]') { exit 1 }
+            }
+            Remove-Item Env:UNDERCOVER_V958_SECOND_ACK -ErrorAction SilentlyContinue
+            Write-Output "V960_MSVC_ACK mode=$mode valid=1 disabled=1 refused=6 original_execution=0"
+          }
