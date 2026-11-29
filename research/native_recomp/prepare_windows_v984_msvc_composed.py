@@ -40,8 +40,9 @@ def stage(dest:Path,host:Path=HERE)->int:
     source=(host/PROBE).read_bytes()
     if (b'UNDERCOVER_V975_PRIVATE_TIME' not in data or
             b'UNDERCOVER_V981_PRIVATE_FRONTIER' not in data or
-            b'V981_TRANSFER_FRONTIER' not in source or
-            b'V975_TIME_RESULT' not in source and b'V984_ASSERT' not in source):
+            b'v958::frontier_enabled()' not in source or
+            b'v958::transfer_branch' not in source or
+            b'V984_ASSERT' not in source):
         raise ValueError('V984 MSVC original-free fixture identity')
     ack.write_bytes(data)
     probe.write_bytes(source)
