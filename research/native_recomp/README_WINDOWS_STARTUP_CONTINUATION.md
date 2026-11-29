@@ -62,6 +62,18 @@ V1400 prerequisites and conflicting no-response flags. Independently, the
 passed Linux and Windows. It verifies only audit logic, not original alarm execution
 or a complete Windows boot.
 
+## Successful-response third-transfer alarm continuation
+
+A second native fixture route now carries the positive V1400 *successful*
+shared-completion and timing-tail class-2 queue admission through the existing
+third SI transfer and V1048 alarm handoff/return observer. It also checks
+alarm-label tampering, saved-context corruption and queue mutation. The old
+no-response alarm path and downstream callback/IRQ/IOS Open route remain
+independent regression targets. All fixture instruction bytes and device
+state are independently authored and **do not** prove original Windows
+alarm execution. The dedicated Windows/Linux four-way CI run is the
+acceptance gate; no private owner alarm is launched here.
+
 ## Follow-up regressions
 
 Four explicit opposite-policy dispatch cases cover callback entry, callback

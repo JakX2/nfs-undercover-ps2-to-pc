@@ -276,7 +276,8 @@ int main(int argc,char** argv){
         c.mmu.words[v958::transfer_data]=2u;c.mmu.words[v958::transfer_data+8]=3u;
         c.mmu.words[v958::transfer_data+12]=Resp;c.mmu.words[v958::transfer_data+16]=v958::transfer_callback;
 #ifdef UNDERCOVER_V1048_PRIVATE_THIRD_ALARM
-        const bool alarm_mode=mode.starts_with("error-abi-live-alarm");
+        const bool alarm_mode=mode.starts_with("error-abi-live-alarm")||
+                              mode.starts_with("success-abi-live-alarm");
         if(alarm_mode){
             constexpr uint32_t A=H+0xb00u,D=H+0xc00u,Q=H+0xd00u,Head=0x8000e000u,Tail=Head+4,Node=Head+0x100u;
             constexpr uint32_t Site=H+36;
@@ -296,7 +297,7 @@ int main(int argc,char** argv){
                 for(uint32_t p=Stack-0x400u;p<Stack+0x100u;p+=4u)c.mmu.words[p]=p^0xdeadbeefu;
             }
 #endif
-            if(mode=="error-abi-live-alarm-label")c.mmu.words[H+32]^=1u;
+            if(mode=="error-abi-live-alarm-label"||mode=="success-abi-live-alarm-label")c.mmu.words[H+32]^=1u;
         }
 #endif
         visit(Root+64,Blr);visit(H+24,Nop);
@@ -307,7 +308,7 @@ int main(int argc,char** argv){
             need(v958::third_alarm_active()&&v958::ack.stage()==5u&&v958::next_device.held_now());
             c.gpr[3]=Base;
             if(mode=="error-abi-live-alarm-skip")visit(H+32,Wr);
-            if(mode=="error-abi-live-alarm-frame")c.mmu.words[v958::context+124]^=1u;
+            if(mode=="error-abi-live-alarm-frame"||mode=="success-abi-live-alarm-frame")c.mmu.words[v958::context+124]^=1u;
             if(v958::third_alarm_suffix[1].word==Nop){
                 visit(H+28,Nop);visit(H+32,Nop);
             }else{
@@ -327,7 +328,7 @@ int main(int argc,char** argv){
             c.pc=Q;c.lr=A+12;v958::observe(c.pc,c);
             c.gpr[3]=c.msr;visit(Q,Mtmsr);c.gpr[3]=0;visit(Q+4,Blr);
             visit(A+12,Nop);c.lr=Site+4;visit(A+16,Blr);
-            if(mode=="error-abi-live-alarm-queue")c.mmu.words[Head]=Node;
+            if(mode=="error-abi-live-alarm-queue"||mode=="success-abi-live-alarm-queue")c.mmu.words[Head]=Node;
 #ifdef UNDERCOVER_V1095_PRIVATE_AFTER_ALARM
             const bool callback_mode=mode.starts_with("error-abi-live-alarm-callback");
             if(callback_mode){
