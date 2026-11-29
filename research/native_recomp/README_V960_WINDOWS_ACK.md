@@ -10,7 +10,9 @@
 
 - V954: **verified original Wii second SI dispatcher execution on native Windows**. The private full-image owner-original run [46244891263](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46244891263) passed: `V954_WINDOWS_DISPATCH exit=zero v949_prefix_valid=1 original_dispatcher=1 handler_entry=1 visits=152 handler_instruction_executed=0 boot_verified=0`. The real Windows executable linked and the exact original dispatcher and four OS leaves ran to the handler entry, without executing the handler instruction.
 
-**V960 Windows original second SI W1C is not yet verified.** Its independently gated owner-original run must authenticate the same V954 prefix and prove the original W1C/token continuation. A successful source-only or MSVC synthetic test cannot satisfy that gate.
+- V960: **verified original Wii second SI acknowledgement on native Windows.** The private full-image owner-original [run 46247327368](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46247327368) passed: `V960_WINDOWS_ACK exit=zero v954_prefix_valid=1 original_w1c=1 next_label=1 saved_fields=38 token_preserved=1 visits=48 reads=3 writes=1 boot_verified=0`. The translated original handler performed write-one-to-clear, preserved the second SI token and reached its next original instruction label. This is not a full handler return or game boot.
+
+**V970 Windows original post-ACK helper return remains unverified.** It has a separate owner-original CI run after the V960 success. Source-only and MSVC synthetic tests do not establish original V970 execution.
 
 ## Windows mode and installer
 
