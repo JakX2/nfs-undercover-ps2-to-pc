@@ -6,6 +6,7 @@
 - V949: original second exception vector and trampoline executed on native Windows. Run 46202728670 passed with vector_visits=34, trampoline_visits=20, boot_verified=0.
 - V952: original second dispatcher installation authenticated 193 native instruction labels, 4 direct edges and 1 indirect transition. Installation alone is not execution.
 - V953: original Wii second SI dispatcher executed on Linux to handler entry, 152 visits, handler first instruction unexecuted, boot_verified=0. Run 46203938365 passed.
+- V955/V962: focused original Wii handler ACK and its immediate helper return passed in Linux split and non-split modes: eight valid original W1C/token-preserved runs per mode, two negative cases per mode, no interpreter fallback or continuous boot. Run 46175555403 passed.
 
 Windows V954 dispatcher and Windows V960 second-ACK owner-original execution have independent audit gates. Do not mark either passed until its native-original workflow completes successfully.
 
