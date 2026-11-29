@@ -8,6 +8,7 @@ on:
       - 'research/native_recomp/windows_success_full_build_v995.py'
       - 'research/native_recomp/windows_success_frontier_v995.py'
       - 'research/native_recomp/prepare_windows_success_frontier_v995.py'
+      - 'research/native_recomp/test_windows_success_frontier_v995.py'
       - 'research/native_recomp/test_windows_success_build_v995.py'
       - 'research/native_recomp/windows_full_build_v426.py'
       - 'research/native_recomp/wii_second_ack_live_v958.h'
