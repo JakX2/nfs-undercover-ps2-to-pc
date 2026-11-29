@@ -119,6 +119,8 @@ jobs:
           git -C $root checkout -q --detach FETCH_HEAD
           exit $LASTEXITCODE
       - name: Translate link execute and audit original Windows successful post-alarm callback
+        env:
+          UNDERCOVER_NATIVE_TRACE_SUMMARY: '1'
         shell: pwsh
         run: |
           $original = Join-Path $env:RUNNER_TEMP 'native-v1402-originals'
