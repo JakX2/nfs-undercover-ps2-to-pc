@@ -157,6 +157,27 @@ int main(int argc,char** argv){
         visit(Completion+20,Blr);visit(H+8,Nop);need(false);
     }
     if(mode=="frame-after-ack")c.mmu.words[v958::context+124]^=1u;
+    const bool success_prelude=mode=="callback-prelude"||mode=="direct-prelude"||
+                               mode=="callback-prelude-repeat";
+    if(success_prelude){
+        // Original-free instruction-effect reconstruction of the earlier
+        // authenticated edge-2 call before the V989 edge-7 shared call.
+        // Never patch original game code, memory or source in this fixture.
+        c.mmu.words[Completion+24]=bl(Completion+24,Nested);
+        c.mmu.words[Completion+28]=Nop;
+        const unsigned n=mode=="callback-prelude-repeat"?2u:1u;
+        for(unsigned repetition=0;repetition<n;++repetition){
+            visit(Completion+24,bl(Completion+24,Nested));
+            c.pc=Nested;c.lr=Completion+28;v958::observe(c.pc,c);
+            visit(Nested,bl(Nested,Disable));c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
+            c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
+            visit(Nested+4,bl(Nested+4,Time));c.pc=Time;c.lr=Nested+8;v958::observe(c.pc,c);
+            visit(Time,Nop);visit(Time+4,Blr);
+            visit(Nested+8,bl(Nested+8,Restore));c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
+            c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
+            visit(Nested+12,Nop);c.lr=Completion+28;visit(Nested+16,Blr);visit(Completion+28,Nop);
+        }
+    }
     const bool error_route=mode.starts_with("error-")&&mode!="error-success";
     const uint32_t shared_site=error_route?Completion+24:Completion+12;
     if(error_route){
