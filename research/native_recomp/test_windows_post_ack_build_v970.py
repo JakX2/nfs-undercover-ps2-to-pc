@@ -37,5 +37,18 @@ class WindowsPostAckBuild(unittest.TestCase):
             with self.subTest(workflow=workflow):
                 self.assertNotIn('--owner-native-post-ack',content)
 
+    def test_owner_original_workflow_is_manual_and_private(self):
+        workflow=(HERE.parent.parent/'.github/workflows/wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
+        self.assertIn('  workflow_dispatch:',workflow)
+        self.assertIn("github.event_name == 'workflow_dispatch'",workflow)
+        self.assertIn("vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",workflow)
+        self.assertIn('--owner-native-rfi --owner-native-second-vector --owner-native-second-dispatch --owner-native-second-ack --owner-native-post-ack',workflow)
+        self.assertIn('WII_ORIGINAL_DOL_ID',workflow)
+        self.assertIn('WII_ORIGINAL_ELF_ID',workflow)
+        self.assertIn('Remove original inputs and generated code',workflow)
+        self.assertIn('if: always()',workflow)
+        self.assertIn('cancel-in-progress: false',workflow)
+        self.assertNotIn('upload-artifact',workflow)
+
 if __name__=='__main__':
     unittest.main()
