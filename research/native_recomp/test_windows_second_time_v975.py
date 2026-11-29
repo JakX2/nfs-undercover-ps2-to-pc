@@ -64,6 +64,31 @@ class WindowsSecondTimeAudit(unittest.TestCase):
                 self.assertIn('v970_prefix_valid=1',row)
                 self.assertIn('original_time_return=0',row)
 
+    def test_alternative_completion_and_later_abi_markers_never_validate_time(self):
+        # The V975 native audit must not launder a marker from a separate
+        # shared/error/queue/IOS route, whether before or after the V967
+        # prefix. All suffixes here are synthetic, not original execution.
+        from test_windows_post_ack_v970 import RESULT as post
+        for marker in (
+            b'V993_WINDOWS_SHARED exit=zero original_shared_time=1',
+            b'V1015_ERROR_HELPER_RETURN original_helper_return=1 no_response=1',
+            b'V1021_ERROR_FRONTIER branch=4 visits=78',
+            b'V1034_QUEUE_DETAIL mismatch_mask=0 slot_kind=1',
+            b'V1037_QUEUE_HISTORY initial_mismatch=0 current_mismatch=0',
+            b'V1040_TRANSFER_ABI admission=1 timing_only=0',
+            b'V1240_ACK_STM_OPEN original_bridge=1',
+            b'V1247_ACK_OPEN_VECTOR native_entry=1',
+        ):
+            with self.subTest(marker=marker[:16]):
+                tail=v970_sample()+marker+b'\n'+RESULT+b'\n'
+                row,ok=inspect(tail,0)
+                self.assertFalse(ok,row)
+                self.assertIn('v970_prefix_valid=1 original_time_return=0',row)
+                early=v970_sample().replace(post,marker+b'\n'+post)+RESULT+b'\n'
+                row,ok=inspect(early,0)
+                self.assertFalse(ok,row)
+                self.assertIn('v970_prefix_valid=0',row)
+
     def test_timeout_failed_exit_and_diagnostics(self):
         for rc in (1,126,-1073741819):
             row,ok=inspect(sample(),rc)

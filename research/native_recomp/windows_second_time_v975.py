@@ -23,8 +23,13 @@ FAULT=re.compile(
     rb'V958_ACK_INVALID kind=(?:[1-9]|10) stage=[0-4] '
     rb'reason=[0-5] call_reason=[0-5] visits=[0-9]{1,4}'
 )
+# Alternative completion, queue/ABI and later IOS markers cannot be part
+# of this seven-edge original V975 result. Check before the V967 prefix as
+# well as between that prefix and the V975 terminal.
+FOREIGN=(b'V975_',b'V993_',b'V1015_',b'V1021_',b'V1034_',b'V1037_',
+         b'V1040_',b'V1240_',b'V1247_')
 SCOPED=(b'V960_',b'V970_',b'V975_',b'V981_',b'V989_',b'V967_',b'V958_',b'V951_',b'V939_',
-        b'V932_',b'V922_',b'WINDOWS_RFI_CONTEXT_JOIN')
+        b'V932_',b'V922_',b'WINDOWS_RFI_CONTEXT_JOIN',*FOREIGN)
 
 def inspect(raw:bytes,rc:int,timed_out:bool=False)->tuple[str,bool]:
     if (type(raw) is not bytes or len(raw)>MAX_LOG or type(rc) is not int or
@@ -37,7 +42,7 @@ def inspect(raw:bytes,rc:int,timed_out:bool=False)->tuple[str,bool]:
     visits=0
     if len(hits)==1 and not timed_out:
         i=hits[0]
-        if not any(row.startswith(b'V975_') for row in rows[:i+1]):
+        if not any(row.startswith(FOREIGN) for row in rows[:i+1]):
             _,prefix_valid=inspect_post_ack(b'\n'.join(rows[:i+1])+b'\n',0,False)
             tail=rows[i+1:]
             scoped=[line for line in tail if line.startswith(SCOPED)]

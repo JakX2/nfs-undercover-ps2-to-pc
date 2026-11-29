@@ -87,6 +87,28 @@ class WindowsSecondFrontier(unittest.TestCase):
                 self.assertIn('v975_prefix_valid=1',row)
                 self.assertIn('original_transfer_callsite=0',row)
 
+    def test_unrelated_future_markers_cannot_precede_transfer_callsite(self):
+        from test_windows_second_time_v975 import RESULT as time
+        for marker in (
+            b'V993_WINDOWS_SHARED exit=zero original_shared_time=1',
+            b'V1015_ERROR_HELPER_RETURN original_helper_return=1 no_response=1',
+            b'V1021_ERROR_FRONTIER branch=4 visits=78',
+            b'V1034_QUEUE_DETAIL mismatch_mask=0 slot_kind=1',
+            b'V1037_QUEUE_HISTORY initial_mismatch=0 current_mismatch=0',
+            b'V1040_TRANSFER_ABI admission=1 timing_only=0',
+            b'V1240_ACK_STM_OPEN original_bridge=1',
+            b'V1247_ACK_OPEN_VECTOR native_entry=1',
+        ):
+            with self.subTest(marker=marker[:16]):
+                tail=v975_sample()+marker+b'\n'+GOOD+b'\n'
+                row,ok=inspect(tail,0)
+                self.assertFalse(ok,row)
+                self.assertIn('v975_prefix_valid=1 original_transfer_callsite=0',row)
+                early=v975_sample().replace(time,marker+b'\n'+time)+GOOD+b'\n'
+                row,ok=inspect(early,0)
+                self.assertFalse(ok,row)
+                self.assertIn('v975_prefix_valid=0',row)
+
     def test_bad_exits_timeout_and_category_only_diagnostics(self):
         for rc in (1,126,-1073741819):
             row,ok=inspect(sample(),rc)
