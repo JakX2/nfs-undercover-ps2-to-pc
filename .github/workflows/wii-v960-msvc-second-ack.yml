@@ -43,3 +43,6 @@ jobs:
             Remove-Item Env:UNDERCOVER_V958_SECOND_ACK -ErrorAction SilentlyContinue
             Write-Output "V960_MSVC_ACK mode=$mode valid=1 disabled=1 refused=6 original_execution=0"
           }
+          # The last intentional refusal exits 126; finish the PowerShell
+          # job with a clean code only after all assertions have passed.
+          exit 0
