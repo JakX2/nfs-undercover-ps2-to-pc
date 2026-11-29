@@ -81,7 +81,7 @@ int main(int argc,char** argv){
     need(ctl.issued_tokens()==2u&&cause==Other&&mask==SI&&scheduler.completed()==2u);
     visit(Completion+8,Nop);
     need(v958::post_enabled()&&v958::ack.stage()==4u);
-    if(mode=="post-helper-leaves"||mode=="post-then-time"){
+    if(mode=="post-helper-leaves"||mode=="post-then-time"||mode=="post-then-time-frontier"){
         // Synthetic counterpart of the genuine completion's nested time
         // helper and three OS leaves. The seven-edge route is authenticated
         // but the later separate handler time call must stay unexecuted.
@@ -109,7 +109,7 @@ int main(int argc,char** argv){
         visit(Completion+20,Nop);
         c.lr=H+8;visit(Completion+24,Blr);
         visit(H+8,Nop);
-        if(mode=="post-then-time"){
+        if(mode=="post-then-time"||mode=="post-then-time-frontier"){
             // After the first genuine nested completion, separately
             // execute the later third handler time call.
             need(v958::time_enabled()&&v958::post_seen&&v958::ack.postack_held());
@@ -127,7 +127,24 @@ int main(int argc,char** argv){
             visit(Nested+12,Nop);
             c.lr=H+16;visit(Nested+16,Blr);
             visit(H+16,Nop);
-            need(false); // V975's exact time terminal exits first.
+            if(mode=="post-then-time-frontier"){
+                // Stop at the next original fourth SI transfer-call label,
+                // after both bounded time helper paths.
+                need(v958::frontier_enabled()&&v958::time_seen);
+                constexpr uint32_t Cmd=0x8000d100u,Resp=0x8000d200u;
+                for(unsigned i=0;i<32;++i)c.mmu.words[v958::transfer_slots+4*i]=0;
+                for(unsigned i=0;i<5;++i)c.mmu.words[v958::transfer_data+4*i]=0xffffffffu;
+                c.mmu.words[Cmd]=0;c.mmu.words[Resp]=0;
+                c.mmu.words[v958::transfer_callback]=Nop;
+                const std::array<uint32_t,8> args{2,Cmd,1,Resp,3,v958::transfer_callback,0,3948};
+                for(unsigned i=0;i<8;++i){
+                    c.gpr[3+i]=args[i];
+                    c.mmu.words[v958::transfer_slots+64+4*i]=args[i];
+                }
+                visit(H+20,v958::transfer_branch,true);
+                need(false); // The V981 call remains unexecuted.
+            }
+            need(false); // V975 time return exits first.
         }
         need(false); // V967's exact post-ACK terminal exits first.
     }

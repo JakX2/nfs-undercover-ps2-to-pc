@@ -138,6 +138,20 @@ jobs:
               exit 1
             }
             Write-Output "V975_MSVC_CONTINUOUS mode=$mode verified=1 post_leaves=3 later_time=1 time_leaves=3 original_execution=0"
+            # Both original-free time helper paths have returned; stop at
+            # the next direct SI transfer callsite without executing it.
+            $env:UNDERCOVER_V981_SECOND_FRONTIER = '1'
+            $lines = @(& $exe post-then-time-frontier 2>&1)
+            $rc = $LASTEXITCODE
+            $frontier = 'V981_TRANSFER_FRONTIER type=1 idle=1 queue_match=1 callback_known=1 admitted=1 visits=1 token_preserved=1 saved_fields=38 call_executed=0 boot_verified=0'
+            if ($rc -ne 0 -or $lines.Count -ne 4 -or $lines[0] -ne $ack -or
+                $lines[1] -ne $postWithLeaves -or $lines[2] -ne $time -or
+                $lines[3] -ne $frontier) {
+              Write-Output "V981_MSVC_CONTINUOUS mode=$mode verified=0 rc=$rc rows=$($lines.Count) original_execution=0"
+              exit 1
+            }
+            Write-Output "V981_MSVC_CONTINUOUS mode=$mode verified=1 post_leaves=3 later_time=1 frontier=1 call_executed=0 original_execution=0"
+            Remove-Item Env:UNDERCOVER_V981_SECOND_FRONTIER -ErrorAction SilentlyContinue
             Remove-Item Env:UNDERCOVER_V975_SECOND_TIME -ErrorAction SilentlyContinue
 
           }
