@@ -15,6 +15,7 @@ on:
       - 'research/native_recomp/prepare_windows_v990_msvc_shared.py'
       - 'research/native_recomp/test_prepare_windows_v990_msvc_shared.py'
       - 'research/native_recomp/test_shared_completion_mmio_v990.cpp'
+      - 'research/native_recomp/test_v990_composed_shared.py'
       - 'research/native_recomp/synthetic_shared_completion_expectations_v990.h'
       - 'research/native_recomp/wii_second_ack_live_v958.h'
 permissions:

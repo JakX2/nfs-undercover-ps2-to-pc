@@ -501,7 +501,9 @@ inline bool active(){return ack.stage()!=0u;}
         if(opt&&opt[0]=='1'&&opt[1]=='\0')
             std::cout<<"V989_SHARED_PREDICATES edge_ok="<<unsigned(calls.edge_mask()==0xf3u)
                      <<" msr_ok="<<unsigned(calls.msr_mask()==0x03u)
-                     <<" progress_ok="<<unsigned(visits>shared_tick)<<std::endl;
+                     <<" progress_ok="<<unsigned(visits>shared_tick)
+                     <<" edge_bits="<<unsigned(calls.edge_mask())
+                     <<" msr_bits="<<unsigned(calls.msr_mask())<<std::endl;
     }
     std::cout<<std::dec<<"V989_SHARED_DETAIL phase="<<phase<<" depth="<<calls.depth()
              <<" started="<<started<<" seen="<<shared_seen<<" post="<<post_seen

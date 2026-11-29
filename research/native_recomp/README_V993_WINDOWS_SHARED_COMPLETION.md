@@ -7,7 +7,8 @@ Windows executable linked successfully (run 46264980078). The original
 V960 acknowledgement passed with 48 visits; the V989 witness reached
 four entries, four returns, two MSR writes, held token, then refused
 at visit 195 with kind=12. The next diagnostic run will classify
-redacted edge/MSR predicate outcomes, without changing guest execution.
+redacted edge/MSR predicate outcomes and bounded internal ordinal masks,
+without changing guest execution or exposing guest words or addresses.
 The highest verified original Windows milestone is
 **V981**, confirmed in authenticated run 46264904581: the full native
 Windows image reached the fourth original SI transfer callsite after the

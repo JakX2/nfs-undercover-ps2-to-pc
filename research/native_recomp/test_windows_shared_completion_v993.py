@@ -127,23 +127,25 @@ class WindowsSharedCompletionAudit(unittest.TestCase):
             b'V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=57',
             b'V989_SHARED_DETAIL phase=1 depth=2 started=1 seen=0 post=0 held=1 entries=2 returns=2 msr=0 visits=57',
             b'V989_SHARED_REFUSAL guard=1 frame=1 depth=2 visits=57',
-            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=0 progress_ok=1',
-            b'V989_SHARED_PREDICATES edge_ok=0 msr_ok=1 progress_ok=1',
+            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=0 progress_ok=1 edge_bits=243 msr_bits=1',
+            b'V989_SHARED_PREDICATES edge_ok=0 msr_ok=1 progress_ok=1 edge_bits=115 msr_bits=3',
         ):
             self.assertTrue(diagnostic(line), line)
         for line in (
             b'V989_SHARED_DETAIL private=0x80004000',
             b'V989_SHARED_REFUSAL guard=2 frame=1 depth=2 visits=57',
             SHARED_LINE + b' word=0x60000000',
-            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=2 progress_ok=1',
-            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=1 progress_ok=1 guest_pc=0x80000000',
+            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=2 progress_ok=1 edge_bits=243 msr_bits=1',
+            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=1 progress_ok=1 edge_bits=256 msr_bits=3',
+            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=1 progress_ok=1 edge_bits=243 msr_bits=4',
+            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=1 progress_ok=1 edge_bits=243 msr_bits=3 guest_pc=0x80000000',
         ):
             self.assertFalse(diagnostic(line))
         self.assertIsNotNone(PREDICATES.fullmatch(
-            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=0 progress_ok=1'))
+            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=0 progress_ok=1 edge_bits=243 msr_bits=1'))
         self.assertFalse(inspect(sample().replace(
             SHARED_LINE,
-            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=0 progress_ok=1\n' + SHARED_LINE
+            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=0 progress_ok=1 edge_bits=243 msr_bits=1\n' + SHARED_LINE
         ), 0)[1])
         for args in (('str', 0, False), (b'', 1.0, False),
                      (b'', 0, 'false'), (b'x' * (MAX_LOG + 1), 0, False)):

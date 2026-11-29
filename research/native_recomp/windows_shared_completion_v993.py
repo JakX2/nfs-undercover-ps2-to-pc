@@ -34,7 +34,9 @@ DETAIL = re.compile(
     rb'msr=[0-9]{1,4} visits=[0-9]{1,4}'
 )
 PREDICATES = re.compile(
-    rb'V989_SHARED_PREDICATES edge_ok=[01] msr_ok=[01] progress_ok=[01]'
+    rb'V989_SHARED_PREDICATES edge_ok=[01] msr_ok=[01] progress_ok=[01] '
+    rb'edge_bits=(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]) '
+    rb'msr_bits=[0-3]'
 )
 # The V960 prefix auditor cannot anticipate later-stage SI namespaces.
 # V993 must reject these records both before ACK and throughout its
