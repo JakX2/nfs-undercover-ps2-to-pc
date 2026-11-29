@@ -49,6 +49,10 @@ class WindowsPostAckBuild(unittest.TestCase):
         self.assertIn('WII_ORIGINAL_ELF_ID',workflow)
         self.assertIn('Remove original inputs and generated code',workflow)
         self.assertIn('if: always()',workflow)
+        self.assertIn("V960_WINDOWS_ACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}",workflow)
+        self.assertIn("native-v970-image/second_ack_observer.log",workflow)
+        self.assertIn("if ($rc -ne 0)",workflow)
+        self.assertIn('exit $rc',workflow)
         self.assertIn('cancel-in-progress: false',workflow)
         self.assertNotIn('upload-artifact',workflow)
 
