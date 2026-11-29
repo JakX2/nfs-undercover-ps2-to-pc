@@ -16,4 +16,6 @@ To run source tests:
 python3 -m unittest discover -s research/native_recomp -p test_windows_success_alarm_v1401.py -v
 ```
 
+The diagnostic filter also admits only the existing bounded V1048 alarm-fault, V1087 handoff/seam and SI acknowledgment-fault categories. It rejects appended guest addresses, instruction words and other unrecognized fields. These diagnostics do not relax the terminal success audit.
+
 All inputs to this audit are original-free synthetic log fixtures. It does not publish proprietary game assets, function bytes or translated code.

@@ -20,6 +20,17 @@ class OwnerSuccessAlarm(unittest.TestCase):
         self.assertTrue(diagnostic(ALARM))
         self.assertTrue(diagnostic(HANDOFF))
         self.assertFalse(diagnostic(ALARM+b' extra=1'))
+        safe_faults=(
+            b'V1048_THIRD_ALARM_FAULT route=2 alarm=1 queue=3 stage=2',
+            b'V1087_ALARM_SEAM kind=1 stage=2 reason=3',
+            b'V958_ACK_INVALID kind=19 stage=4 reason=1 call_reason=0 visits=42',
+        )
+        for fault in safe_faults:
+            with self.subTest(diagnostic=fault):
+                self.assertTrue(diagnostic(fault))
+                self.assertFalse(diagnostic(fault+b' guest_pc=0x80000000'))
+        self.assertFalse(diagnostic(b'V1048_THIRD_ALARM_FAULT guest_pc=0x80000000'))
+
 
     def test_no_alarm_without_same_process_third_return(self):
         prefix=sample()

@@ -11,7 +11,10 @@ import re
 from windows_startup_scope_v434 import MAX_LOG
 from windows_success_third_v1400 import inspect as third_inspect, diagnostic as third_diagnostic
 from audit_v1031_third_transfer import RESULT as THIRD
-from audit_v1054_third_alarm import RESULT as ALARM_PATTERN
+from audit_v1054_third_alarm import (
+    RESULT as ALARM_PATTERN, FAULT as ALARM_FAULT,
+    SEAM as ALARM_SEAM, ACKFAULT as ALARM_ACK_FAULT,
+)
 
 ALARM = ALARM_PATTERN
 HANDOFF = b'V1087_ALARM_HANDOFF started=1 first=1 stage=1 reason=0'
@@ -48,5 +51,6 @@ def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
 def diagnostic(row: bytes) -> bool:
     return type(row) is bytes and (
         third_diagnostic(row) or row==HANDOFF or
-        bool(re.fullmatch(ALARM_PATTERN,row))
+        any(re.fullmatch(rule,row) for rule in
+            (ALARM_PATTERN, ALARM_FAULT, ALARM_SEAM, ALARM_ACK_FAULT))
     )
