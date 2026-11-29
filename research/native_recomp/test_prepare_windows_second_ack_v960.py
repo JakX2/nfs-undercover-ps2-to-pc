@@ -100,7 +100,7 @@ class WindowsSecondAckInstaller(unittest.TestCase):
     def test_public_failure_diagnostics_are_category_only(self):
         for name in ('Windows V960 predecessor ownership','second ACK tick',
                      'second ACK hook','Windows V960 repeated ACK install'):
-            self.assertEqual(public_reason(ValueError(name)),name.replace(' ','_'))
+            self.assertEqual(public_reason(ValueError(name)),name.lower().replace(' ','_').replace('-','_').replace('/','_'))
         for private in ('0x80531b34','guest address 0x80531b34',
                         'D:\\private\\NfsMWRelease.dol','unexpected input'):
             self.assertEqual(public_reason(ValueError(private)),'other')

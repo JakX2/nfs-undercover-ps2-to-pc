@@ -94,7 +94,8 @@ PUBLIC_REFUSALS=frozenset((
 def public_reason(exc:BaseException)->str:
     # Never emit guest addresses, original instructions, memory, or paths.
     value=str(exc)
-    return value.replace(' ','_') if value in PUBLIC_REFUSALS else 'other'
+    return (value.lower().replace(' ','_').replace('-','_').replace('/','_')
+            if value in PUBLIC_REFUSALS else 'other')
 
 def main()->int:
     p=argparse.ArgumentParser(description=__doc__)

@@ -84,7 +84,8 @@ def public_reason(exc:BaseException)->str:
     # Only public, preapproved category names. Never print game addresses,
     # original instruction words, private paths or raw exception messages.
     reason=str(exc)
-    return reason.replace(' ','_') if reason in PUBLIC_REFUSALS else 'other'
+    return (reason.lower().replace(' ','_').replace('-','_').replace('/','_')
+            if reason in PUBLIC_REFUSALS else 'other')
 
 def main()->int:
     p=argparse.ArgumentParser(description=__doc__)

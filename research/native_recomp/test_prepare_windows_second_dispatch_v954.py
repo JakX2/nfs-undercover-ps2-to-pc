@@ -67,7 +67,7 @@ class WindowsSecondDispatcherInstaller(unittest.TestCase):
     def test_public_failure_diagnostics_never_expose_owner_data(self):
         for label in ('second dispatcher tick','second dispatcher pre-tick',
                       'Windows V954 RFI/vector ownership','second dispatcher coverage'):
-            self.assertEqual(public_reason(ValueError(label)),label.replace(' ','_'))
+            self.assertEqual(public_reason(ValueError(label)),label.lower().replace(' ','_').replace('-','_').replace('/','_'))
         for private in ('0x80526a3c','guest 0x80526a3c word 0x60000000',
                         'D:\\private\\NfsMWRelease.dol','unexpected syntax'):
             self.assertEqual(public_reason(ValueError(private)),'other')
