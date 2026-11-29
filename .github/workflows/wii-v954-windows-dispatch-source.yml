@@ -9,6 +9,7 @@ on:
       - 'research/native_recomp/prepare_windows_second_dispatch_v954.py'
       - 'research/native_recomp/test_windows_second_dispatch_v954.py'
       - 'research/native_recomp/test_prepare_windows_second_dispatch_v954.py'
+      - 'research/native_recomp/test_windows_second_dispatch_build_v954.py'
 permissions:
   contents: read
 jobs:
@@ -26,7 +27,8 @@ jobs:
           $specs = @(
             'test_windows_second_vector_v949.py',
             'test_windows_second_dispatch_v954.py',
-            'test_prepare_windows_second_dispatch_v954.py'
+            'test_prepare_windows_second_dispatch_v954.py',
+            'test_windows_second_dispatch_build_v954.py'
           )
           foreach ($spec in $specs) {
             python -m unittest discover -s research/native_recomp -p $spec -v
@@ -42,3 +44,4 @@ jobs:
           python3 -m unittest discover -s research/native_recomp -p test_windows_second_vector_v949.py -v
           python3 -m unittest discover -s research/native_recomp -p test_windows_second_dispatch_v954.py -v
           python3 -m unittest discover -s research/native_recomp -p test_prepare_windows_second_dispatch_v954.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_windows_second_dispatch_build_v954.py -v
