@@ -1,0 +1,39 @@
+name: Wii V1040 Original-Free Windows Six-Argument SI Admission Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v1040-windows-abi-source.yml'
+      - 'research/native_recomp/windows_transfer_abi_v1040.py'
+      - 'research/native_recomp/test_windows_transfer_abi_v1040.py'
+      - 'research/native_recomp/windows_second_time_v975.py'
+      - 'research/native_recomp/windows_second_frontier_v981.py'
+      - 'research/native_recomp/wii_si_transfer_arguments_v981.h'
+permissions:
+  contents: read
+concurrency:
+  group: wii-v1040-source-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  source-gates:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate V975 predecessor, original V981 census and V1040 ABI auditor
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_windows_second_time_v975.py',
+                              'test_windows_second_frontier_v981.py',
+                              'test_windows_transfer_abi_v1040.py')) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
