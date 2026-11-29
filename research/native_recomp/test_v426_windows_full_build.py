@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from windows_full_build_v426 import (BuildError,CTX,CTX_NEW,SWAP,SWAP_NEW,MAIN,MAIN_NEW,CMAKE,CMAKE_NEW,TRACE,INTERPRETER,ENTRY,NEXT,synthetic_dol,portable_patch,generated_patch,validate_pe,command)
+from windows_full_build_v426 import (BuildError,CTX,CTX_NEW,SWAP,SWAP_NEW,MAIN,MAIN_NEW,CMAKE,CMAKE_NEW,TRACE,INTERPRETER,ENTRY,NEXT,synthetic_dol,portable_patch,generated_patch,validate_pe,command,bounded_msvc_errors)
 from windows_full_build_v426 import run_stage
 
 def pe_fixture():
@@ -20,6 +20,47 @@ def pe_fixture():
     return bytes(raw)
 
 class Tests(unittest.TestCase):
+    def test_native_msvc_error_codes_public_and_bounded(self):
+        # Even when a private generated source path appears in compiler
+        # stderr, only allowlisted numeric MSVC and linker IDs may escape.
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            log=root/'native_build.log'
+            log.write_bytes(
+                b'C:\\Private\\original_game.cpp(88): error C2039: game secret\n'
+                b'C:\\Private\\other.cpp(11): fatal error C1001: proprietary text\n'
+                b'LINK : fatal error LNK1120: secret symbols\n'
+                b'D:\\Private\\project.vcxproj : error MSB3073: private command\n'
+                b'forged message without compiler code: original bytes\n'
+                b'C:\\Private\\next.cpp(22): error C2039: original value\n')
+            self.assertEqual(bounded_msvc_errors(log),
+                             (('C1001',1),('C2039',2),('LNK1120',1),('MSB3073',1)))
+            public=io.StringIO()
+            with contextlib.redirect_stdout(public):
+                with self.assertRaisesRegex(BuildError,'^native_build_failed$'):
+                    run_stage('native_build',[sys.executable,'-c',
+                        'import sys; '
+                        'sys.stderr.write("error C2039: private source\\n");'
+                        'sys.stderr.write("LINK : fatal error LNK1120: secret\\n");'
+                        'sys.exit(1)'],root,10)
+            safe=public.getvalue()
+            self.assertIn('V426_WINDOWS_MSVC_DIAG code=C2039 count=1',safe)
+            self.assertIn('V426_WINDOWS_MSVC_DIAG code=LNK1120 count=1',safe)
+            self.assertNotIn('secret',safe)
+            self.assertNotIn('Private',safe)
+            self.assertNotIn('.cpp',safe)
+            self.assertNotIn('original_game',safe)
+            self.assertEqual(bounded_msvc_errors(root/'missing.log'),())
+
+    def test_native_msvc_diagnostics_do_not_appear_on_success(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            public=io.StringIO()
+            with contextlib.redirect_stdout(public):
+                run_stage('native_build',[sys.executable,'-c',
+                     'print("error C2039: not real")'],root,10)
+            self.assertNotIn('V426_WINDOWS_MSVC_DIAG',public.getvalue())
+
     def test_stage_exit_codes_are_not_host_timeouts(self):
         # Run actual children: a returned 124 must remain a stage failure,
         # while stdout/stderr (standing in for private compiler logs) stay

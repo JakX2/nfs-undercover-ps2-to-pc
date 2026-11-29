@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 from pathlib import Path
 import struct
 import subprocess
@@ -162,6 +163,31 @@ def command(args,log,seconds,env=None,cwd=None,timeout_status=None):
             else:p.kill()
             p.wait(timeout=15);return 124
 
+_MSVC_ERROR_CODE=re.compile(rb'\b(?:fatal )?error (C[0-9]{4}|LNK[0-9]{4}|MSB[0-9]{4}):',re.I)
+
+def bounded_msvc_errors(log:Path)->tuple[tuple[str,int],...]:
+    """Report only public compiler error IDs, never source, paths or operands.
+
+    The private Windows game-code build may contain original instruction
+    bytes and proprietary code in its compiler log. Inspect that log inside
+    the private runner, with a hard read cap and a fixed small output set.
+    No log excerpts are printed or exported.
+    """
+    if not isinstance(log,Path) or not log.is_file() or log.is_symlink():
+        return ()
+    counts:dict[str,int]={}
+    budget=32*1024*1024
+    with log.open('rb') as f:
+        while budget:
+            piece=f.readline(min(4096,budget))
+            if not piece:break
+            budget-=len(piece)
+            for match in _MSVC_ERROR_CODE.finditer(piece):
+                code=match.group(1).decode('ascii').upper()
+                if code not in counts and len(counts)>=12:continue
+                counts[code]=min(9999,counts.get(code,0)+1)
+    return tuple(sorted(counts.items()))
+
 def run_stage(name,args,work,seconds,**kwargs):
     # Child exit 124 is not evidence that our deadline expired. Use the
     # same explicit timeout witness as the native execution auditor.
@@ -171,6 +197,10 @@ def run_stage(name,args,work,seconds,**kwargs):
     if rc:
         reason='timeout' if status['expired'] else 'failed'
         print(f'V426_WINDOWS_STAGE stage={name} passed=0 reason={reason}',flush=True)
+        if name=='native_build':
+            # Numeric MSVC/linker error classes only. Never print raw output.
+            for code,count in bounded_msvc_errors(work/'native_build.log'):
+                print(f'V426_WINDOWS_MSVC_DIAG code={code} count={count}',flush=True)
         raise BuildError(name+'_'+reason)
     print(f'V426_WINDOWS_STAGE stage={name} passed=1',flush=True)
 
