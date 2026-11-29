@@ -1,0 +1,11 @@
+# V1403 original-free Windows successful post-alarm OS-time audit
+
+**Original-code status, 2026-11-29:** Authenticated [V1400 original Windows](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608) passed the successful-response third SI transfer. The [V1401 Windows fifth alarm owner](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46311753834) was still in progress at authoring. V1402 callback and V1403 OS-time **have not been authenticated as original Windows execution**, regardless of passing source/synthetic results.
+
+`windows_success_time_v1403.py` is a strict, read-only original-free V1403 audit. It accepts a possible original native V1103 OS-time return only following a fully authenticated *same-process* original successful-response V1402 callback-prefix return: V995/V1040 class-2 queue, V1400 third SI transfer return, positive V1087 alarm handoff, V1401 original V1048 alarm return and V1402 original V1095 indirect callback prefix.
+
+Its terminal is the exact pre-existing `audit_v1107_postalarm_time.RESULT` from the production runtime: original time return, three leaves, 25 system and 18 leaf guest visits, one poll, three reads, verified offset, held SI token 3, 38 saved fields, no subsequent guest continuation. This is **partial native initialization**, not a full native boot, Wii `main()`, first frame, menus or gameplay.
+
+It independently reports `v1402_callback_prefix_valid=1` when a later helper faults or times out but never reports `original_time_return=1` without the exact terminal and clean exit. It refuses missing/duplicated/forged predecessor and time records, suffix chatter, altered instruction-count/result metadata and malformed or unrecognized public diagnostics. The V1107 error-message patterns are reused only for bounded diagnostic filtering.
+
+The separate `.github/workflows/wii-v1403-windows-time-source.yml` runs Windows/Linux original-free mutation tests. It cannot download original images, translate guest code, activate V1103 or create an owner-original job. A future original Windows V1403 execution attempt requires separately verified authentic V1401 and V1402 returns and private original-code installer proof.

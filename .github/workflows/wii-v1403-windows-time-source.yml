@@ -1,0 +1,45 @@
+name: Wii V1403 Original-Free Successful Post-Alarm Time Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v1403-windows-time-source.yml'
+      - 'research/native_recomp/windows_success_time_v1403.py'
+      - 'research/native_recomp/test_windows_success_time_v1403.py'
+      - 'research/native_recomp/windows_success_callback_v1402.py'
+      - 'research/native_recomp/test_windows_success_callback_v1402.py'
+      - 'research/native_recomp/windows_success_alarm_v1401.py'
+      - 'research/native_recomp/test_windows_success_alarm_v1401.py'
+      - 'research/native_recomp/windows_success_third_v1400.py'
+      - 'research/native_recomp/test_windows_success_third_v1400.py'
+      - 'research/native_recomp/audit_v1107_postalarm_time.py'
+      - 'research/native_recomp/README_V1403_WINDOWS_TIME.md'
+permissions:
+  contents: read
+concurrency:
+  group: v1403-time-source-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  source-audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Audit original-free V1400 through V1403 same-process outcomes
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_windows_success_third_v1400.py',
+                              'test_windows_success_alarm_v1401.py',
+                              'test_windows_success_callback_v1402.py',
+                              'test_windows_success_time_v1403.py')) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
