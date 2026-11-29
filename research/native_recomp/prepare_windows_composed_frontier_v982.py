@@ -63,6 +63,23 @@ ARG_PROBE=r'''
     }
 '''
 
+GATE_PROBE=r'''
+    if(mode=="frontier-missing-time"||mode=="frontier-missing-post"){
+        const bool time_missing=mode=="frontier-missing-time";
+        need(v958::frontier_enabled());
+        need(time_missing?(!v958::time_enabled()&&v958::post_enabled()):
+                          (v958::time_enabled()&&!v958::post_enabled()));
+        // Reject prior to the first original second-ACK handler hook.
+        // No synthetic substitute frame, instruction tick or handoff.
+        need(!v958::start(c,frame));
+        need(!v958::active()&&!v958::frame);
+        std::cout<<"V982_FRONTIER_REFUSAL missing_time="<<time_missing
+                 <<" missing_post="<<!time_missing
+                 <<" no_handler_start=1 original_execution=0"<<std::endl;
+        return 0;
+    }
+'''
+
 def stage(dest:Path,host:Path=HERE)->int:
     count=stage_time(dest,host)
     p=dest/'v958_private_second_ack.h'
@@ -97,6 +114,10 @@ def stage(dest:Path,host:Path=HERE)->int:
     if code.count(anchor)!=1 or 'V982_TRANSFER_ARGS' in code:
         raise ValueError('V982 synthetic transfer argument fixture')
     code=code.replace(anchor,ARG_PROBE+anchor,1)
+    anchor='    need(v958::start(c,frame)&&SiBinding::handoff_second_ack(cause,mask,tick));\n'
+    if code.count(anchor)!=1 or 'V982_FRONTIER_REFUSAL' in code:
+        raise ValueError('V982 synthetic frontier enable fixture')
+    code=code.replace(anchor,GATE_PROBE+anchor,1)
     probe.write_text(code,encoding='utf-8')
     return count
 

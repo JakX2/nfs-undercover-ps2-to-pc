@@ -49,6 +49,32 @@ jobs:
             }
             Write-Output "V982_TRANSFER_ARGS mode=$mode verified=1 refused=4 original_execution=0"
           }
+          # The production guarded V958 start must refuse V981 enablement
+          # without the original V975 time and V967 post-ACK prerequisites.
+          $env:UNDERCOVER_V981_SECOND_FRONTIER = '1'
+          foreach ($case in @('frontier-missing-time','frontier-missing-post')) {
+            if ($case -eq 'frontier-missing-time') {
+              Remove-Item Env:UNDERCOVER_V975_SECOND_TIME -ErrorAction SilentlyContinue
+              $env:UNDERCOVER_V967_POST_ACK = '1'
+              $expected = 'V982_FRONTIER_REFUSAL missing_time=1 missing_post=0 no_handler_start=1 original_execution=0'
+            } else {
+              $env:UNDERCOVER_V975_SECOND_TIME = '1'
+              Remove-Item Env:UNDERCOVER_V967_POST_ACK -ErrorAction SilentlyContinue
+              $expected = 'V982_FRONTIER_REFUSAL missing_time=0 missing_post=1 no_handler_start=1 original_execution=0'
+            }
+            foreach ($mode in @('guest_only','legacy')) {
+              $exe = Join-Path $scratch "build/Release/v971_mmio_$mode.exe"
+              $rows = @(& $exe $case 2>&1)
+              $rc = $LASTEXITCODE
+              if ($rc -ne 0 -or $rows.Count -ne 1 -or $rows[0] -ne $expected) {
+                Write-Output "V982_FRONTIER_REFUSAL mode=$mode case=$case verified=0 rc=$rc rows=$($rows.Count) original_execution=0"
+                exit 1
+              }
+              Write-Output "V982_FRONTIER_REFUSAL mode=$mode case=$case verified=1 original_execution=0"
+            }
+          }
+          Remove-Item Env:UNDERCOVER_V981_SECOND_FRONTIER -ErrorAction SilentlyContinue
+          Remove-Item Env:UNDERCOVER_V975_SECOND_TIME -ErrorAction SilentlyContinue
           $env:UNDERCOVER_V967_POST_ACK = '1'
           Remove-Item Env:UNDERCOVER_V975_SECOND_TIME -ErrorAction SilentlyContinue
           Remove-Item Env:UNDERCOVER_V981_SECOND_FRONTIER -ErrorAction SilentlyContinue

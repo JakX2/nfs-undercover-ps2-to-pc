@@ -39,6 +39,11 @@ class WindowsSyntheticSecondFrontier(unittest.TestCase):
             self.assertIn('q.mmu.read8(Ptr)==1u',probe)
             self.assertIn('!no_callback.callback_known',probe)
             self.assertIn('bad_channel.channel==4u',probe)
+            self.assertEqual(probe.count('V982_FRONTIER_REFUSAL missing_time='),1)
+            self.assertIn('need(!v958::start(c,frame));',probe)
+            self.assertIn('!v958::active()&&!v958::frame',probe)
+            self.assertIn('v958::time_enabled()',probe)
+            self.assertIn('v958::post_enabled()',probe)
             with self.assertRaises(ValueError):
                 stage(dest)
 
