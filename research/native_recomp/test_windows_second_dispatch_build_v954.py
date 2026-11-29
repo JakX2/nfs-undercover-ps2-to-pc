@@ -28,7 +28,7 @@ class WindowsSecondDispatcherBuild(unittest.TestCase):
     def test_existing_windows_rfi_and_second_vector_modes_unchanged(self):
         script=(HERE/'windows_full_build_v426.py').read_text(encoding='utf-8')
         self.assertIn("p.add_argument('--owner-native-second-dispatch'",script)
-        self.assertIn("a.owner_native_second_vector,a.owner_native_second_dispatch)",script)
+        self.assertIn("a.owner_native_second_vector,a.owner_native_second_dispatch,a.owner_native_second_ack)",script)
         predecessor=(HERE.parent.parent/'.github/workflows/wii-v949-windows-original-second-vector.yml').read_text()
         self.assertIn('--owner-native-rfi --owner-native-second-vector',predecessor)
         self.assertNotIn('--owner-native-second-dispatch',predecessor)
