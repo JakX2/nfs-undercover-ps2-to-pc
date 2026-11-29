@@ -11,6 +11,11 @@ from prepare_windows_second_time_v975 import (
 from prepare_v939_second_vector import patch_binding as second_vector
 from prepare_v951_second_dispatch import patch_binding as second_dispatch
 from prepare_v958_second_ack import patch_binding as second_ack
+from prepare_v524_si_sampling import patch_si as patch_sampling
+from prepare_v529_si_discovery import patch_si as patch_discovery
+from prepare_v672_si_ack_route import patch_si as patch_first_ack
+from prepare_v777_transfer_return import patch_si as patch_transfer
+from prepare_v958_second_ack import patch_si as patch_second_ack_si
 from prepare_v975_second_time import shared_label
 from prepare_windows_native_rfi_v926 import patch_label as windows_rfi_label
 from prepare_v951_second_dispatch import patch_label as second_dispatch_label
@@ -76,6 +81,41 @@ class WindowsSecondTimeInstaller(unittest.TestCase):
                     preflight(root,HERE)
             private.write_text(raw)
             preflight(root,HERE)
+
+    def test_exact_v958_public_si_mmio_patch_chain_before_v975_time(self):
+        # The real Windows V960 stage already composes these five public
+        # SI patches. V975 must accept precisely that output, not merely
+        # a hand-written marker fixture or a duplicate V958 installation.
+        base=(HERE/'wii_si_binding_v512.h').read_text(encoding='utf-8')
+        original=patch_second_ack_si(patch_transfer(
+            patch_first_ack(patch_discovery(patch_sampling(base)))))
+        self.assertEqual(original.count('v958::ack.read(active_->controller_,off,value)'),1)
+        self.assertEqual(original.count('v958::ack.write(active_->controller_,*off,value)'),1)
+        self.assertEqual(original.count('handoff_second_ack(v958::ack'),1)
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);dest=self.stage(root)
+            si=dest/'wii_si_binding_v512.h'
+            si.write_text(original,encoding='utf-8')
+            preflight(root,HERE)
+            for changed in (
+                original.replace('v958::ack.read(active_->controller_,off,value)',
+                                 'forged_read(off,value)',1),
+                original.replace('v958::ack.write(active_->controller_,*off,value)',
+                                 'forged_write(off,value)',1),
+                original.replace('handoff_second_ack(v958::ack',
+                                 'handoff_second_ack(forged_ack',1),
+                original.replace('#include "wii_second_ack_live_v958.h"',
+                                 '#include "forged_second_ack.h"',1),
+                original+'\\n// duplicated real V958 hook\\n'
+                         'v958::ack.read(active_->controller_,off,value)\\n',
+            ):
+                with self.subTest(mutated=changed[-64:]),self.assertRaises(ValueError):
+                    si.write_text(changed,encoding='utf-8')
+                    preflight(root,HERE)
+            si.write_text(original,encoding='utf-8')
+            preflight(root,HERE)
+            with self.assertRaises(ValueError):
+                patch_second_ack_si(original)
 
     def test_real_v926_v951_windows_shared_time_labels(self):
         # Both OS shared leaves have V926's authentic pre-tick trace and
