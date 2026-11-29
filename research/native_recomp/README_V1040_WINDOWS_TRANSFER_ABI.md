@@ -50,11 +50,13 @@ Linux and Windows use only original-free synthetic trace records.
 No private DOL/ELF, game assets, translated game code or raw
 owner execution logs are included.
 
-The next step, after source-gate success, is a separately opt-in
-original-Windows V1040 read-only continuation. This has not been
-wired into an owner execution workflow or triggered. Reaching the
-fourth SI call with an admission class does not prove complete
-transfer execution, native boot, a rendered frame or gameplay.
+The independently gated V1040 owner-original workflow is implemented
+and runs only on explicit `[v1040-owner-run]` opt-in with private owner
+secrets, pinned translator and unconditional original-code cleanup.
+The first owner-run request is described below. No V1040 original
+Windows diagnostic or transfer milestone has been promoted yet.
+Reaching the fourth SI call with an admission class does not prove
+complete transfer execution, native boot, a rendered frame or gameplay.
 
 ## First owner-original audit request
 
