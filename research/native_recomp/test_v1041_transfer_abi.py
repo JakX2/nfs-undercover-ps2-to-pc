@@ -13,7 +13,7 @@ class Audit(unittest.TestCase):
             self.assertTrue(inspect(D,H,T,A)[1])
             for mask in (64,192):
                 self.assertTrue(inspect(D.replace(b'128',str(mask).encode()),H.replace(b'128',str(mask).encode()),T,A)[1])
-            for rows in ((D,H,T),(D,H,T,A,A),(D,H,T,A,b'V958_ACK_INVALID'),(D,H,T,A.replace(b'admission=2',b'admission=1')),
+            for rows in ((D,H,T),(D,H,T,A,A),(D,H,T,A,b'V958_ACK_INVALID'),(D,H,T,A,b'UNSCOPED_NATIVE_ACTIVITY'),(D,H,T,A.replace(b'admission=2',b'admission=1')),
                          (D.replace(b'128',b'129'),H.replace(b'128',b'129'),T,A),
                          (D,H.replace(b'changed=0',b'changed=128'),T,A),
                          (D,H.replace(b'initial_slot_kind=1',b'initial_slot_kind=2'),T,A),
