@@ -22,3 +22,19 @@ callback resume and three OS-time leaves without altering unrelated routes.
 composition tests. This staging does not execute original game code; V1401 and
 V1402 original Windows returns must be separately authenticated before an
 owner-original V1403 execution attempt is enabled.
+
+## Private Windows owner execution lane (default off)
+
+The independent `owner_native_success_time` mode now composes the existing
+V1402 owner callback installer with the verified V1106 post-alarm OS-time
+labels, then audits the exact same-process V1403 original time terminal.
+It is selected only by `windows_success_time_full_build_v1403.py` and
+the separately gated `wii-v1403-windows-time-owner.yml` workflow.
+It requires authenticated private DOL/ELF, a pinned NWiiRecomp revision and
+all earlier V1400-V1402 original execution modes. Source tests validate
+the composition and default-off guard, not game execution.
+
+**No V1403 original Windows OS-time result is claimed by this commit.**
+Original V1401 and V1402 owner-return evidence remains a prerequisite
+before this lane is deliberately run. This work does not reach original
+`main()`, a frame, frontend, or gameplay.
