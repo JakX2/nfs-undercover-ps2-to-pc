@@ -437,6 +437,10 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                         # handler and preserve the second token through its
                         # immediate original post-W1C helper return.
                         env['UNDERCOVER_V967_POST_ACK']='1'
+                        if not owner_native_second_time:
+                            # Only the failed V970 owner-original boundary;
+                            # private runtime diagnostics are category-only.
+                            env['UNDERCOVER_V970_POST_ACK_SEAM']='1'
                         if owner_native_second_time:
                             env['UNDERCOVER_V975_SECOND_TIME']='1'
                             if owner_native_second_frontier:

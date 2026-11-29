@@ -46,6 +46,18 @@ class WindowsPostAckAudit(unittest.TestCase):
             self.assertIn('v960_prefix_valid=1',row)
         self.assertFalse(inspect(sample(),0,True)[1])
         self.assertTrue(diagnostic(RESULT))
+        self.assertTrue(diagnostic(
+            b'V970_POST_ACK_SEAM guard=1 saved_frame=1 depth=1 visits=57 boot_verified=0'))
+        self.assertTrue(diagnostic(
+            b'V970_POST_ACK_SEAM guard=0 saved_frame=0 depth=2 visits=57 boot_verified=0'))
+        self.assertFalse(diagnostic(b'V970_POST_ACK_SEAM pc=0x80531b34'))
+        self.assertFalse(diagnostic(
+            b'V970_POST_ACK_SEAM guard=2 saved_frame=1 depth=1 visits=57 boot_verified=0'))
+        self.assertFalse(diagnostic(
+            b'V970_POST_ACK_SEAM guard=1 saved_frame=1 depth=99 visits=57 boot_verified=0'))
+        seam=(b'V970_POST_ACK_SEAM guard=1 saved_frame=1 '
+              b'depth=1 visits=57 boot_verified=0\n')
+        self.assertFalse(inspect(v960_sample()+seam+RESULT+b'\n',0)[1])
         self.assertTrue(diagnostic(b'V958_ACK_INVALID kind=9 stage=4 reason=2 call_reason=0 visits=12'))
         self.assertFalse(diagnostic(b'V958_ACK_INVALID kind=10 stage=4 reason=2 call_reason=0 visits=12'))
         for args in (('str',0,False),(b'',1.0,False),(b'',0,'false'),(b'x'*(MAX_LOG+1),0,False)):

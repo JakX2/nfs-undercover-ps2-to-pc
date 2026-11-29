@@ -22,7 +22,11 @@ FAULT=re.compile(
     rb'V958_ACK_INVALID kind=[1-9] stage=[0-4] reason=[0-5] '
     rb'call_reason=[0-5] visits=[0-9]{1,4}'
 )
-SCOPED=(b'V967_',b'V958_',b'V951_',b'V939_',b'V932_',b'V922_',
+SEAM=re.compile(
+    rb'V970_POST_ACK_SEAM guard=[01] saved_frame=[01] '
+    rb'depth=[0-8] visits=[0-9]{1,4} boot_verified=0'
+)
+SCOPED=(b'V970_',b'V967_',b'V958_',b'V951_',b'V939_',b'V932_',b'V922_',
         b'WINDOWS_RFI_CONTEXT_JOIN')
 
 def inspect(raw:bytes,rc:int,timed_out:bool=False)->tuple[str,bool]:
@@ -59,5 +63,5 @@ def inspect(raw:bytes,rc:int,timed_out:bool=False)->tuple[str,bool]:
 def diagnostic(line:bytes)->bool:
     return type(line) is bytes and (
         ack_diagnostic(line) or bool(FAULT.fullmatch(line)) or
-        bool(RESULT.fullmatch(line))
+        bool(RESULT.fullmatch(line)) or bool(SEAM.fullmatch(line))
     )

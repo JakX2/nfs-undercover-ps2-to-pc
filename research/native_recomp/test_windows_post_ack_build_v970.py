@@ -14,6 +14,8 @@ class WindowsPostAckBuild(unittest.TestCase):
         self.assertIn('not owner_native_second_ack or owner_progression_matrix or',src)
         self.assertIn("raise BuildError('post_ack_scope')",src)
         self.assertIn("env['UNDERCOVER_V967_POST_ACK']='1'",src)
+        self.assertIn("env['UNDERCOVER_V970_POST_ACK_SEAM']='1'",src)
+        self.assertIn('if not owner_native_second_time:',src)
         self.assertIn("env['UNDERCOVER_V958_SECOND_ACK']='1'",src)
         self.assertIn("run_stage('second_ack_observer',",src)
         self.assertIn("row,ok=inspect_post_ack(raw,rc,launch_status['expired'])",src)

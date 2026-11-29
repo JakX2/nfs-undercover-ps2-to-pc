@@ -83,7 +83,8 @@ int main(int argc,char** argv){
     need(v958::post_enabled()&&v958::ack.stage()==4u);
     visit(Completion+12,Blr);
     if(mode=="post-return")c.gpr[14]^=1u;
-    visit(H+8,Nop);
+    if(mode=="frame-postack")c.mmu.words[v958::context+124]^=1u;
+    visit(H+8,Nop,mode=="guard-postack");
     need(v958::time_enabled()&&v958::post_seen&&v958::ack.postack_held());
     visit(H+12,bl(H+12,Nested));c.pc=Nested;c.lr=H+16;v958::observe(c.pc,c);
     visit(Nested,bl(Nested,Disable));c.pc=mode=="wrong-leaf"?Time:Disable;c.lr=Nested+4;v958::observe(c.pc,c);

@@ -84,5 +84,34 @@ jobs:
               }
             }
             Write-Output "V984_MSVC_FRONTIER mode=$mode valid=1 nonadmitted=2 refused=3 time_only=1 original_execution=0"
+            # Additional V970 negative witnesses: the original category-only
+            # branch must be captured before the unchanged kind=1 refusal.
+            $env:UNDERCOVER_V970_POST_ACK_SEAM = '1'
+            $env:UNDERCOVER_V981_SECOND_FRONTIER = '1'
+            foreach ($case in @('guard-postack','frame-postack')) {
+              $lines = @(& $exe $case 2>&1)
+              $rc = $LASTEXITCODE
+              $expected = if ($case -eq 'guard-postack') {
+                '^V970_POST_ACK_SEAM guard=1 saved_frame=1 depth=[0-8] visits=[0-9]{1,4} boot_verified=0$'
+              } else {
+                '^V970_POST_ACK_SEAM guard=0 saved_frame=0 depth=[0-8] visits=[0-9]{1,4} boot_verified=0$'
+              }
+              if ($rc -ne 126 -or $lines.Count -ne 3 -or $lines[0] -ne $ack -or
+                  $lines[1] -notmatch $expected -or
+                  $lines[2] -notmatch '^V958_ACK_INVALID kind=1 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4} {
+                Write-Output "V970_POST_ACK_SEAM_SYNTH mode=$mode case=$case verified=0 rc=$rc rows=$($lines.Count) original_execution=0"
+                exit 1
+              }
+              Write-Output "V970_POST_ACK_SEAM_SYNTH mode=$mode case=$case verified=1 original_execution=0"
+            }
+            Remove-Item Env:UNDERCOVER_V970_POST_ACK_SEAM -ErrorAction SilentlyContinue
+) {
+                Write-Output "V970_POST_ACK_SEAM_SYNTH mode=$mode case=$case verified=0 rc=$rc rows=$($lines.Count) original_execution=0"
+                exit 1
+              }
+              Write-Output "V970_POST_ACK_SEAM_SYNTH mode=$mode case=$case verified=1 original_execution=0"
+            }
+            Remove-Item Env:UNDERCOVER_V970_POST_ACK_SEAM -ErrorAction SilentlyContinue
+
           }
           exit 0

@@ -1113,6 +1113,20 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
     }
 #endif
     if(guard||!frame||!frame->saved_integer(c,context).ok()){
+        // V970 owner-original diagnostic: category-only classification of
+        // the failing public witness, never a guest address, word, register
+        // value or translated instruction. No production behavior changes:
+        // the original fail-closed reject is preserved unconditionally.
+        if(ack.stage()==4u&&post_enabled()){
+            const char* seam=std::getenv("UNDERCOVER_V970_POST_ACK_SEAM");
+            if(seam&&seam[0]=='1'&&seam[1]=='\0'){
+                const bool saved=frame&&frame->saved_integer(c,context).ok();
+                std::cout<<std::dec<<"V970_POST_ACK_SEAM guard="<<unsigned(guard)
+                         <<" saved_frame="<<unsigned(saved)
+                         <<" depth="<<calls.depth()<<" visits="<<visits
+                         <<" boot_verified=0"<<std::endl;
+            }
+        }
 #ifdef UNDERCOVER_V989_PRIVATE_SHARED
         if(shared_enabled())std::cout<<std::dec<<"V989_SHARED_REFUSAL guard="<<guard<<" frame="<<bool(frame&&frame->saved_integer(c,context).ok())<<" depth="<<calls.depth()<<" visits="<<visits<<std::endl;
 #endif
