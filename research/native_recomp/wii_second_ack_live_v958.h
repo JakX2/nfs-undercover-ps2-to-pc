@@ -501,10 +501,23 @@ inline bool active(){return ack.stage()!=0u;}
 [[noreturn]]inline void reject_shared(unsigned phase){
     const bool started=shared_tick!=0u;
     // Owner-only diagnostic; no guest values, address or behavior change.
+    if(phase==1u){
+        const char* opt=std::getenv("UNDERCOVER_V989_PREDICATES");
+        if(opt&&opt[0]=='1'&&opt[1]=='\0'){
+            const unsigned prior=calls.edge_visits(2u);
+            bool leaves=true,msr=true;
+            for(unsigned i=0;i<3u;++i)leaves&=calls.edge_visits(4u+i)==prior;
+            for(unsigned i=0;i<2u;++i)msr&=calls.msr_visits(i)==prior;
+            std::cout<<"V989_SHARED_PRELUDE prior_class="<<(prior>1u?2u:prior)
+                     <<" leaf_ok="<<unsigned(leaves)
+                     <<" msr_ok="<<unsigned(msr)
+                     <<" extra_edge="<<unsigned(calls.edge_visits(3u)!=0u)<<std::endl;
+        }
+    }
     if(phase==2u){
         const char* opt=std::getenv("UNDERCOVER_V989_PREDICATES");
         if(opt&&opt[0]=='1'&&opt[1]=='\0')
-            std::cout<<"V989_SHARED_PREDICATES edge_ok="<<unsigned(calls.edge_mask()==0xf3u)
+            std::cout<<"V989_SHARED_PREDICATES edge_ok="<<unsigned(calls.edge_mask()==(shared_prior_time_calls?0xf7u:0xf3u))
                      <<" msr_ok="<<unsigned(calls.msr_mask()==0x03u)
                      <<" progress_ok="<<unsigned(visits>shared_tick)
                      <<" edge_bits="<<unsigned(calls.edge_mask())

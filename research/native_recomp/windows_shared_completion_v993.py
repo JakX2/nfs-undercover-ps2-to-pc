@@ -38,6 +38,9 @@ PREDICATES = re.compile(
     rb'edge_bits=(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]) '
     rb'msr_bits=[0-3]'
 )
+PRELUDE = re.compile(
+    rb'V989_SHARED_PRELUDE prior_class=[012] leaf_ok=[01] msr_ok=[01] extra_edge=[01]'
+)
 # The V960 prefix auditor cannot anticipate later-stage SI namespaces.
 # V993 must reject these records both before ACK and throughout its
 # two-marker shared-time/return suffix, not silently filter them out.
@@ -97,5 +100,6 @@ def diagnostic(line: bytes) -> bool:
         ack_diagnostic(line) or bool(SHARED.fullmatch(line)) or
         bool(POST_RESULT.fullmatch(line)) or bool(FAULT.fullmatch(line)) or
         bool(SEAM.fullmatch(line)) or bool(REFUSAL.fullmatch(line)) or
-        bool(DETAIL.fullmatch(line)) or bool(PREDICATES.fullmatch(line))
+        bool(DETAIL.fullmatch(line)) or bool(PREDICATES.fullmatch(line)) or
+        bool(PRELUDE.fullmatch(line))
     )
