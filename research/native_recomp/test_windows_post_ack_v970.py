@@ -61,6 +61,27 @@ class WindowsPostAckAudit(unittest.TestCase):
             b'V958_ACK_INVALID kind=9 stage=4 reason=0 call_reason=0 '
             b'visits=10 raw_pc=0x80000000'))
 
+    def test_future_original_modes_cannot_precede_v970_terminal(self):
+        # Even a well-formed later original event must not be silently
+        # ignored between V960's ACK and the V967 helper-return witness.
+        for marker in (
+            b'V975_TIME_RESULT original_time=1 original_leaves=3 unchanged_msr=2 '
+            b'saved_fields=38 token_preserved=1 visits=31 '
+            b'handler_instruction_executed=0 boot_verified=0',
+            b'V981_TRANSFER_FRONTIER type=1 idle=1 queue_match=1 '
+            b'callback_known=1 admitted=1 visits=1 token_preserved=1 '
+            b'saved_fields=38 call_executed=0 boot_verified=0',
+            b'V989_SHARED_TIME_RESULT original_time=1 leaves=3 '
+            b'unchanged_msr=2 visits=31 token_preserved=1 '
+            b'saved_fields=38 boot_verified=0',
+        ):
+            with self.subTest(marker=marker[:16]):
+                log=sample().replace(RESULT,marker+b'\n'+RESULT)
+                row,ok=inspect(log,0)
+                self.assertFalse(ok,row)
+                self.assertIn('v960_prefix_valid=1',row)
+                self.assertIn('original_helper_return=0',row)
+
     def test_timeout_nonzero_and_diagnostics(self):
         for rc in (1,126,-1073741819):
             row,ok=inspect(sample(),rc)

@@ -46,6 +46,22 @@ class WindowsSecondTimeAudit(unittest.TestCase):
             with self.subTest(tail=log[-100:]):
                 self.assertFalse(inspect(log,0)[1])
 
+    def test_later_frontier_or_shared_mode_cannot_precede_v975_terminal(self):
+        for marker in (
+            b'V981_TRANSFER_FRONTIER type=1 idle=1 queue_match=1 '
+            b'callback_known=1 admitted=1 visits=1 token_preserved=1 '
+            b'saved_fields=38 call_executed=0 boot_verified=0',
+            b'V989_SHARED_TIME_RESULT original_time=1 leaves=3 '
+            b'unchanged_msr=2 visits=31 token_preserved=1 '
+            b'saved_fields=38 boot_verified=0',
+        ):
+            with self.subTest(marker=marker[:16]):
+                log=sample().replace(RESULT,marker+b'\n'+RESULT)
+                row,ok=inspect(log,0)
+                self.assertFalse(ok,row)
+                self.assertIn('v970_prefix_valid=1',row)
+                self.assertIn('original_time_return=0',row)
+
     def test_timeout_failed_exit_and_diagnostics(self):
         for rc in (1,126,-1073741819):
             row,ok=inspect(sample(),rc)

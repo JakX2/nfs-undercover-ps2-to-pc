@@ -26,7 +26,7 @@ SEAM=re.compile(
     rb'V970_POST_ACK_SEAM guard=[01] saved_frame=[01] '
     rb'depth=[0-8] visits=[0-9]{1,4} boot_verified=0'
 )
-SCOPED=(b'V970_',b'V967_',b'V958_',b'V951_',b'V939_',b'V932_',b'V922_',
+SCOPED=(b'V970_',b'V975_',b'V981_',b'V989_',b'V967_',b'V958_',b'V951_',b'V939_',b'V932_',b'V922_',
         b'WINDOWS_RFI_CONTEXT_JOIN')
 
 def inspect(raw:bytes,rc:int,timed_out:bool=False)->tuple[str,bool]:

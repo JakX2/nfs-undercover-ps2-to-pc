@@ -23,7 +23,7 @@ FAULT=re.compile(
     rb'V958_ACK_INVALID kind=(?:[1-9]|10) stage=[0-4] '
     rb'reason=[0-5] call_reason=[0-5] visits=[0-9]{1,4}'
 )
-SCOPED=(b'V975_',b'V967_',b'V958_',b'V951_',b'V939_',
+SCOPED=(b'V975_',b'V981_',b'V989_',b'V967_',b'V958_',b'V951_',b'V939_',
         b'V932_',b'V922_',b'WINDOWS_RFI_CONTEXT_JOIN')
 
 def inspect(raw:bytes,rc:int,timed_out:bool=False)->tuple[str,bool]:
