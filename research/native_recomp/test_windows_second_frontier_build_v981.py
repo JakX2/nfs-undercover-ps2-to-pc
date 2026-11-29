@@ -44,5 +44,21 @@ class WindowsSecondFrontierBuild(unittest.TestCase):
             with self.subTest(file=file):
                 self.assertNotIn('--owner-native-second-frontier',content)
 
+    def test_owner_original_workflow_is_gated_private_and_stops_before_call(self):
+        workflow=(HERE.parent.parent/'.github/workflows/wii-v981-windows-original-frontier.yml').read_text(encoding='utf-8')
+        self.assertIn('  workflow_dispatch:',workflow)
+        self.assertIn('  push:',workflow)
+        self.assertIn('needs: source-gates',workflow)
+        self.assertIn("vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",workflow)
+        self.assertIn("contains(github.event.head_commit.message, '[v981-owner-run]')",workflow)
+        self.assertIn('--owner-native-rfi --owner-native-second-vector --owner-native-second-dispatch --owner-native-second-ack --owner-native-post-ack --owner-native-second-time --owner-native-second-frontier',workflow)
+        self.assertIn('WII_ORIGINAL_DOL_ID',workflow)
+        self.assertIn('WII_ORIGINAL_ELF_ID',workflow)
+        self.assertIn('V981_WINDOWS_FRONTIER_ROUTE installed=0 reason=',workflow)
+        self.assertIn('Remove original inputs and generated code',workflow)
+        self.assertIn('if: always()',workflow)
+        self.assertIn('cancel-in-progress: false',workflow)
+        self.assertNotIn('upload-artifact',workflow)
+
 if __name__=='__main__':
     unittest.main()
