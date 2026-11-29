@@ -2,8 +2,11 @@
 
 **Status, 2026-11-29:** original-free source, auditor, Windows builder, and
 private owner-only CI are staged. **No V993 original Windows execution has
-been verified.** The highest verified original Windows milestone is now
-**V970**, which passed at the separate seven-edge recovery commit.
+been verified.** The highest verified original Windows milestone is
+**V975**, confirmed in authenticated run 46259897812: V960 second-ACK
+48 visits, V970 post-ACK helper 130 visits and the later V975 time-helper
+44 visits in one native process. The V975 result predates the newer
+distinct-MSR-site guard's independent original-code validation.
 V993's eighth-edge shared-time route remains a distinct unexecuted Windows
 candidate, not a replacement for verified V970.
 
@@ -105,9 +108,11 @@ original read-only V960 audit and does not change game execution.
   independently of this successful-path V993 shared-time experiment.
 - V993's Linux GCC sanitizer and Windows MSVC original-free checks have
   passed in run 46263442787.
-- A separate explicit owner-original V993 Windows attempt may now be
-  triggered using the gated `[v993-owner-run]` marker; no result is yet
-  claimed before its authenticated original Windows execution finishes.
+- The gated V993 owner-original run
+  [46264980078](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46264980078)
+  passed Linux and Windows source gates and entered native Windows
+  translate/build/execute. Its original-game outcome remains unverified
+  until that job terminates and the private trace passes the strict audit.
 - Promote the milestone only if the owner runner builds and launches the
   full original Windows executable and its one-process strict audit reports
   V993_WINDOWS_SHARED exit=zero, v960_prefix_valid=1,
