@@ -30,10 +30,12 @@ records, duplicate/forged results, invalid admission flags and timeouts.
     python3 -m unittest discover -s research/native_recomp -p test_windows_shared_completion_v993.py -v
     python3 -m unittest discover -s research/native_recomp -p test_windows_success_frontier_v995.py -v
 
-The separate source-only GitHub workflow runs the Python audit,
-builder-isolation and mutation suites on Ubuntu and Windows. On Linux, it also compiles and
-executes the existing original-free V997 C++ SI binding and successful
-frontier fixture under GCC AddressSanitizer/UndefinedBehaviorSanitizer.
+The separate source-only GitHub workflow runs Python audit,
+builder-isolation, fixture-staging and mutation suites on Ubuntu and Windows.
+On Linux it compiles and executes the original-free V997 C++ SI binding
+under GCC AddressSanitizer/UndefinedBehaviorSanitizer; Windows additionally
+builds the same synthetic production SI composition using native MSVC x64
+in guest-only and legacy modes, testing both positive branches and refusal.
 The workflow has no DOL/ELF access, owner secrets, original-code
 translation, private execution, or artifact publication. The V995
 installer additionally stages the exact, publicly authored V796 callback

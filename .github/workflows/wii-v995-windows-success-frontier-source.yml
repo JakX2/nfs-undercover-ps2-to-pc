@@ -20,6 +20,9 @@ on:
       - 'research/native_recomp/test_windows_success_build_v995.py'
       - 'research/native_recomp/test_windows_shared_build_v993.py'
       - 'research/native_recomp/test_windows_second_frontier_build_v981.py'
+      - 'research/native_recomp/prepare_windows_v997_msvc_success.py'
+      - 'research/native_recomp/test_prepare_windows_v997_msvc_success.py'
+      - 'research/native_recomp/synthetic_success_frontier_expectations_v997.h'
 permissions:
   contents: read
 concurrency:
@@ -32,7 +35,7 @@ jobs:
       matrix:
         os: [windows-2022, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -45,7 +48,8 @@ jobs:
                               'test_windows_success_frontier_v995.py',
                               'test_windows_success_build_v995.py',
                               'test_windows_shared_build_v993.py',
-                              'test_windows_second_frontier_build_v981.py')) {
+                              'test_windows_second_frontier_build_v981.py',
+                              'test_prepare_windows_v997_msvc_success.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
@@ -55,3 +59,73 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s research/native_recomp -p test_v997_composed_success_frontier.py -v
+      - name: Compile and execute original-free V997 successful SI frontier on native MSVC x64
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $scratch = Join-Path $env:RUNNER_TEMP 'v997-success-msvc'
+          python research/native_recomp/prepare_windows_v997_msvc_success.py $scratch
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake -S $scratch -B (Join-Path $scratch 'build') -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake --build (Join-Path $scratch 'build') --config Release --target v971_mmio_guest_only v971_mmio_legacy --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $ack = 'V958_ACK_RESULT original_w1c=1 next_label=1 saved_fields=38 token_preserved=1 visits=6 reads=1 writes=1 boot_verified=0'
+          $shared = 'V989_SHARED_TIME_RESULT original_time=1 leaves=3 unchanged_msr=2 visits=12 token_preserved=1 saved_fields=38 boot_verified=0'
+          $post = 'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=15 handler_instruction_executed=0 boot_verified=0'
+          $time = 'V975_TIME_RESULT original_time=1 original_leaves=3 unchanged_msr=2 saved_fields=38 token_preserved=1 visits=12 handler_instruction_executed=0 boot_verified=0'
+          $callback = 'V995_CALLBACK_FRONTIER target_class=2 aligned=1 visits=1 token_preserved=1 saved_fields=38 call_executed=0 boot_verified=0'
+          $direct = 'V981_TRANSFER_FRONTIER type=1 idle=1 queue_match=1 callback_known=1 admitted=1 visits=1 token_preserved=1 saved_fields=38 call_executed=0 boot_verified=0'
+          foreach ($mode in @('guest_only','legacy')) {
+            $exe = Join-Path $scratch "build/Release/v971_mmio_$mode.exe"
+            if (-not (Test-Path $exe -PathType Leaf)) { exit 1 }
+            foreach ($key in @('UNDERCOVER_V958_SECOND_ACK','UNDERCOVER_V967_POST_ACK',
+                'UNDERCOVER_V989_SHARED_COMPLETION','UNDERCOVER_V975_SECOND_TIME',
+                'UNDERCOVER_V981_SECOND_FRONTIER','UNDERCOVER_V995_SUCCESS_FRONTIER')) {
+              Remove-Item "Env:$key" -ErrorAction SilentlyContinue
+            }
+            $lines = @(& $exe default 2>&1)
+            if ($LASTEXITCODE -ne 0 -or $lines.Count -ne 1 -or $lines[0] -cne 'V964_DEFAULT inactive=1') { exit 1 }
+            $env:UNDERCOVER_V958_SECOND_ACK='1'
+            $env:UNDERCOVER_V967_POST_ACK='1'
+            $env:UNDERCOVER_V989_SHARED_COMPLETION='1'
+            $env:UNDERCOVER_V975_SECOND_TIME='1'
+            $env:UNDERCOVER_V981_SECOND_FRONTIER='1'
+            $env:UNDERCOVER_V995_SUCCESS_FRONTIER='1'
+            $cases = @{
+              callback = @($ack,$shared,$post,$callback)
+              'callback-unknown' = @($ack,$shared,$post,$callback.Replace('target_class=2','target_class=1'))
+              'callback-unmapped' = @($ack,$shared,$post,$callback.Replace('target_class=2','target_class=3'))
+              'callback-corrupt' = @($ack,$shared,$post,$callback.Replace('target_class=2','target_class=4'))
+              'callback-unaligned' = @($ack,$shared,$post,$callback.Replace('aligned=1','aligned=0'))
+              direct = @($ack,$shared,$post,$time,$direct)
+              'direct-mismatch' = @($ack,$shared,$post,$time,$direct.Replace('queue_match=1 admitted=1','queue_match=0 admitted=0'))
+            }
+            foreach ($case in @('callback','callback-unknown','callback-unmapped',
+                                'callback-corrupt','callback-unaligned','direct','direct-mismatch')) {
+              $lines = @(& $exe $case 2>&1)
+              $rc = $LASTEXITCODE
+              $expected = $cases[$case]
+              if ($rc -ne 0 -or $lines.Count -ne $expected.Count) {
+                Write-Output "V997_MSVC_SUCCESS mode=$mode case=$case valid=0 phase=length original_execution=0"
+                exit 1
+              }
+              for ($i=0; $i -lt $expected.Count; ++$i) {
+                if ($lines[$i] -cne $expected[$i]) {
+                  Write-Output "V997_MSVC_SUCCESS mode=$mode case=$case valid=0 phase=witness original_execution=0"
+                  exit 1
+                }
+              }
+            }
+            Write-Output "V997_MSVC_SUCCESS mode=$mode valid=1 original_execution=0"
+            $lines = @(& $exe callback-unguarded 2>&1)
+            $rc = $LASTEXITCODE
+            if ($rc -ne 126 -or $lines.Count -ne 4 -or
+                $lines[0] -cne $ack -or $lines[1] -cne $shared -or $lines[2] -cne $post -or
+                $lines[3] -notmatch '^V958_ACK_INVALID kind=13 stage=4 reason=[0-5] call_reason=[0-5] visits=[0-9]{1,4}$') {
+              Write-Output "V997_MSVC_REFUSAL mode=$mode refused=0 original_execution=0"
+              exit 1
+            }
+            Write-Output "V997_MSVC_REFUSAL mode=$mode refused=1 original_execution=0"
+          }
+          exit 0
