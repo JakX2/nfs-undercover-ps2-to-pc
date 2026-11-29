@@ -94,7 +94,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           git -C $root checkout -q --detach FETCH_HEAD
           exit $LASTEXITCODE
-      - name: Translate link execute and audit original Windows successful-response queue ABI
+      - name: Translate, link and execute original Windows successful SI third transfer
         shell: pwsh
         run: |
           $original = Join-Path $env:RUNNER_TEMP 'native-v1400-originals'

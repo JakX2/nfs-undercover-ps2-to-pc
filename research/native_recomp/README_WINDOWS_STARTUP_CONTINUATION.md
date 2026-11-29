@@ -44,12 +44,23 @@ results: run [46301652951](https://github.com/JakX2/nfs-undercover-ps2-to-pc/act
 
 ## Original execution boundary
 
-V995 owner run 46296218687 passed the original successful-response branch and
-stopped before the next SI transfer. Successful-response ABI census run
-46300532619 was requested once after its Linux/Windows source and native
-synthetic gates passed. At this checkpoint its authenticated Windows build
-is still running. These synthetic continuation results establish neither a
-fourth original SI transfer nor a complete native Windows boot.
+[V995 owner 46296218687](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46296218687)
+passed the native Windows original successful-response branch and stopped before the
+next SI transfer. The [authenticated successful-response ABI census 46300532619](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46300532619)
+also **passed**, after genuine V993 shared completion, V967 helper and V975 system-time
+returns. Its same-process queue witness recorded mismatch 0xc0 in timing fields only,
+an unchanged occupied slot, 293 history samples and admission class 2.
+It stopped with `call_executed=0 boot_verified=0`.
+
+The explicitly gated [original Windows V1400 third-transfer run 46304651608](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608)
+passed its Linux and Windows source gates and was still performing original
+native translation/build/execution at this checkpoint; the original SI transfer
+return remains **unverified**. The expanded [four-way native synthetic run 46305512873](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46305512873)
+passed both OSes and both dispatch policies, including rejection of missing
+V1400 prerequisites and conflicting no-response flags. Independently, the
+[original-free V1401 alarm-return source audit 46305875876](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46305875876)
+passed Linux and Windows. It verifies only audit logic, not original alarm execution
+or a complete Windows boot.
 
 ## Follow-up regressions
 
