@@ -14,6 +14,12 @@ on:
       - 'research/native_recomp/test_v997_composed_success_frontier.py'
       - 'research/native_recomp/test_success_frontier_mmio_v997.cpp'
       - 'research/native_recomp/wii_second_ack_live_v958.h'
+      - 'research/native_recomp/windows_full_build_v426.py'
+      - 'research/native_recomp/prepare_windows_success_frontier_v995.py'
+      - 'research/native_recomp/windows_success_full_build_v995.py'
+      - 'research/native_recomp/test_windows_success_build_v995.py'
+      - 'research/native_recomp/test_windows_shared_build_v993.py'
+      - 'research/native_recomp/test_windows_second_frontier_build_v981.py'
 permissions:
   contents: read
 concurrency:
@@ -36,7 +42,10 @@ jobs:
         shell: pwsh
         run: |
           foreach ($spec in @('test_windows_shared_completion_v993.py',
-                              'test_windows_success_frontier_v995.py')) {
+                              'test_windows_success_frontier_v995.py',
+                              'test_windows_success_build_v995.py',
+                              'test_windows_shared_build_v993.py',
+                              'test_windows_second_frontier_build_v981.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }

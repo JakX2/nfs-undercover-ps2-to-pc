@@ -3,6 +3,7 @@
 import inspect
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from windows_full_build_v426 import build
 from windows_success_full_build_v995 import main as owner_main
 from prepare_windows_success_frontier_v995 import (
@@ -50,6 +51,15 @@ class WindowsSuccessBuild(unittest.TestCase):
         self.assertEqual(public_reason(ValueError('private guest address')), 'other')
         with self.assertRaises(ValueError):
             prepare_success(b'x', b'y', Path('/does-not-exist'))
+        # Exercise the actual composition call using fully synthetic bytes.
+        # Only private owner preflight may authorize translated game output.
+        root = Path('/synthetic-only')
+        with patch('prepare_windows_success_frontier_v995.preflight') as verify, \
+             patch('prepare_windows_success_frontier_v995.linux_install') as native:
+            prepare_success(b'\x00' * 16, b'\x00' * 32, root, HERE)
+            verify.assert_called_once_with(root, HERE)
+            native.assert_called_once_with(b'\x00' * 16, b'\x00' * 32,
+                                           root, True, True, True)
         for log in (callback_sample(), transfer_sample()):
             self.assertTrue(inspect_success(log, 0)[1])
 
