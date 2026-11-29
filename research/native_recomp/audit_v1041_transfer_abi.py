@@ -15,7 +15,7 @@ def inspect(raw,rc):
     if rc==0 and len(hits)==1:
         i=hits[0];mark=re.fullmatch(ABI,rows[i])
         prior=b'\n'.join(rows[:i]);line,base=old.inspect(prior,rc)
-        if mark and base and 'branch=4' in line and not any(l.startswith(TAGS) for l in rows[i+1:]):
+        if mark and base and 'branch=4' in line and i==len(rows)-1:
             tail=[l for l in rows[:i] if l.startswith(old.TAGS)]
             if len(tail)>=3:
                 d=re.fullmatch(old.DETAIL,tail[-3]);h=re.fullmatch(old.HISTORY,tail[-2]);t=re.fullmatch(old.transfer.RESULT,tail[-1])
