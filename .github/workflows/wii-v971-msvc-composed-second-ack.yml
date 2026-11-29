@@ -86,7 +86,20 @@ jobs:
                 $successorResult[1] -ne 'V993_SUCCESSOR_BINDING changed_word_refused=1 stale_poll_refused=1 original_execution=0' -or
                 $successorResult[2] -ne 'V997_OUTER_DISPATCH valid=1 refused=4 original_execution=0' -or
                 $successorResult[3] -ne 'V1008_RFI_HELD_SNAPSHOT valid=3 refused=5 read_only=1 original_execution=0') {
+              # Synthetic fixture only: diagnostic contains trial/line, no Wii
+              # original memory, instruction bytes or game-derived material.
               Write-Output "V972_MSVC_SUCCESSOR mode=$mode verified=0 rc=$rc rows=$($successorResult.Count)"
+              foreach ($line in $successorResult) {
+                if ($line -match '^V961_ASSERT trial=[0-9]{1,2} line=[0-9]{1,4}
+            }
+            Write-Output "V972_MSVC_SUCCESSOR mode=$mode valid=8 refused=12 dispatch_valid=1 dispatch_refused=4 rfi_valid=3 rfi_refused=5 original_execution=0"
+            Write-Output "V971_MSVC_COMPOSED mode=$mode ack=2 post=1 post_refusal=1 mmio_refused=8 disabled=1 original_execution=0"
+          }
+          exit 0
+) {
+                  Write-Output "V972_MSVC_ASSERT $line"
+                }
+              }
               exit 1
             }
             Write-Output "V972_MSVC_SUCCESSOR mode=$mode valid=8 refused=12 dispatch_valid=1 dispatch_refused=4 rfi_valid=3 rfi_refused=5 original_execution=0"
