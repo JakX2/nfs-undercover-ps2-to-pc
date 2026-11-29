@@ -32,9 +32,9 @@ class WindowsTransferAbi(unittest.TestCase):
                            b'initial_mismatch=0 current_mismatch=0')
         a1=ABI.replace(b'admission=2 timing_only=1',b'admission=1 timing_only=0')
         self.assertTrue(inspect(sample(d0,h0,GOOD,a1),0)[1])
-        d1=DETAIL.replace(b'mismatch_mask=192',b'mismatch_mask=1')
+        d1=DETAIL.replace(b'mismatch_mask=192',b'mismatch_mask=2')
         h1=HISTORY.replace(b'initial_mismatch=192 current_mismatch=192',
-                           b'initial_mismatch=1 current_mismatch=1')
+                           b'initial_mismatch=2 current_mismatch=2')
         a0=ABI.replace(b'admission=2 timing_only=1',b'admission=0 timing_only=0')
         self.assertTrue(inspect(sample(d1,h1,NOT_ADMITTED,a0),0)[1])
         for bad in (
@@ -46,6 +46,33 @@ class WindowsTransferAbi(unittest.TestCase):
             sample(DETAIL,HISTORY.replace(b'initial_mismatch=192',b'initial_mismatch=64')),
         ):
             self.assertFalse(inspect(bad,0)[1])
+
+    def test_occupied_slot_masks_and_time_zeros_are_self_consistent(self):
+        # A first-word mismatch cannot have a slot whose first word is
+        # channel; initial and current history must obey the same rule.
+        for change in (
+            lambda d,h:(d.replace(b'mismatch_mask=192',b'mismatch_mask=193'),h),
+            lambda d,h:(d,h.replace(b'initial_mismatch=192',b'initial_mismatch=193')),
+            lambda d,h:(d.replace(b'slot_kind=1',b'slot_kind=0'),h),
+            lambda d,h:(d,h.replace(b'initial_slot_kind=1',b'initial_slot_kind=0')),
+            lambda d,h:(d.replace(b'arg_time_zero=0 queue_time_zero=0',
+                                  b'arg_time_zero=1 queue_time_zero=1'),h),
+            lambda d,h:(d,h.replace(b'initial_mismatch=192',b'initial_mismatch=64')),
+        ):
+            d,h=change(DETAIL,HISTORY)
+            with self.subTest(detail=d,history=h):
+                self.assertFalse(inspect(sample(d,h),0)[1])
+
+        # An exact queue match also requires matching timing-zero
+        # summaries, independently of its admission category.
+        d0=DETAIL.replace(b'mismatch_mask=192',b'mismatch_mask=0')
+        h0=HISTORY.replace(b'initial_mismatch=192 current_mismatch=192',
+                           b'initial_mismatch=0 current_mismatch=0')
+        a1=ABI.replace(b'admission=2 timing_only=1',b'admission=1 timing_only=0')
+        self.assertTrue(inspect(sample(d0,h0,GOOD,a1),0)[1])
+        inconsistent=d0.replace(b'arg_time_zero=0 queue_time_zero=0',
+                                b'arg_time_zero=1 queue_time_zero=0')
+        self.assertFalse(inspect(sample(inconsistent,h0,GOOD,a1),0)[1])
 
     def test_duplicate_reordered_forged_and_early_markers(self):
         good=sample()

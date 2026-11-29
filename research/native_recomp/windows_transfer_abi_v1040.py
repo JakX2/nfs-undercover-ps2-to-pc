@@ -28,14 +28,25 @@ def inspect(raw: bytes, rc: int, timed_out: bool = False) -> tuple[str, bool]:
             d,h,f,a=(DETAIL.fullmatch(tail[0]),HISTORY.fullmatch(tail[1]),
                       FRONTIER.fullmatch(tail[2]),ABI.fullmatch(tail[3]))
             if d and h and f and a:
-                mask,kind,_,_=map(int,d.groups())
+                mask,kind,arg_time_zero,queue_time_zero=map(int,d.groups())
                 initial,current,dirty,original_kind,samples=map(int,h.groups())
                 typ,idle,queue,known,legacy,count=map(int,f.groups())
                 admission,tail_only,same_slot=map(int,a.groups())
                 if (max(mask,initial,current,dirty)<=255 and
                         1<=samples<=8192 and 1<=count<=8192 and
                         mask==current and queue==int(mask==0) and
-                        legacy==int(bool(typ and idle and queue and known))):
+                        legacy==int(bool(typ and idle and queue and known)) and
+                        # In both captures, queued[0] equals channel iff
+                        # bit 0 of that 8-word packet mismatch is clear.
+                        (kind==1)==(bool(mask&1)==False) and
+                        (original_kind==1)==(bool(initial&1)==False) and
+                        # A completely unchanged slot has identical initial
+                        # and current packet mismatch masks.
+                        (dirty!=0 or initial==current) and
+                        # If timing words are equal, their zero summaries
+                        # must agree; two all-zero tails cannot differ.
+                        ((mask&192)!=0 or arg_time_zero==queue_time_zero) and
+                        not (arg_time_zero and queue_time_zero and mask&192)):
                     stable=int(dirty==0 and original_kind==1)
                     if legacy:
                         expected=1

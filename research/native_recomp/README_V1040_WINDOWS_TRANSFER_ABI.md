@@ -32,9 +32,11 @@ Admission class 1 requires the original eight-field queue match.
 Admission class 2 requires original type, idle and known callback,
 an occupied and unchanged slot, identical initial/current mismatch
 and only bits 6/7 of the mismatch mask set.
-Other conditions produce class 0. The Python auditor recomputes these
-classifications and refuses contradictory, duplicated, reordered,
-nonzero-exit and unscoped records. It never writes a queue field,
+Other conditions produce class 0. The Python auditor recomputes these classifications, verifies that
+first-word slot identity agrees with the low mismatch bit, that a stable
+slot retains the same initial/current mismatch, and that timing-zero
+summaries cannot contradict the timing-word difference mask. It also
+refuses duplicated, reordered, nonzero-exit and unscoped records. It never writes a queue field,
 guesses a game address, or executes an SI transfer.
 
 ## Source-only commands
