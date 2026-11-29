@@ -1157,8 +1157,12 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
         shared_tick=visits;shared_entries=calls.entries();shared_returns=calls.returns();shared_msr=calls.msr_writes();
     }
     if(shared_enabled()&&shared_tick&&pc==completion_time_call+4u){
+        // The successful shared edge is index 7; indices 0,1,4,5,6
+        // must also have executed. Do not accept duplicate MSR leaves or
+        // a repeated allowed call in place of another authenticated site.
         if(shared_seen||calls.depth()!=1u||calls.entries()-shared_entries!=4u||calls.returns()-shared_returns!=4u||
-           calls.msr_writes()-shared_msr!=2u||!ack.postack_held()||visits<=shared_tick)reject_shared(2);
+           calls.msr_writes()-shared_msr!=2u||calls.edge_mask()!=0xf3u||calls.msr_mask()!=0x03u||
+           !ack.postack_held()||visits<=shared_tick)reject_shared(2);
         shared_seen=true;
         std::cout<<std::dec<<"V989_SHARED_TIME_RESULT original_time=1 leaves=3 unchanged_msr=2 visits="<<visits-shared_tick
                  <<" token_preserved=1 saved_fields=38 boot_verified=0"<<std::endl;
