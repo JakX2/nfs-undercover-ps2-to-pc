@@ -114,11 +114,16 @@ jobs:
             Remove-Item Env:UNDERCOVER_V981_SECOND_FRONTIER -ErrorAction SilentlyContinue
             $lines = @(& $exe post-helper-leaves 2>&1)
             $rc = $LASTEXITCODE
-            if ($rc -ne 0 -or $lines.Count -ne 2 -or $lines[0] -ne $ack -or $lines[1] -ne $post) {
+            # Compared with the ACK-only synthetic post-return (2 visits),
+            # the real nested time helper plus its three leaves adds
+            # fourteen original-free witness visits before V967 returns.
+            # Demand the exact expected terminal and no V975 result.
+            $postWithLeaves = 'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=16 handler_instruction_executed=0 boot_verified=0'
+            if ($rc -ne 0 -or $lines.Count -ne 2 -or $lines[0] -ne $ack -or $lines[1] -ne $postWithLeaves) {
               Write-Output "V970_MSVC_POST_HELPERS mode=$mode verified=0 rc=$rc rows=$($lines.Count) original_execution=0"
               exit 1
             }
-            Write-Output "V970_MSVC_POST_HELPERS mode=$mode verified=1 original_leaves=3 later_time=0 original_execution=0"
+            Write-Output "V970_MSVC_POST_HELPERS mode=$mode verified=1 original_leaves=3 visits=16 later_time=0 original_execution=0"
             Remove-Item Env:UNDERCOVER_V970_POST_HELPER_LEAVES -ErrorAction SilentlyContinue
 
           }

@@ -58,7 +58,8 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
         self.assertIn('visit(H+8,Nop);',cpp)
         self.assertIn('{0x80004200u,0x8000421cu}',hdr)
         self.assertIn('UNDERCOVER_V970_POST_HELPER_LEAVES',flow)
-        self.assertIn('V970_MSVC_POST_HELPERS mode=$mode verified=1 original_leaves=3 later_time=0 original_execution=0',flow)
+        self.assertIn('V970_MSVC_POST_HELPERS mode=$mode verified=1 original_leaves=3 visits=16 later_time=0 original_execution=0',flow)
+        self.assertIn('V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=16 handler_instruction_executed=0 boot_verified=0',flow)
         self.assertEqual(flow.count('@(& $exe post-helper-leaves 2>&1)'),1)
 
     def test_no_missing_host_nested_directory_or_modified_synthetic_sources(self):
