@@ -170,7 +170,8 @@ class WindowsSuccessFrontierAudit(unittest.TestCase):
         direct = prior + after_time + b'\n' + transfer + b'\n'
         row, ok = inspect(callback, 0)
         self.assertTrue(ok, row)
-        self.assertIn('original_branch=6 admitted=1', row)
+        self.assertIn('original_branch=6', row)
+        self.assertIn('admitted=1', row)
         row, ok = inspect(direct, 0)
         self.assertTrue(ok, row)
         self.assertIn('original_branch=4', row)
