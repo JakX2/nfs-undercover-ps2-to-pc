@@ -49,7 +49,7 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
         cpp=(HERE/'test_second_frontier_mmio_v984.cpp').read_text(encoding='utf-8')
         hdr=(HERE/'synthetic_second_frontier_expectations_v984.h').read_text(encoding='utf-8')
         flow=(HERE.parent.parent/'.github/workflows/wii-v984-msvc-composed-second-frontier.yml').read_text(encoding='utf-8')
-        self.assertIn('if(mode=="post-helper-leaves")',cpp)
+        self.assertIn('if(mode=="post-helper-leaves"||mode=="post-then-time")',cpp)
         self.assertIn('v958::post_helper_leaves_enabled()&&!v958::time_enabled()',cpp)
         self.assertIn('visit(Completion+16,bl(Completion+16,Nested));',cpp)
         self.assertIn('visit(Nested,bl(Nested,Disable));',cpp)
