@@ -12,6 +12,10 @@ on:
       - 'research/native_recomp/test_windows_shared_completion_v993.py'
       - 'research/native_recomp/test_windows_shared_build_v993.py'
       - 'research/native_recomp/windows_full_build_v426.py'
+      - 'research/native_recomp/prepare_windows_v990_msvc_shared.py'
+      - 'research/native_recomp/test_prepare_windows_v990_msvc_shared.py'
+      - 'research/native_recomp/test_shared_completion_mmio_v990.cpp'
+      - 'research/native_recomp/synthetic_shared_completion_expectations_v990.h'
       - 'research/native_recomp/wii_second_ack_live_v958.h'
 permissions:
   contents: read
@@ -45,7 +49,8 @@ jobs:
             'test_prepare_windows_second_time_v975.py',
             'test_windows_shared_completion_v993.py',
             'test_prepare_windows_shared_completion_v993.py',
-            'test_windows_shared_build_v993.py'
+            'test_windows_shared_build_v993.py',
+            'test_prepare_windows_v990_msvc_shared.py'
           )
           foreach ($spec in $specs) {
             python -m unittest discover -s research/native_recomp -p $spec -v
@@ -57,6 +62,48 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s research/native_recomp -p test_v990_composed_shared.py -v
+      - name: Compile and execute original-free V989 shared edge on MSVC x64
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $scratch = Join-Path $env:RUNNER_TEMP 'v990-shared-msvc'
+          python research/native_recomp/prepare_windows_v990_msvc_shared.py $scratch
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake -S $scratch -B (Join-Path $scratch 'build') -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake --build (Join-Path $scratch 'build') --config Release --target v971_mmio_guest_only v971_mmio_legacy --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $ack = 'V958_ACK_RESULT original_w1c=1 next_label=1 saved_fields=38 token_preserved=1 visits=6 reads=1 writes=1 boot_verified=0'
+          $shared = 'V989_SHARED_TIME_RESULT original_time=1 leaves=3 unchanged_msr=2 visits=12 token_preserved=1 saved_fields=38 boot_verified=0'
+          $post = 'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=15 handler_instruction_executed=0 boot_verified=0'
+          foreach ($mode in @('guest_only','legacy')) {
+            $exe = Join-Path $scratch "build/Release/v971_mmio_$mode.exe"
+            if (-not (Test-Path $exe -PathType Leaf)) { exit 1 }
+            Remove-Item Env:UNDERCOVER_V958_SECOND_ACK -ErrorAction SilentlyContinue
+            $lines = @(& $exe default 2>&1)
+            if ($LASTEXITCODE -ne 0 -or $lines.Count -ne 1 -or $lines[0] -ne 'V964_DEFAULT inactive=1') {
+              exit 1
+            }
+            $env:UNDERCOVER_V958_SECOND_ACK = '1'
+            $env:UNDERCOVER_V967_POST_ACK = '1'
+            $env:UNDERCOVER_V989_SHARED_COMPLETION = '1'
+            $lines = @(& $exe valid 2>&1)
+            if ($LASTEXITCODE -ne 0 -or $lines.Count -ne 3 -or
+                $lines[0] -ne $ack -or $lines[1] -ne $shared -or $lines[2] -ne $post) {
+              Write-Output "V990_MSVC_SHARED mode=$mode valid=0 original_execution=0"
+              exit 1
+            }
+            Write-Output "V990_MSVC_SHARED mode=$mode valid=1 original_execution=0"
+            $lines = @(& $exe repeat-restore 2>&1)
+            $rc = $LASTEXITCODE
+            if ($rc -ne 126 -or $lines.Count -ne 3 -or $lines[0] -ne $ack -or
+                $lines[1] -notmatch '^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=4 returns=4 msr=2 visits=[0-9]{1,4}$' -or
+                $lines[2] -notmatch '^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$') {
+              Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=0 rc=$rc rows=$($lines.Count) original_execution=0"
+              exit 1
+            }
+            Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=1 original_execution=0"
+          }
   owner-original-windows:
     concurrency:
       group: wii-v993-owner-${{ github.ref }}-${{ github.sha }}
