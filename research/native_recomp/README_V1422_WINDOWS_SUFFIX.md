@@ -6,6 +6,30 @@
 
 The compact original-free `ordinal=4` fixture and malformed `visits`/`polls` records may be recognized only as bounded diagnostics. They can never prove original-game execution. A strictly validated earlier V1421 original wireless return can remain recorded as `v1421_wireless_prefix_valid=1` if a *later* suffix fails, times out or emits extra lines, but `original_callback_suffix=0` and the audit remains failed. Missing/forged predecessor records, reordered markers, duplicate events, nonzero process exit, timeout, and guest-address leak-shaped diagnostics fail closed.
 
-The independent `.github/workflows/wii-v1422-windows-suffix-source.yml` runs original-free Python mutation tests on Windows and Linux. It does **not** load proprietary game files, generate AOT game code or execute guest instructions. There is deliberately **no V1422 owner-original Windows installer or execution workflow** until V1402, V1403, V1420 and V1421 have each been separately authenticated on Windows.
+The independent `.github/workflows/wii-v1422-windows-suffix-source.yml` runs original-free Python mutation tests on Windows and Linux. It does **not** load proprietary game files, generate AOT game code or execute guest instructions. The source-only audit remains independent. A **default-off** original Windows owner installer and workflow are now staged below but must not be triggered until V1402, V1403, V1420 and V1421 have each been separately authenticated on Windows.
 
 The future suffix is only a bounded original callback checkpoint. Full callback return, handler/dispatcher return, original `main()`, first frame, frontend and gameplay remain unverified. Keep all owner DOL/ELF, generated translated game code and private traces out of public GitHub artifacts and logs.
+
+## Default-off private Windows suffix execution lane
+
+`prepare_windows_success_suffix_v1422.py` composes the prior V1421
+setter/unlock installer with the existing V1124 original-code callback
+suffix installer. It verifies all predecessor macros, native label and
+direct/indirect call geometry, and the original-free V841 witness header
+byte identity. It reuses 21 authenticated PPC label positions and does
+not invent original game instructions. Failure reasons are redacted.
+
+The independent `windows_success_suffix_full_build_v1422.py` wrapper
+requires all prior Windows owner runtime switches and opts in to
+`UNDERCOVER_V1123_POSTALARM_SUFFIX` only for this run. The same-process
+V1422 terminal must pass the strict original-free auditor. The
+`wii-v1422-windows-suffix-owner.yml` workflow executes source gates
+on Windows and Linux by default, while the owner-original Windows job
+requires explicit `[v1422-owner-run]` or authorized manual dispatch,
+authenticated private DOL/ELF, pinned NWiiRecomp, and unconditional
+scratch cleanup. Ordinary pushes do not launch proprietary execution.
+
+**No V1422 original Windows execution is verified by adding this lane.**
+Its genuine prerequisites remain separate V1402, V1403, V1420, and V1421
+original Windows owner runs. The bounded suffix still stops before an
+indirect or restore call, not at original `main()` or a rendered frame.

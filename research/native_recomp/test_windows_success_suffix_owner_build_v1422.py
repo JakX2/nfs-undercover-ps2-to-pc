@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Original-free Windows V1422 private owner source and fail-closed tests."""
+import inspect
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+import unittest
+import prepare_windows_success_suffix_v1422 as a
+import windows_success_suffix_full_build_v1422 as owner
+import windows_full_build_v426 as driver
+import windows_success_suffix_v1422 as audit
+
+HERE=Path(__file__).resolve().parent
+
+def fixture(root):
+    d=root/'nWiiRuntime/include/undercover'
+    d.mkdir(parents=True)
+    for n in ('v847_private_wireless_wrapper.h','wii_wireless_wrapper_v844.h',
+              'v831_private_callback_frontier.h','wii_third_alarm_suffix_v1047.h'):
+        (d/n).write_text('#pragma once\n')
+    private=d/'v958_private_second_ack.h'
+    private.write_text(a.THIRD_ROUTE+a.GATE+a.THIRD_MODE+a.ALARM_MODE+
+                       a.CALLBACK_MODE+a.TIME_MODE+a.FRONTIER_MODE+a.WIRELESS_MODE)
+    return d,private
+
+class WindowsSuffixOwner(unittest.TestCase):
+    def test_existing_original_installer_is_reused_and_guarded(self):
+        import prepare_v1124_postalarm_suffix as original
+        src=inspect.getsource(original.install)
+        for marker in ('verify_direct','verify_indirect','audit_native',
+                       'patch_label','postalarm suffix geometry','postalarm suffix identity'):
+            self.assertIn(marker,src)
+
+    def test_preflight_requires_original_wireless_predecessor(self):
+        with TemporaryDirectory() as td:
+            root=Path(td);d,_=fixture(root)
+            with patch.object(a,'preflight_wireless',return_value=None):
+                a.preflight(root,HERE)
+                (d/'v847_private_wireless_wrapper.h').unlink()
+                with self.assertRaisesRegex(ValueError,'Windows V1422 suffix predecessor'):
+                    a.preflight(root,HERE)
+
+    def test_composition_and_private_modes(self):
+        with TemporaryDirectory() as td:
+            root=Path(td);d,private=fixture(root);order=[]
+            with (patch.object(a,'preflight',return_value=None),
+                  patch.object(a,'install_wireless',side_effect=lambda *v:order.append('V1421')),
+                  patch.object(a,'install_suffix',side_effect=lambda *v:
+                      (order.append('V1124'),a.validate_wireless(root)))):
+                a.install(b'dol',b'elf',root,HERE)
+            self.assertEqual(order,['V1421','V1124'])
+            self.assertEqual((d/a.WITNESS).read_bytes(),(HERE/a.WITNESS).read_bytes())
+            baseline=private.read_text()
+            for variant in (baseline.replace(a.WIRELESS_MODE,''),
+                            baseline.replace(a.FRONTIER_MODE,''),
+                            baseline.replace(a.CALLBACK_MODE,''),
+                            baseline.replace(a.GATE,''),
+                            baseline+a.WIRELESS_MODE,baseline+a.SUFFIX_MODE):
+                private.write_text(variant)
+                with self.assertRaisesRegex(ValueError,'Windows V1422 private identity'):
+                    a.validate_wireless(root)
+            private.write_text(baseline)
+            a.validate_wireless(root)
+
+    def test_witness_never_overwrites_tampered_header(self):
+        with TemporaryDirectory() as td:
+            root=Path(td);d,_=fixture(root)
+            a.ensure_witness(root,HERE)
+            a.ensure_witness(root,HERE)
+            bad=b'corrupt original-free header'
+            (d/a.WITNESS).write_bytes(bad)
+            with self.assertRaisesRegex(ValueError,'Windows V1422 source witness'):
+                a.ensure_witness(root,HERE)
+            self.assertEqual((d/a.WITNESS).read_bytes(),bad)
+
+    def test_default_off_driver_and_owner_workflow(self):
+        src=inspect.getsource(driver.build)
+        self.assertIs(inspect.signature(driver.build).parameters['owner_native_success_suffix'].default,False)
+        for marker in ("raise BuildError('success_suffix_scope')",
+                       "run_stage('success_suffix_observer',",
+                       'prepare_windows_success_suffix_v1422.py',
+                       "env['UNDERCOVER_V1123_POSTALARM_SUFFIX']='1'",
+                       'inspect_success_suffix(raw,rc',
+                       'from windows_success_suffix_v1422 import diagnostic as handler_time_diagnostic'):
+            self.assertIn(marker,src)
+        owner_src=inspect.getsource(owner.main)
+        for marker in ('owner_native_success_suffix=True',
+                       'owner_native_success_wireless=True',
+                       'owner_native_success_time=True',
+                       'owner_native_success_callback=True',
+                       'owner_native_success_alarm=True',
+                       'owner_native_success_third=True'):
+            self.assertIn(marker,owner_src)
+        self.assertFalse(audit.inspect(b'',0)[1])
+        flow=(HERE.parents[1]/'.github/workflows/wii-v1422-windows-suffix-owner.yml').read_text()
+        for marker in ('needs: source-gates',"vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",
+                       "'[v1422-owner-run]'",'595f176f1d24cc54ff2e8389feed12d7fb553cc2',
+                       'test_windows_success_suffix_owner_build_v1422.py',
+                       'windows_success_suffix_full_build_v1422.py',
+                       'if: always()','cancel-in-progress: false'):
+            self.assertIn(marker,flow)
+        self.assertNotIn('upload-artifact',flow)
+        self.assertNotIn('download-artifact',flow)
+
+    def test_bad_owner_modes_and_public_reason(self):
+        self.assertEqual(a.public_reason(ValueError('guest PC 0x80000000')),'other')
+        self.assertEqual(a.public_reason(ValueError('postalarm suffix identity')),'postalarm_suffix_identity')
+        with TemporaryDirectory() as td:
+            root=Path(td);fixture(root);work=root/'new-work'
+            with patch.object(driver.os,'name','nt'):
+                for value in (True,1):
+                    with self.assertRaisesRegex(driver.BuildError,'success_suffix_scope'):
+                        driver.build(root,work,b'not-game',b'fixture',scope='os-si-handler-time',
+                                     owner_native_success_suffix=value)
+            self.assertFalse(work.exists())
+            with self.assertRaisesRegex(ValueError,'Windows V1422 original input size'):
+                a.install('untrusted',b'elf',root,HERE)
+
+if __name__=='__main__':
+    unittest.main()
