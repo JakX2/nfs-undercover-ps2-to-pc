@@ -191,7 +191,7 @@ class WindowsSuccessFrontierAudit(unittest.TestCase):
         mismatched = (FRONTIER.replace(b'queue_match=1', b'queue_match=0')
                       .replace(b'admitted=1', b'admitted=0')
                       .replace(b'visits=13', b'visits=15'))
-        log = v993_sample() + TIME + b'\\n' + mismatched + b'\\n'
+        log = v993_sample() + TIME + b'\n' + mismatched + b'\n'
         row, ok = inspect(log, 0)
         self.assertTrue(ok, row)
         self.assertIn('original_transfer_callsite=1', row)
@@ -199,9 +199,9 @@ class WindowsSuccessFrontierAudit(unittest.TestCase):
         self.assertIn('call_executed=0 boot_verified=0', row)
         v1040 = (b'V1040_TRANSFER_ABI admission=2 timing_only=1 '
                  b'unchanged_slot=1 call_executed=0 boot_verified=0')
-        self.assertFalse(inspect(log + v1040 + b'\\n', 0)[1])
-        self.assertFalse(inspect(v993_sample() + TIME + b'\\n' +
-                                 v1040 + b'\\n', 0)[1])
+        self.assertFalse(inspect(log + v1040 + b'\n', 0)[1])
+        self.assertFalse(inspect(v993_sample() + TIME + b'\n' +
+                                 v1040 + b'\n', 0)[1])
         self.assertFalse(inspect(log.replace(b'admitted=0',
                                              b'admitted=1'), 0)[1])
 
