@@ -153,3 +153,22 @@ playable game is established by this milestone.
 Original Wii binaries, game assets, generated translated code and raw
 private compiler traces remain in private runner scratch and are removed
 during unconditional cleanup. No proprietary artifacts are uploaded.
+
+## Authenticated two-call retry requested
+
+The [V993 predicate owner run 46269669993](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46269669993)
+confirmed that the first-call bit 2 and later shared-call bit 7 were
+both observed (0xf7), with the two distinct MSR sites (0x03).
+The previously hardcoded 0xf3-only expectation rejected the genuine
+earlier time call. The updated original-free V990 runtime simulation
+now verifies exactly one earlier complete nested-time call followed
+by one later shared call and rejects duplicated earlier calls and
+repeated MSR sites. Linux/GCC sanitizer and Windows/MSVC source tests
+passed in run 46274736467.
+
+An explicitly tagged V993 owner-original Windows retry is requested
+to validate the complete two-call sequence in the full native image.
+It must still reach a genuine V989 shared-time result and V967 helper
+return in the same original game process. This note is **not** evidence
+that original V993 execution already passed. Private originals and
+generated source remain confined to runner scratch with cleanup.

@@ -131,6 +131,9 @@ class WindowsSharedCompletionAudit(unittest.TestCase):
             b'V989_SHARED_REFUSAL guard=1 frame=1 depth=2 visits=57',
             b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=0 progress_ok=1 edge_bits=243 msr_bits=1',
             b'V989_SHARED_PREDICATES edge_ok=0 msr_ok=1 progress_ok=1 edge_bits=115 msr_bits=3',
+            # Redacted proof observed after the authenticated owner V993
+            # profile executed both earlier and later time-call edges.
+            b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=1 progress_ok=1 edge_bits=247 msr_bits=3',
         ):
             self.assertTrue(diagnostic(line), line)
         for line in (
