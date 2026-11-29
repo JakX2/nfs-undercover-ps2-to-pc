@@ -144,8 +144,8 @@ class WindowsSuccessFrontierAudit(unittest.TestCase):
 
     def test_public_original_count_envelope_not_boot_or_transfer_execution(self):
         # A shape regression based only on previously published V981 Windows
-        # audit counts. The V989 successful-return suffix is deliberately
-        # synthetic because original Windows V993 has not passed.
+        # audit counts. The V989 successful-return suffix here is synthetic
+        # even though authenticated original Windows V993 has since passed.
         from test_windows_second_ack_v960 import RESULT as ACK
         self.assertIn(ACK, v993_sample())
         prior = (v993_sample()
@@ -182,6 +182,28 @@ class WindowsSuccessFrontierAudit(unittest.TestCase):
             prior + b'UNSCOPED_LOG_ACTIVITY\n' + after_time + b'\n' + transfer + b'\n',
             0,
         )[1])
+
+    def test_v1040_timing_only_class_is_not_v995_transfer_execution(self):
+        # The authenticated V1040 original witness classified an unchanged
+        # queue with mismatch 0xC0 as timing-only (admission class 2).
+        # V995 has a different strict terminal grammar and cannot treat
+        # that read-only classification as an executed or admitted call.
+        mismatched = (FRONTIER.replace(b'queue_match=1', b'queue_match=0')
+                      .replace(b'admitted=1', b'admitted=0')
+                      .replace(b'visits=13', b'visits=15'))
+        log = v993_sample() + TIME + b'\\n' + mismatched + b'\\n'
+        row, ok = inspect(log, 0)
+        self.assertTrue(ok, row)
+        self.assertIn('original_transfer_callsite=1', row)
+        self.assertIn('admitted=0', row)
+        self.assertIn('call_executed=0 boot_verified=0', row)
+        v1040 = (b'V1040_TRANSFER_ABI admission=2 timing_only=1 '
+                 b'unchanged_slot=1 call_executed=0 boot_verified=0')
+        self.assertFalse(inspect(log + v1040 + b'\\n', 0)[1])
+        self.assertFalse(inspect(v993_sample() + TIME + b'\\n' +
+                                 v1040 + b'\\n', 0)[1])
+        self.assertFalse(inspect(log.replace(b'admitted=0',
+                                             b'admitted=1'), 0)[1])
 
     def test_exits_and_redacted_diagnostics(self):
         for rc in (1, 126, -1073741819):
