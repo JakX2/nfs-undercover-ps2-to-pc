@@ -1,31 +1,19 @@
-# V993 Windows native shared completion: original-execution candidate
+# V993 Windows native shared completion: authenticated original execution
 
-**Status, 2026-11-29:** original-free source, auditor, Windows builder, and
-private owner-only CI are staged. **V993 original Windows execution was
-attempted but failed the V989 phase-2 guard**, after the full native
-Windows executable linked successfully (run 46264980078). The original
-V960 acknowledgement passed with 48 visits; the V989 witness reached
-four entries, four returns, two MSR writes, held token, then refused
-at visit 195 with kind=12. The next diagnostic run will classify
-redacted edge/MSR predicate outcomes and bounded internal ordinal masks,
-without changing guest execution or exposing guest words or addresses.
-The highest verified original Windows milestone is
-**V981**, confirmed in authenticated run 46264904581: the full native
-Windows image reached the fourth original SI transfer callsite after the
-48-visit V960 acknowledgement, 130-visit V970 helper and 44-visit V975
-time return. At its 15-visit frontier, type=1, idle=1 and callback_known=1,
-but queue_match=0 and admitted=0. The fourth call was **not executed**.
-The earlier V975 original milestone was run 46259897812.
-V993's eighth-edge shared-time route is a separate **attempted but not
-verified** original Windows continuation. Its fail-closed rejection
-does not invalidate the independently successful V981 seven-edge route.
+**Status, 2026-11-29: VERIFIED.** Authenticated [owner Windows run 46274867183](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274867183) passed Linux and Windows source gates and the private original-game Windows x64 translation, link, execution and strict same-process audit. Public terminal:
+
+    V993_WINDOWS_SHARED exit=zero v960_prefix_valid=1 original_shared_time=1 original_helper_return=1 original_leaves=3 unchanged_msr=2 saved_fields=38 token_preserved=1 shared_visits=44 helper_visits=167 handler_instruction_executed=0 boot_verified=0
+
+The real original shared-time routine and completion helper returned with three verified OS/time leaves, two distinct MSR sites, 38 preserved state fields and the SI token held. The earlier failed owner run 46264980078 and the [diagnostic run 46269669993](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46269669993) established that the real prior completion-to-nested-time call introduces additional authenticated edge bit 2; the corrected V989 proof requires the genuine 0xf7 cumulative mask rather than the single-time-only 0xf3 mask. The successful owner result was independently gated after [original-free source run 46274736467](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274736467) passed.
+
+**Limits:** V993 is an additional original shared-success branch, not an advancement of the seven-edge V981 direct-transfer path. The earlier [V981 owner run 46264904581](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46264904581) independently reached the fourth SI callsite with queue mismatch and no executed transfer. V993 does not establish a completed original handler dispatch, game main, frontend, frame, boot or gameplay. The owner originals and translated game code remain private.
 
 ## Why a separate eight-edge mode?
 
 The Wii V988 research authenticated a *second* original successful-response
 completion call into the already verified system-time helper. The earlier
 V970 seven-edge experiment now has independently verified native Windows
-post-ACK execution, while V993 is an additional separate candidate.
+post-ACK execution, while V993 is now a separately verified original-code continuation.
 
 V993 uses the existing V989 shared-time route to admit the additional
 authenticated direct call. It does not modify the seven-edge V970 option
@@ -129,21 +117,12 @@ not require `writes==1`. The V993 regression now accepts `reads=3 writes=2`
 while rejecting `reads=3 writes=126`. This preserves compatibility with the
 original read-only V960 audit and does not change game execution.
 
-## Next original Windows execution decision
+## Authenticated original Windows result
 
-- The older V970 seven-edge original Windows recovery has already passed,
-  independently of this successful-path V993 shared-time experiment.
-- V993's Linux GCC sanitizer and Windows MSVC original-free checks have
-  passed in run 46263442787.
-- The gated V993 owner-original run
-  [46264980078](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46264980078)
-  passed Linux and Windows source gates and entered native Windows
-  translate/build/execute. Its original-game outcome remains unverified
-  until that job terminates and the private trace passes the strict audit.
-- Promote the milestone only if the owner runner builds and launches the
-  full original Windows executable and its one-process strict audit reports
-  V993_WINDOWS_SHARED exit=zero, v960_prefix_valid=1,
-  original_shared_time=1 and original_helper_return=1.
+- Previous V970/V975/V981 seven-edge owner evidence remains valid and independently scoped.
+- The V993 corrected two-time-call guard passed source-only Linux GCC sanitizer and Windows MSVC tests.
+- Authenticated private [V993 run 46274867183](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274867183) **passed** with `exit=zero`, `v960_prefix_valid=1`, `original_shared_time=1`, and `original_helper_return=1`. Its complete terminal is recorded at the beginning of this document.
+- Do not interpret that successful return as execution of the fourth SI transfer or as boot verification.
 
 V993 stops after the original completion helper. The separately gated
 V975 handler time return and the V981 fourth SI transfer-call frontier
@@ -154,21 +133,8 @@ Original Wii binaries, game assets, generated translated code and raw
 private compiler traces remain in private runner scratch and are removed
 during unconditional cleanup. No proprietary artifacts are uploaded.
 
-## Authenticated two-call retry requested
+## Authenticated double-time diagnosis and successful retry
 
-The [V993 predicate owner run 46269669993](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46269669993)
-confirmed that the first-call bit 2 and later shared-call bit 7 were
-both observed (0xf7), with the two distinct MSR sites (0x03).
-The previously hardcoded 0xf3-only expectation rejected the genuine
-earlier time call. The updated original-free V990 runtime simulation
-now verifies exactly one earlier complete nested-time call followed
-by one later shared call and rejects duplicated earlier calls and
-repeated MSR sites. Linux/GCC sanitizer and Windows/MSVC source tests
-passed in run 46274736467.
+Original [diagnostic run 46269669993](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46269669993) recorded edge bits 0xf7 and MSR-site bits 0x03. The corrected original-free V990 runtime simulation exercised exactly one earlier nested-time call followed by the shared completion and rejected duplicated earlier calls or repeated MSR sites.
 
-An explicitly tagged V993 owner-original Windows retry is requested
-to validate the complete two-call sequence in the full native image.
-It must still reach a genuine V989 shared-time result and V967 helper
-return in the same original game process. This note is **not** evidence
-that original V993 execution already passed. Private originals and
-generated source remain confined to runner scratch with cleanup.
+The authenticated [V993 owner rerun 46274867183](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274867183) subsequently passed. This is measured original Windows native execution with strict evidence bounds, not a complete native boot. Its runner retained no proprietary game artifact or generated translated game code in the public repository.
