@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 import os
+import contextlib
+import io
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from windows_full_build_v426 import (BuildError,CTX,CTX_NEW,SWAP,SWAP_NEW,MAIN,MAIN_NEW,CMAKE,CMAKE_NEW,TRACE,INTERPRETER,ENTRY,NEXT,synthetic_dol,portable_patch,generated_patch,validate_pe,command)
+from windows_full_build_v426 import run_stage
 
 def pe_fixture():
     raw=bytearray(1024);raw[:2]=b'MZ';struct.pack_into('<I',raw,0x3c,128)
@@ -16,6 +20,41 @@ def pe_fixture():
     return bytes(raw)
 
 class Tests(unittest.TestCase):
+    def test_stage_exit_codes_are_not_host_timeouts(self):
+        # Run actual children: a returned 124 must remain a stage failure,
+        # while stdout/stderr (standing in for private compiler logs) stay
+        # exclusively in runner scratch.
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            for rc in (0,7,124):
+                public=io.StringIO()
+                args=[sys.executable,'-c',
+                      f'import sys; print("private stdout"); print("private stderr",file=sys.stderr); sys.exit({rc})']
+                with self.subTest(rc=rc),contextlib.redirect_stdout(public):
+                    if rc:
+                        with self.assertRaisesRegex(BuildError,'^native_build_failed$'):
+                            run_stage('native_build',args,root,10)
+                    else:
+                        run_stage('native_build',args,root,10)
+                expected=('V426_WINDOWS_STAGE_BEGIN stage=native_build\n'
+                          'V426_WINDOWS_STAGE stage=native_build '+
+                          ('passed=0 reason=failed\n' if rc else 'passed=1\n'))
+                self.assertEqual(public.getvalue(),expected)
+                private=(root/'native_build.log').read_text()
+                self.assertIn('private stdout',private)
+                self.assertIn('private stderr',private)
+
+    def test_stage_deadline_reports_timeout(self):
+        with tempfile.TemporaryDirectory() as td:
+            public=io.StringIO()
+            with contextlib.redirect_stdout(public):
+                with self.assertRaisesRegex(BuildError,'^native_build_timeout$'):
+                    run_stage('native_build',[sys.executable,'-c',
+                              'import time; time.sleep(60)'],Path(td),0.2)
+            self.assertEqual(public.getvalue(),
+                             'V426_WINDOWS_STAGE_BEGIN stage=native_build\n'
+                             'V426_WINDOWS_STAGE stage=native_build passed=0 reason=timeout\n')
+
     def test_pe_validation(self):
         with tempfile.TemporaryDirectory() as td:
             exe=Path(td)/'test.exe';raw=pe_fixture();exe.write_bytes(raw);validate_pe(exe)

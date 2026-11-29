@@ -67,3 +67,24 @@ code remain in private runner scratch and are deleted after the job.
 These are source and synthetic tests. A passing test does not certify
 original Windows dispatcher execution, original Windows W1C, boot, front-end,
 first rendered frame, world loading or gameplay.
+
+## Build-stage reporting follow-up
+
+`run_stage` previously interpreted every child exit code 124 as a host
+timeout. It now uses `command`'s explicit deadline-expiry witness, as the
+native launch auditor already does. A child returning 124 is a failed
+stage; only an expired host deadline produces the timeout category.
+The runner also flushes a stage-start marker before each command and a
+bounded failure marker on nonzero exit. Command output remains in private
+scratch logs; no arguments, file paths or compiler output are published.
+
+Real subprocess regression tests cover success, exit 7, exit 124 and an
+actual deadline expiry, including separation of private stdout/stderr from
+public stage markers. Local Linux validation: 229 Windows-related tests
+collected, 228 passed and one COFF cross-compiler test skipped because the
+toolchain was unavailable. Reproduce with:
+
+    python3 -m unittest discover -s research/native_recomp -p 'test*windows*.py' -v
+
+This reporting fix does not establish a new original-code execution
+milestone and does not affect an already-running workflow's checked-out code.

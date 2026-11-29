@@ -163,8 +163,15 @@ def command(args,log,seconds,env=None,cwd=None,timeout_status=None):
             p.wait(timeout=15);return 124
 
 def run_stage(name,args,work,seconds,**kwargs):
-    rc=command(args,work/(name+'.log'),seconds,**kwargs)
-    if rc:raise BuildError(name+('_timeout' if rc==124 else '_failed'))
+    # Child exit 124 is not evidence that our deadline expired. Use the
+    # same explicit timeout witness as the native execution auditor.
+    status={}
+    print(f'V426_WINDOWS_STAGE_BEGIN stage={name}',flush=True)
+    rc=command(args,work/(name+'.log'),seconds,timeout_status=status,**kwargs)
+    if rc:
+        reason='timeout' if status['expired'] else 'failed'
+        print(f'V426_WINDOWS_STAGE stage={name} passed=0 reason={reason}',flush=True)
+        raise BuildError(name+'_'+reason)
     print(f'V426_WINDOWS_STAGE stage={name} passed=1',flush=True)
 
 def owner_scope(scope,synthetic):
