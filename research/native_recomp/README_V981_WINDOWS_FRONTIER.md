@@ -22,9 +22,13 @@ transfer call, not the call's execution, a full game boot or gameplay.
   at commit `956c898`: 130 native post-ACK visits, 38 preserved saved
   fields and an unchanged exclusive SI token, with `boot_verified=0`.
   Newer runtime guards still need original validation.
-- V975 original Windows handler time return is **not yet verified**.
-  V981 requires a separate authenticated V975 pass in the same native process
-  before its original callsite can be promoted.
+- V975 original Windows handler time return **PASSED** in authenticated
+  [run 46259897812](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46259897812)
+  using commit 5f2c5c7f: its same-process V960/V970/V975 audit had
+  exit=zero, 44 original time-helper visits, all three original OS leaves,
+  two unchanged MSR writes, 38 saved CPU fields and the exclusive second
+  SI token. The next original SI call remains unexecuted; the newer
+  phase-local census still requires original-code validation.
 
 ## Explicit full-image Windows opt-in
 
@@ -65,6 +69,12 @@ timed-out or nonzero-exit evidence and always reports
 `call_executed=0 boot_verified=0`.
 
 ## Source and compiler verification
+
+The updated V975/V981 rejection checks passed in
+[source run 46264000402](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46264000402)
+(V981) and
+[source run 46264000412](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46264000412)
+(V975), without starting original execution.
 
 - [V981 audit](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46249741061):
   original-free Windows and Linux source tests passed.
@@ -128,17 +138,20 @@ synthetic V975 to V981 frontier and the new repeated-MSR-site refusals.
 The [V958 GCC sanitizer integration run 46263442867](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46263442867)
 also **passed**, exercising both composed time paths and the independent
 MSR-site census. All of these report `original_execution=0`; actual
-original V975/V981 execution and the newer phase-local original-code
-validation remain pending. The previously submitted original V975 owner
-run predates the new phase-local guard.
+original V981 execution and the newer phase-local original-code validation
+remain pending. An independently authenticated original V975 Windows run
+has now passed using the older runtime; that earlier owner run predates
+the new phase-local guard.
 
 ## Owner-original execution control
 
 `.github/workflows/wii-v981-windows-original-frontier.yml` is source-only
 on ordinary branch pushes. The owner-original job also requires the existing
 private-input repository gate and an explicit `[v981-owner-run]` marker on
-a research-branch push. **Do not request that marker until V970 and V975 have
-independently passed native Windows original-code execution audits.**
+a research-branch push. Both original Windows V970 and V975 prerequisites have now passed
+independent authenticated, same-process audits. The explicit owner-original
+V981 attempt is therefore permitted, but must stop before the original
+fourth SI call and cannot be called a boot.
 
 Owner-original DOL/ELF, generated translated source and all private compiler
 logs stay in runner scratch space. CI reports only bounded public stage

@@ -1,6 +1,6 @@
 # V975 native Windows original second SI handler time return
 
-## Verified predecessor and unverified continuation
+## Authenticated original Windows V975 completion
 
 As of 2026-11-29, owner-original native Windows V954 passed in
 [run 46244891263](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46244891263),
@@ -20,11 +20,24 @@ at commit `956c8988922c8816799765dd815ffe020583936b`: V967 helper return
 and one preserved exclusive SI token. The original Windows executable
 linked and launched with `synthetic=0 verified=1 boot_verified=0`.
 
-**V975 itself remains unverified.** Its later handler time return must
-pass a *separate* authentic Windows owner-original run, after V970's
-prefix is observed within the same process. Newer stricter V970/V975
-call-site and MSR guards were not part of the earlier V970 owner run and
-need independent compiler and original-code validation.
+The original Windows V975 later handler time return **PASSED** in
+[owner-original run 46259897812](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46259897812),
+using commit 5f2c5c7f204e0070d58a14742e62fb32b2d336fe.
+The original Wii DOL/ELF was authenticated, translated and linked to
+a native Windows x64 executable. One original process produced:
+
+    V426_WINDOWS_LINK linked=1 platform=windows-x64 synthetic=0 boot_verified=0
+    V958_ACK_RESULT original_w1c=1 next_label=1 saved_fields=38 token_preserved=1 visits=48 reads=3 writes=1 boot_verified=0
+    V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=130 handler_instruction_executed=0 boot_verified=0
+    V975_TIME_RESULT original_time=1 original_leaves=3 unchanged_msr=2 saved_fields=38 token_preserved=1 visits=44 handler_instruction_executed=0 boot_verified=0
+    V975_WINDOWS_SECOND_TIME exit=zero v970_prefix_valid=1 original_time_return=1 original_leaves=3 unchanged_msr=2 saved_fields=38 token_preserved=1 visits=44 handler_instruction_executed=0 boot_verified=0
+    V426_WINDOWS_START synthetic=0 verified=1 boot_verified=0
+
+This independently verifies the original later time helper, three OS leaves,
+two MSR writes and preserved 38-field CPU frame/second SI token. It is
+not an original boot or first frame. The *newer* phase-local per-site
+guard was committed after this authentic original owner run and still needs
+original-code validation; synthetic MSVC/GCC validation passed separately.
 
 ## Native implementation
 
@@ -51,7 +64,7 @@ The builder opt-in is the complete, ordered flag chain:
 
 All predecessor modes and synthetic runs remain opt-in isolated.
 
-## Nested completion guard (staged, not original-executed)
+## Nested completion integrity and separately staged later guard
 
 The public V958 runtime now refuses the V975 seven-edge call-route mode if
 its earlier post-ACK completion returns without all six entries, six matched
@@ -65,8 +78,7 @@ returns early from the completion, and must fail with stage-4 `kind=9`
 before any V967 or V975 success marker. GCC sanitizer and native MSVC
 checks are submitted to CI. Their outcome does not establish original
 game-code execution; the **V970 original recovery passed at an earlier
-runtime commit**, while V975 original execution remains a separately
-authenticated milestone.
+runtime commit**, and the later V975 owner-original Windows run independently passed at its prior runtime commit. The newer phase-local census still needs original-code validation.
 
 The later V975 time return now also has a **phase-local per-site census**:
 the public bounded call tracker records visits to each authenticated
@@ -105,7 +117,7 @@ gates for ordinary pushes. A private full-original run additionally requires
 the repository's existing authenticated DOL/ELF gate and the explicit
 \`[v975-owner-run]\` research-branch push marker. Its prerequisite V970 original Windows execution
 is now independently verified at the earlier seven-edge recovery commit;
-V975 source checks and newer runtime guards still require validation.
+V975 source gates and the original owner run passed in run 46259897812. Only the newer phase-local guard's original-code validation remains outstanding.
 
 All original Wii executables, generated translated source, game-derived
 instruction words and game assets remain private. Cleanup executes even on
@@ -113,8 +125,7 @@ failure, and no proprietary artifact is uploaded.
 
 ## Boundary
 
-V975, when eventually original-verified, will be a bounded interrupt time-
-helper return with three original OS leaves and two preserved MSR writes.
+V975 is original-verified as a bounded interrupt time-helper return with three original OS leaves and two preserved MSR writes.
 It is **not** an original \`main\`, completed game boot, rendered frame,
 frontend, world load, physics loop or playable PC port.
 
@@ -130,5 +141,4 @@ PASSED with the real public V958 C++20 SI header compiled with
 This covers the guarded C++ time helper compilation under both guest-only
 and legacy host-dispatch tick policies and preserves the earlier ACK/post-ACK
 smoke tests. The synthetic time helper itself was not executed, and the
-original Wii V975 time return remains unverified. No game code was embedded
-in the public fixture.
+earlier V976 fixture alone could not prove original code execution; the later authenticated V975 Windows run above now does. No game code was embedded in the public fixture.

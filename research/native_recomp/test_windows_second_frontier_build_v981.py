@@ -84,6 +84,50 @@ class WindowsSecondFrontierBuild(unittest.TestCase):
             with self.subTest(tail=forged[-95:]):
                 self.assertFalse(verify(forged,0)[1])
 
+    def test_authenticated_v975_windows_counts_are_a_valid_v981_predecessor(self):
+        # The original V975 owner run 46259897812 verified the complete
+        # V960 -> V970 -> V975 chain. Only the V981 final marker below is
+        # synthetic, and the next guest SI call is never executed here.
+        from test_windows_second_frontier_v981 import sample as frontier_sample
+        from test_windows_second_ack_v960 import RESULT as ack_fixture
+        from test_windows_post_ack_v970 import RESULT as post_fixture
+        from test_windows_second_time_v975 import RESULT as time_fixture
+        from windows_second_frontier_v981 import inspect as verify
+        actual_ack=ack_fixture.replace(
+            b'visits=152 reads=2 writes=1',
+            b'visits=48 reads=3 writes=1')
+        actual_post=post_fixture.replace(
+            b'visits=11 handler_instruction_executed=0',
+            b'visits=130 handler_instruction_executed=0')
+        actual_time=time_fixture.replace(
+            b'visits=31 handler_instruction_executed=0',
+            b'visits=44 handler_instruction_executed=0')
+        for original,updated in (
+            (ack_fixture,actual_ack),(post_fixture,actual_post),
+            (time_fixture,actual_time)):
+            self.assertNotEqual(original,updated)
+        rows=frontier_sample()
+        for original,updated in (
+            (ack_fixture,actual_ack),(post_fixture,actual_post),
+            (time_fixture,actual_time)):
+            self.assertEqual(rows.count(original),1)
+            rows=rows.replace(original,updated)
+        row,ok=verify(rows,0)
+        self.assertTrue(ok,row)
+        self.assertIn('v975_prefix_valid=1 original_transfer_callsite=1',row)
+        self.assertIn('call_executed=0 boot_verified=0',row)
+        for forged in (
+            rows.replace(actual_time,b'V975_TIME_RESULT forged=1'),
+            rows.replace(actual_post,b'V967_POST_ACK_RESULT forged=1'),
+            rows.replace(b'visits=44 handler_instruction_executed=0',
+                         b'visits=0 handler_instruction_executed=0'),
+            rows.replace(b'original_leaves=3 unchanged_msr=2',
+                         b'original_leaves=3 unchanged_msr=1'),
+            rows+actual_time+b'\n',
+        ):
+            with self.subTest(tail=forged[-95:]):
+                self.assertFalse(verify(forged,0)[1])
+
     def test_owner_original_workflow_is_gated_private_and_stops_before_call(self):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v981-windows-original-frontier.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)
