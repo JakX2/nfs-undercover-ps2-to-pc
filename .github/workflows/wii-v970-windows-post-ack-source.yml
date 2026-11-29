@@ -1,0 +1,42 @@
+name: Wii V970 Windows Post Second ACK Original-Free Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v970-windows-post-ack-source.yml'
+      - 'research/native_recomp/windows_post_ack_v970.py'
+      - 'research/native_recomp/test_windows_post_ack_v970.py'
+permissions:
+  contents: read
+jobs:
+  source-windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify native V960 W1C and post ACK Windows audit chains
+        shell: pwsh
+        run: |
+          $specs = @(
+            'test_windows_second_ack_v960.py',
+            'test_windows_post_ack_v970.py',
+            'test_v967_post_ack.py'
+          )
+          foreach ($spec in $specs) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+  source-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          python3 -m unittest discover -s research/native_recomp -p test_windows_second_ack_v960.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_windows_post_ack_v970.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_v967_post_ack.py -v
