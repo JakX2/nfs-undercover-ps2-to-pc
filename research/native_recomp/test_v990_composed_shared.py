@@ -5,6 +5,7 @@ from prepare_v529_si_discovery import patch_si as discovery
 from prepare_v672_si_ack_route import patch_si as first
 from prepare_v777_transfer_return import patch_si as transfer
 from prepare_v958_second_ack import patch_si as second
+from windows_shared_completion_v993 import POST_RESULT
 HOST=Path(__file__).resolve().parent
 RESULT=b'V958_ACK_RESULT original_w1c=1 next_label=1 saved_fields=38 token_preserved=1 visits=6 reads=1 writes=1 boot_verified=0'
 POST=b'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=2 handler_instruction_executed=0 boot_verified=0'
@@ -60,8 +61,7 @@ class ComposedShared(unittest.TestCase):
                         if mode=='valid':
                             self.assertEqual(rows[2],post)
                         else:
-                            self.assertRegex(rows[2],
-                                rb'^V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=[1-9][0-9]{0,3} handler_instruction_executed=0 boot_verified=0
+                            self.assertIsNotNone(POST_RESULT.fullmatch(rows[2]))
                     elif mode=='ack-only':
                         self.assertEqual(got.returncode,0);self.assertEqual(rows,[RESULT])
                     else:
