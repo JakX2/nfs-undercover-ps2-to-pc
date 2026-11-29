@@ -64,6 +64,14 @@ or a complete Windows boot.
 
 ## Successful-response third-transfer alarm continuation
 
+The success-branch native fixture now runs **the entire existing V1048 fault
+matrix** after its own V1400 success admission: positive alarm return and
+fail-closed label mismatch, skipped MMIO write, saved-frame corruption,
+missing MMIO read, incorrect MMIO status value and queue mutation. Every
+negative must retain its authentic prior SI transfer-return marker, refuse
+with bounded V958 alarm fault, and never print a false alarm success.
+
+
 A second native fixture route now carries the positive V1400 *successful*
 shared-completion and timing-tail class-2 queue admission through the existing
 third SI transfer and V1048 alarm handoff/return observer. It also checks

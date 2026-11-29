@@ -226,7 +226,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
             success_alarm_env['UNDERCOVER_V1048_THIRD_ALARM']='1'
             expected_third=b'V1028_THIRD_RETURN original_transfer=1 token=3 pending=0 visits=21 entries=4 returns=4 reads=1 writes=3 saved_fields=38 handler_instruction_executed=0 boot_verified=0'
             expected_alarm=b'V1048_THIRD_ALARM_RETURN original_return=1 queue=1 token=3 lane=0 timer=0 calls=3 visits=9 suffix_visits=4 status_reads=1 status_writes=1 token_held=1 saved_fields=38 handler_instruction_executed=0 boot_verified=0'
-            for fault in ('','-label','-frame','-queue'):
+            for fault in ('','-label','-skip','-frame','-missing','-value','-queue'):
                 with self.subTest(successful_alarm=fault):
                     got=subprocess.run([str(exe),'success-abi-live-alarm'+fault],
                                        env=success_alarm_env,capture_output=True,timeout=10)
@@ -234,13 +234,16 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     self.assertEqual(got.stderr,b'',got.stdout+got.stderr)
                     self.assertIn(expected_third,rows)
                     self.assertEqual(rows.count(expected_third),1)
+                    expected_handoff=(b'V1087_ALARM_HANDOFF started=0 first=0 stage=0 reason=1'
+                                      if fault=='-label' else
+                                      b'V1087_ALARM_HANDOFF started=1 first=1 stage=1 reason=0')
+                    self.assertIn(expected_handoff,rows)
                     if fault:
                         self.assertEqual(got.returncode,126,got.stdout)
                         self.assertFalse(any(row.startswith(b'V1048_THIRD_ALARM_RETURN') for row in rows))
                         self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=19 stage=5 reason=0 call_reason=0 visits=[0-9]+$')
                     else:
                         self.assertEqual(got.returncode,0,got.stdout)
-                        self.assertIn(b'V1087_ALARM_HANDOFF started=1 first=1 stage=1 reason=0',rows)
                         self.assertEqual(rows[-1],expected_alarm)
             env['UNDERCOVER_V1048_THIRD_ALARM']='1'
             for fault in ('','-label','-skip','-frame','-missing','-value','-queue'):

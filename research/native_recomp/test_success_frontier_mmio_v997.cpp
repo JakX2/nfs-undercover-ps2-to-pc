@@ -307,16 +307,16 @@ int main(int argc,char** argv){
             constexpr uint32_t Rd=0x80830038u,Wr=0x90830038u,Site=H+36;
             need(v958::third_alarm_active()&&v958::ack.stage()==5u&&v958::next_device.held_now());
             c.gpr[3]=Base;
-            if(mode=="error-abi-live-alarm-skip")visit(H+32,Wr);
+            if(mode=="error-abi-live-alarm-skip"||mode=="success-abi-live-alarm-skip")visit(H+32,Wr);
             if(mode=="error-abi-live-alarm-frame"||mode=="success-abi-live-alarm-frame")c.mmu.words[v958::context+124]^=1u;
             if(v958::third_alarm_suffix[1].word==Nop){
                 visit(H+28,Nop);visit(H+32,Nop);
             }else{
                 visit(H+28,Rd);
-                if(mode!="error-abi-live-alarm-missing"){
+                if(mode!="error-abi-live-alarm-missing"&&mode!="success-abi-live-alarm-missing"){
                     auto status_read=SiBinding::read32(Base+S);need(status_read.has_value());c.gpr[4]=*status_read;
                 }
-                if(mode=="error-abi-live-alarm-value")c.gpr[4]^=1u;
+                if(mode=="error-abi-live-alarm-value"||mode=="success-abi-live-alarm-value")c.gpr[4]^=1u;
                 visit(H+32,Wr);
                 need(SiBinding::write32(Base+S,c.gpr[4]));
             }
