@@ -81,6 +81,34 @@ int main(int argc,char** argv){
     need(ctl.issued_tokens()==2u&&cause==Other&&mask==SI&&scheduler.completed()==2u);
     visit(Completion+8,Nop);
     need(v958::post_enabled()&&v958::ack.stage()==4u);
+    if(mode=="post-helper-leaves"){
+        // Synthetic counterpart of the genuine completion's nested time
+        // helper and three OS leaves. The seven-edge route is authenticated
+        // but the later separate handler time call must stay unexecuted.
+        need(v958::post_helper_leaves_enabled()&&!v958::time_enabled());
+        c.mmu.words[Completion+12]=Nop;
+        c.mmu.words[Completion+16]=bl(Completion+16,Nested);
+        c.mmu.words[Completion+20]=Nop;
+        c.mmu.words[Completion+24]=Blr;
+        visit(Completion+12,Nop);
+        visit(Completion+16,bl(Completion+16,Nested));
+        c.pc=Nested;c.lr=Completion+20;v958::observe(c.pc,c);
+        visit(Nested,bl(Nested,Disable));
+        c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
+        c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
+        visit(Nested+4,bl(Nested+4,Time));
+        c.pc=Time;c.lr=Nested+8;v958::observe(c.pc,c);
+        visit(Time,Nop);visit(Time+4,Blr);
+        visit(Nested+8,bl(Nested+8,Restore));
+        c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
+        c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
+        visit(Nested+12,Nop);
+        c.lr=Completion+20;visit(Nested+16,Blr);
+        visit(Completion+20,Nop);
+        c.lr=H+8;visit(Completion+24,Blr);
+        visit(H+8,Nop);
+        need(false); // The original V967 post-ACK result exits first.
+    }
     visit(Completion+12,Blr);
     if(mode=="post-return")c.gpr[14]^=1u;
     if(mode=="frame-postack")c.mmu.words[v958::context+124]^=1u;

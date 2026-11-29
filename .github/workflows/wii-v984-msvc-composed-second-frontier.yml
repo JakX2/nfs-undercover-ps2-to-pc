@@ -105,5 +105,21 @@ jobs:
               Write-Output "V970_POST_ACK_SEAM_SYNTH mode=$mode case=$case verified=1 original_execution=0"
             }
             Remove-Item Env:UNDERCOVER_V970_POST_ACK_SEAM -ErrorAction SilentlyContinue
+            # The actual original post-ACK completion runs a time helper
+            # with three OS leaves before returning to its handler caller.
+            # V970 must admit these verified leaves without executing the
+            # later V975 third-handler time call.
+            $env:UNDERCOVER_V970_POST_HELPER_LEAVES = '1'
+            Remove-Item Env:UNDERCOVER_V975_SECOND_TIME -ErrorAction SilentlyContinue
+            Remove-Item Env:UNDERCOVER_V981_SECOND_FRONTIER -ErrorAction SilentlyContinue
+            $lines = @(& $exe post-helper-leaves 2>&1)
+            $rc = $LASTEXITCODE
+            if ($rc -ne 0 -or $lines.Count -ne 2 -or $lines[0] -ne $ack -or $lines[1] -ne $post) {
+              Write-Output "V970_MSVC_POST_HELPERS mode=$mode verified=0 rc=$rc rows=$($lines.Count) original_execution=0"
+              exit 1
+            }
+            Write-Output "V970_MSVC_POST_HELPERS mode=$mode verified=1 original_leaves=3 later_time=0 original_execution=0"
+            Remove-Item Env:UNDERCOVER_V970_POST_HELPER_LEAVES -ErrorAction SilentlyContinue
+
           }
           exit 0

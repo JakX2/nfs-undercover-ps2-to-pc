@@ -45,6 +45,22 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
         self.assertEqual(workflow.count('Remove-Item Env:UNDERCOVER_V970_POST_ACK_SEAM'),1)
         self.assertTrue(workflow.rstrip().endswith('exit 0'))
 
+    def test_v970_native_time_leaf_path_reuses_original_genuine_seven_edges(self):
+        cpp=(HERE/'test_second_frontier_mmio_v984.cpp').read_text(encoding='utf-8')
+        hdr=(HERE/'synthetic_second_frontier_expectations_v984.h').read_text(encoding='utf-8')
+        flow=(HERE.parent.parent/'.github/workflows/wii-v984-msvc-composed-second-frontier.yml').read_text(encoding='utf-8')
+        self.assertIn('if(mode=="post-helper-leaves")',cpp)
+        self.assertIn('v958::post_helper_leaves_enabled()&&!v958::time_enabled()',cpp)
+        self.assertIn('visit(Completion+16,bl(Completion+16,Nested));',cpp)
+        self.assertIn('visit(Nested,bl(Nested,Disable));',cpp)
+        self.assertIn('visit(Nested+4,bl(Nested+4,Time));',cpp)
+        self.assertIn('visit(Nested+8,bl(Nested+8,Restore));',cpp)
+        self.assertIn('visit(H+8,Nop);',cpp)
+        self.assertIn('{0x80004200u,0x8000421cu}',hdr)
+        self.assertIn('UNDERCOVER_V970_POST_HELPER_LEAVES',flow)
+        self.assertIn('V970_MSVC_POST_HELPERS mode=$mode verified=1 original_leaves=3 later_time=0 original_execution=0',flow)
+        self.assertEqual(flow.count('@(& $exe post-helper-leaves 2>&1)'),1)
+
     def test_no_missing_host_nested_directory_or_modified_synthetic_sources(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
