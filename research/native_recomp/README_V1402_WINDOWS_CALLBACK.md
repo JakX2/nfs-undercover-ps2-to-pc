@@ -1,6 +1,6 @@
 # V1402 original-free Windows successful post-alarm callback witness
 
-**Status, 2026-11-29:** The [authenticated Windows V1400 owner run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608) passed an original third SI transfer return. The [V1401 owner run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46311753834) is testing the next original fifth-alarm return. **No V1401 or V1402 original alarm/callback success is claimed before its authenticated result is checked.**
+**Status, 2026-11-29:** The [authenticated Windows V1400 owner run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608) passed an original third SI transfer return. The subsequent [V1401 owner run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46311753834) **also passed**, including the `owner-original-windows` job, authenticated owner DOL/ELF, SHA-pinned native translation and same-process original fifth alarm return. Its log reported `V1401_WINDOWS_SUCCESS_ALARM exit=zero v1400_prefix_valid=1 original_alarm_return=1 handoff=1 token_held=1 boot_verified=0`, following one `V1087_ALARM_HANDOFF` and the authentic V1048 return with 33 visits, 3 calls, 6 suffix visits and 38 preserved context fields. **This establishes an original Windows V1401 alarm-return milestone, not V1402 callback execution or complete boot.**
 
 `windows_success_callback_v1402.py` is read-only and original-free. It accepts a potential original native Windows callback-prefix return only after authenticating the entire same-process successful queue branch, V1400 third SI transfer return, exactly one positive V1087 alarm handoff and V1048 original fifth-alarm return. It then requires the exact V1095 callback prologue and compiler save-return terminal, followed by no additional events.
 
@@ -8,7 +8,7 @@ The required V1095 marker is the existing native runtime's independently bounded
 
 As with V1401, a later failed callback or timeout cannot erase an independently verified earlier original alarm-return prefix; `v1401_alarm_prefix_valid=1` may coexist with `original_callback_prefix=0`. Any missing/duplicate/altered original-return witness, malicious guest-address diagnostic, spurious out-of-order callback record, extra record or forged success marker must fail closed.
 
-The new workflow `.github/workflows/wii-v1402-windows-callback-source.yml` runs original-free Python mutation tests on Windows and Linux. It does **not** download private binaries, translate original functions, enable private V1095 routes or launch an owner-original test. V1402 original continuation cannot be enabled until the V1401 owner run proves its genuine fifth-alarm return and the original-code V1097 installer identity is independently verified.
+The new workflow `.github/workflows/wii-v1402-windows-callback-source.yml` runs original-free Python mutation tests on Windows and Linux. It does **not** download private binaries, translate original functions, enable private V1095 routes or launch an owner-original test. V1401's authenticated alarm-return prerequisite has now passed. The staged V1097 installer still verifies private original callback identity during the owner build; V1402 execution must pass its own same-process audit before any callback milestone is claimed.
 
 ## Default-off private original callback installer
 
@@ -26,10 +26,10 @@ original resource is created in the public repository.
 `test_windows_success_callback_build_v1402.py` checks installation order,
 source prerequisites and fail-closed private identity handling. **This
 installer alone cannot compile/link/execute the original game**. A separate
-Windows owner-original execution gate remains prohibited until V1401's
-authenticated owner-original fifth alarm return has been checked.
+Windows owner-original execution gate is now eligible after V1401's
+authenticated fifth alarm return, but remains explicitly opt-in.
 
-## Separate Windows original execution mode (not activated)
+## Separate Windows original execution mode (default-off; V1401 prerequisite passed)
 
 The internal `owner_native_success_callback` flag now selects V1402's
 authenticated owner-original installer instead of the V1401 alarm-only
@@ -44,6 +44,8 @@ success can be reported.
 NWii translation, original image hashes, Windows/Linux source gates, bounded
 diagnostics and unconditional private scratch cleanup. The owner job requires
 explicit `[v1402-owner-run]` or an authorized manual dispatch; ordinary pushes
-run **source gates only**. No V1402 owner-original execution is enabled
-until the authenticated V1401 owner-original fifth alarm return has been
-verified separately. A verified callback prologue is not full boot or gameplay.
+run **source gates only**. The V1401 original return has been independently verified. An explicit
+`[v1402-owner-run]` push authorizes a single next original Windows experiment;
+no V1402 original result is asserted until its owner job and bounded
+same-process marker are checked. A verified callback prologue is not full
+boot or gameplay.
