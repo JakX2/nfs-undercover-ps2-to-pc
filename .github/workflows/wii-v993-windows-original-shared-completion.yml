@@ -99,7 +99,13 @@ jobs:
             if ($rc -ne 126 -or $lines.Count -ne 3 -or $lines[0] -ne $ack -or
                 $lines[1] -notmatch '^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=4 returns=4 msr=2 visits=[0-9]{1,4}$' -or
                 $lines[2] -notmatch '^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$') {
-              Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=0 rc=$rc rows=$($lines.Count) original_execution=0"
+              $category = 'other'
+              if ($lines.Count -ge 1 -and $lines[-1] -match '^V958_ACK_INVALID kind=([0-9]{1,2}) stage=([0-5]) reason=([0-5]) call_reason=([0-5]) visits=[0-9]{1,4}$') {
+                $category = "ack_kind=$($Matches[1]) ack_reason=$($Matches[3]) call_reason=$($Matches[4])"
+              } elseif ($lines.Count -ge 1 -and $lines[-1] -match '^V990_ASSERT line=[0-9]{1,4}$') {
+                $category = 'fixture_assert'
+              }
+              Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=0 rc=$rc rows=$($lines.Count) diagnostic=$category original_execution=0"
               exit 1
             }
             Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=1 original_execution=0"
