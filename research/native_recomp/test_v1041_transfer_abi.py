@@ -53,6 +53,30 @@ class Audit(unittest.TestCase):
                 exact_d.replace(b'queue_time_zero=0', b'queue_time_zero=1'),
                 exact_h, exact_t, exact_a)[1])
 
+    def test_launcher_source_gates_on_all_platforms(self):
+        # The POSIX shell integration runs on Linux. On MSVC runners,
+        # verify the exact fail-closed launch gates without translating
+        # Windows paths through an unrelated Bash compatibility layer.
+        source = (Path(__file__).resolve().parent /
+                  'run_v575_dsp_sc_launch.sh').read_text(encoding='utf-8')
+        for fragment in (
+            'UNDERCOVER_RUN_V1040_SIX_ARGS:-0',
+            'UNDERCOVER_RUN_V1034_QUEUE_DETAIL:-0',
+            'UNDERCOVER_V1040_SIX_ARGS=1',
+            'audit=audit_v1041_transfer_abi.py',
+            'UNDERCOVER_PREPARE_V1029_THIRD_TRANSFER:-0',
+            'UNDERCOVER_V1028_THIRD_TRANSFER=1',
+            'audit=audit_v1045_third_transfer_abi.py',
+        ):
+            self.assertIn(fragment, source)
+        self.assertIn(
+            '[[ "$audit" == audit_v1021_error_frontier.py && '
+            '"${UNDERCOVER_RUN_V1034_QUEUE_DETAIL:-0}" == 1 ]] || exit 2',
+            source,
+        )
+
+    @unittest.skipIf(os.name == 'nt',
+                     'POSIX Bash launch planner is exercised in Linux CI')
     def test_launch_contract(self):
         here=Path(__file__).resolve().parent
         env={k:v for k,v in os.environ.items() if not k.startswith('UNDERCOVER_RUN_')}
