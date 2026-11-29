@@ -53,6 +53,7 @@ class WindowsSyntheticSharedCompletion(unittest.TestCase):
         self.assertIn('V990_MSVC_SHARED mode=$mode valid=1 original_execution=0', flow)
         self.assertIn('V990_MSVC_REPEAT_LEAF mode=$mode refused=1 original_execution=0', flow)
         self.assertIn('v971_mmio_guest_only v971_mmio_legacy', flow)
+        self.assertIn('          exit 0\n  owner-original-windows:', flow)
         self.assertNotIn('upload-artifact', flow)
 
 

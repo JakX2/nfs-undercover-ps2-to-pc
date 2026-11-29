@@ -110,6 +110,9 @@ jobs:
             }
             Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=1 original_execution=0"
           }
+          # The expected final negative case exits 126; successful test
+          # validation must not leak its child code into the workflow step.
+          exit 0
   owner-original-windows:
     concurrency:
       group: wii-v993-owner-${{ github.ref }}-${{ github.sha }}
