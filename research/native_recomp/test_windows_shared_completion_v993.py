@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Original-free Windows V993 same-process shared completion mutations."""
+import unittest
+from windows_startup_scope_v434 import MAX_LOG
+from windows_shared_completion_v993 import inspect, diagnostic, SHARED
+from test_windows_second_ack_v960 import sample as v960_sample
+
+SHARED_LINE = (
+    b'V989_SHARED_TIME_RESULT original_time=1 leaves=3 unchanged_msr=2 '
+    b'visits=12 token_preserved=1 saved_fields=38 boot_verified=0'
+)
+POST_LINE = (
+    b'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 '
+    b'token_preserved=1 visits=15 handler_instruction_executed=0 boot_verified=0'
+)
+
+
+def sample():
+    return v960_sample() + SHARED_LINE + b'\n' + POST_LINE + b'\n'
+
+
+class WindowsSharedCompletionAudit(unittest.TestCase):
+    def test_strict_same_process_shared_return(self):
+        row, ok = inspect(sample(), 0)
+        self.assertTrue(ok, row)
+        self.assertIn('v960_prefix_valid=1 original_shared_time=1 original_helper_return=1', row)
+        self.assertIn('shared_visits=12 helper_visits=15', row)
+        self.assertIn('unchanged_msr=2 saved_fields=38 token_preserved=1', row)
+        self.assertIn('boot_verified=0', row)
+
+    def test_missing_duplicate_reordered_and_forged_records_fail(self):
+        good = sample()
+        bad = [
+            v960_sample(), SHARED_LINE + b'\n' + POST_LINE + b'\n',
+            v960_sample() + POST_LINE + b'\n' + SHARED_LINE + b'\n',
+            good + POST_LINE + b'\n', good + SHARED_LINE + b'\n',
+            good + b'EXTRA_NATIVE_ACTIVITY\n',
+            good.replace(SHARED_LINE, SHARED_LINE + b'\n' + SHARED_LINE),
+            good.replace(SHARED_LINE, b'V989_SHARED_TIME_RESULT forged=1\n' + SHARED_LINE),
+            good.replace(b'leaves=3', b'leaves=2'),
+            good.replace(b'unchanged_msr=2', b'unchanged_msr=1'),
+            good.replace(b'visits=12', b'visits=15'),
+            good.replace(b'visits=15', b'visits=12'),
+            good.replace(b'visits=12', b'visits=8193'),
+            good.replace(b'saved_fields=38', b'saved_fields=37'),
+            good.replace(b'token_preserved=1', b'token_preserved=0'),
+            good.replace(b'boot_verified=0', b'boot_verified=1'),
+            good.replace(POST_LINE, b'V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=57\n' + POST_LINE),
+            good.replace(POST_LINE, b'V989_SHARED_REFUSAL guard=1 frame=1 depth=1 visits=57\n' + POST_LINE),
+            good.replace(POST_LINE, b'V975_TIME_RESULT original_time=1 original_leaves=3\n' + POST_LINE),
+            good.replace(POST_LINE, b'V981_TRANSFER_FRONTIER type=1 idle=1\n' + POST_LINE),
+            good.replace(POST_LINE, b'V970_POST_ACK_SEAM guard=1 saved_frame=1 depth=2 visits=57 boot_verified=0\n' + POST_LINE),
+            v960_sample().replace(
+                b'V958_ACK_BEGIN original_handler=1 exclusive_device=1',
+                SHARED_LINE + b'\nV958_ACK_BEGIN original_handler=1 exclusive_device=1',
+            ) + SHARED_LINE + b'\n' + POST_LINE + b'\n',
+        ]
+        for log in bad:
+            with self.subTest(tail=log[-80:]):
+                self.assertFalse(inspect(log, 0)[1])
+
+    def test_exit_timeout_and_redacted_diagnostics(self):
+        for rc in (1, 126, -1073741819):
+            row, ok = inspect(sample(), rc)
+            self.assertFalse(ok, row)
+            self.assertIn('original_shared_time=0', row)
+        self.assertFalse(inspect(sample(), 0, True)[1])
+        self.assertIsNotNone(SHARED.fullmatch(SHARED_LINE))
+        for line in (
+            SHARED_LINE, POST_LINE,
+            b'V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=57',
+            b'V989_SHARED_DETAIL phase=1 depth=2 started=1 seen=0 post=0 held=1 entries=2 returns=2 msr=0 visits=57',
+            b'V989_SHARED_REFUSAL guard=1 frame=1 depth=2 visits=57',
+        ):
+            self.assertTrue(diagnostic(line), line)
+        for line in (
+            b'V989_SHARED_DETAIL private=0x80004000',
+            b'V989_SHARED_REFUSAL guard=2 frame=1 depth=2 visits=57',
+            SHARED_LINE + b' word=0x60000000',
+        ):
+            self.assertFalse(diagnostic(line))
+        for args in (('str', 0, False), (b'', 1.0, False),
+                     (b'', 0, 'false'), (b'x' * (MAX_LOG + 1), 0, False)):
+            with self.assertRaises(ValueError):
+                inspect(*args)
+
+
+if __name__ == '__main__':
+    unittest.main()
