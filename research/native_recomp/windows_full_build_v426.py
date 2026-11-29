@@ -393,9 +393,15 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                                   [sys.executable,HOST/'prepare_windows_second_frontier_v981.py',
                                    dol,elf,generated],work,600)
                     elif owner_native_second_time:
-                        # Exact original V975 time and three shared OS leaves,
-                        # after exclusive second ACK was authenticated.
+                        # Exact original V975 third-handler time call, separately gated.
                         run_stage('second_time_observer',
+                                  [sys.executable,HOST/'prepare_windows_second_time_v975.py',
+                                   dol,elf,generated],work,600)
+                    elif owner_native_post_ack:
+                        # The original completion calls the time helper's
+                        # three OS leaves before reaching its own return.
+                        # Authenticate seven real edges without enabling V975.
+                        run_stage('post_ack_helper_leaves_observer',
                                   [sys.executable,HOST/'prepare_windows_second_time_v975.py',
                                    dol,elf,generated],work,600)
             run_stage('external_translation_audit',[sys.executable,HOST/'audit_v662_external_overlay.py',dol,generated],work,300)
@@ -438,8 +444,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                         # immediate original post-W1C helper return.
                         env['UNDERCOVER_V967_POST_ACK']='1'
                         if not owner_native_second_time:
-                            # Only the failed V970 owner-original boundary;
-                            # private runtime diagnostics are category-only.
+                            env['UNDERCOVER_V970_POST_HELPER_LEAVES']='1'
                             env['UNDERCOVER_V970_POST_ACK_SEAM']='1'
                         if owner_native_second_time:
                             env['UNDERCOVER_V975_SECOND_TIME']='1'

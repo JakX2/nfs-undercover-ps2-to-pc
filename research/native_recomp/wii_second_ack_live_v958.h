@@ -479,6 +479,7 @@ inline bool six_arguments_enabled(){const char* v=std::getenv("UNDERCOVER_V1040_
 inline bool frontier_enabled(){const char* v=std::getenv("UNDERCOVER_V981_SECOND_FRONTIER");return v&&v[0]=='1'&&v[1]=='\0';}
 #endif
 inline bool time_enabled(){const char* v=std::getenv("UNDERCOVER_V975_SECOND_TIME");return v&&v[0]=='1'&&v[1]=='\0';}
+inline bool post_helper_leaves_enabled(){const char* v=std::getenv("UNDERCOVER_V970_POST_HELPER_LEAVES");return v&&v[0]=='1'&&v[1]=='\0';}
 #endif
 inline bool post_enabled(){const char* v=std::getenv("UNDERCOVER_V967_POST_ACK");return v&&v[0]=='1'&&v[1]=='\0';}
 inline bool enabled(){const char* v=std::getenv("UNDERCOVER_V958_SECOND_ACK");return v&&v[0]=='1'&&v[1]=='\0';}
@@ -640,7 +641,12 @@ template<class C>bool start(C& c,ExternalReturnWitness& captured){
     }else
 #endif
 #ifdef UNDERCOVER_V975_PRIVATE_TIME
-    if(time_enabled()){
+    // Original post-ACK completion runs through a nested time helper's
+    // three unchanged Wii OS leaves BEFORE the handler-root return.
+    // Reuse the V975-authenticated seven-edge route without executing the
+    // separately gated later handler time-call boundary.
+    if(post_helper_leaves_enabled()&&(!post_enabled()||time_enabled()))return false;
+    if(time_enabled()||post_helper_leaves_enabled()){
         if(!post_enabled()||!calls.begin(c,time_spans,time_edges,msr_sites))return false;
     }else
 #endif
