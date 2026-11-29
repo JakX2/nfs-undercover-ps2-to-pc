@@ -1,0 +1,33 @@
+name: Wii V974 Windows Owner Native Execution Opt-In Isolation
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v974-windows-owner-gates.yml'
+      - '.github/workflows/wii-v954-windows-original-dispatch.yml'
+      - '.github/workflows/wii-v960-windows-original-second-ack.yml'
+      - '.github/workflows/wii-v970-windows-original-post-ack.yml'
+      - 'research/native_recomp/test_windows_owner_gates_v974.py'
+permissions:
+  contents: read
+jobs:
+  source-windows:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate owner opt-in and predecessor isolation
+        shell: pwsh
+        run: |
+          python -m unittest discover -s research/native_recomp -p test_windows_owner_gates_v974.py -v
+          exit $LASTEXITCODE
+  source-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s research/native_recomp -p test_windows_owner_gates_v974.py -v
