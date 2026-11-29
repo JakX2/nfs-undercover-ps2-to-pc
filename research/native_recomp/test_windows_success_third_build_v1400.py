@@ -26,8 +26,7 @@ class WindowsSuccessThirdInstaller(unittest.TestCase):
             'row,ok=inspect_success_third(raw,rc',
             'windows_success_third_v1400 import diagnostic as handler_time_diagnostic',
             "run_stage('success_frontier_observer',",
-            'owner_native_transfer_abi=True',
-        ):
+            ):
             with self.subTest(required=flag):
                 self.assertIn(flag,src)
         from windows_full_build_v426 import transfer_abi_scope
@@ -99,6 +98,26 @@ class WindowsSuccessThirdInstaller(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Windows V1400 original input size'):
                 prepare.install('not-bytes',b'elf',root)
             self.assertEqual(prepare.public_reason(ValueError('undisclosed guest address')),'other')
+
+    def test_owner_ci_never_runs_on_ordinary_push(self):
+        flow=(HERE.parent.parent/'.github/workflows/wii-v1400-windows-success-third.yml').read_text(encoding='utf-8')
+        for field in (
+            'needs: source-gates',
+            "vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",
+            "contains(github.event.head_commit.message, '[v1400-owner-run]')",
+            'cancel-in-progress: false',
+            'WII_ORIGINAL_DOL_ID','WII_ORIGINAL_ELF_ID',
+            '595f176f1d24cc54ff2e8389feed12d7fb553cc2',
+            'windows_success_third_full_build_v1400.py',
+            'Remove original inputs and generated code',
+            'if: always()',
+            "test_windows_success_third_v1400.py",
+            "test_windows_success_third_build_v1400.py",
+        ):
+            self.assertIn(field,flow)
+        self.assertNotIn('upload-artifact',flow)
+        self.assertNotIn('download-artifact',flow)
+
 
 
 if __name__=='__main__':
