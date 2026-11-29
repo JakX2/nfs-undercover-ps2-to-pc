@@ -63,6 +63,29 @@ def install(dol:bytes,elf:bytes,root:Path,host:Path)->None:
     # indirect-target authentication. This function does not execute code.
     linux_install(dol,elf,root,host)
 
+PUBLIC_REFUSALS=frozenset((
+    'Windows V954 source root','Windows V954 runtime root',
+    'Windows V954 V949 binding','Windows V954 second-vector identity',
+    'Windows V954 RFI/vector ownership','Windows V954 repeated install',
+    'Windows V954 original input size',
+    'second dispatcher label','second dispatcher tick',
+    'second dispatcher scheduler','second dispatcher pre-tick',
+    'second dispatcher shared','second dispatcher time',
+    'second dispatcher tree','second dispatcher coverage',
+    'second dispatcher entry','second dispatcher owner',
+    'second dispatcher destination','source seam',
+    'native IPC label identity','native IPC label body',
+    'native IPC coverage','native IPC dispatch',
+    'helper call label','helper direct native call',
+    'helper native return edge',
+))
+
+def public_reason(exc:BaseException)->str:
+    # Only public, preapproved category names. Never print game addresses,
+    # original instruction words, private paths or raw exception messages.
+    reason=str(exc)
+    return reason.replace(' ','_') if reason in PUBLIC_REFUSALS else 'other'
+
 def main()->int:
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('dol',type=Path)
@@ -71,8 +94,8 @@ def main()->int:
     a=p.parse_args()
     try:
         install(a.dol.read_bytes(),a.elf.read_bytes(),a.generated,HERE)
-    except (OSError,ValueError,UnicodeError,IndexError,KeyError,struct.error):
-        print('V954_WINDOWS_DISPATCH_ROUTE installed=0')
+    except (OSError,ValueError,UnicodeError,IndexError,KeyError,struct.error) as exc:
+        print('V954_WINDOWS_DISPATCH_ROUTE installed=0 reason='+public_reason(exc))
         return 1
     print('V954_WINDOWS_DISPATCH_ROUTE installed=1 original_edges=4 indirect=1 execution=0 boot_verified=0')
     return 0

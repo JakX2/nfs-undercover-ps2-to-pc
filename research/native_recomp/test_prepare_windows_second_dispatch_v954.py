@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from prepare_windows_second_dispatch_v954 import HERE,REQUIRED_BINDING,REQUIRED_HANDLER,preflight,install
+from prepare_windows_second_dispatch_v954 import HERE,REQUIRED_BINDING,REQUIRED_HANDLER,preflight,install,public_reason
 
 class WindowsSecondDispatcherInstaller(unittest.TestCase):
     def stage(self,root):
@@ -62,6 +62,15 @@ class WindowsSecondDispatcherInstaller(unittest.TestCase):
                 handler.write_text(old.replace(marker,'removed'))
                 with self.subTest(marker=marker),self.assertRaises(ValueError):preflight(root,HERE)
             handler.write_text(old);preflight(root,HERE)
+    def test_public_failure_diagnostics_never_expose_owner_data(self):
+        for label in ('second dispatcher tick','second dispatcher pre-tick',
+                      'Windows V954 RFI/vector ownership','second dispatcher coverage'):
+            self.assertEqual(public_reason(ValueError(label)),label.replace(' ','_'))
+        for private in ('0x80526a3c','guest 0x80526a3c word 0x60000000',
+                        'D:\\private\\NfsMWRelease.dol','unexpected syntax'):
+            self.assertEqual(public_reason(ValueError(private)),'other')
+        self.assertEqual(public_reason(OSError('private content')),'other')
+
     def test_bad_types_refused(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);self.stage(root)

@@ -43,7 +43,9 @@ jobs:
           }
   owner-original-windows:
     needs: source-gates
-    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
+    # Recompile original game only after an explicit research-branch opt-in.
+    # Default pushes keep the V954 original-free source gates active.
+    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v954-owner-run]')))
     runs-on: windows-2022
     timeout-minutes: 150
     steps:
@@ -79,7 +81,20 @@ jobs:
         run: |
           $original = Join-Path $env:RUNNER_TEMP 'native-v954-originals'
           python research/native_recomp/windows_full_build_v426.py (Join-Path $env:RUNNER_TEMP 'native-v954-nwii') (Join-Path $env:RUNNER_TEMP 'native-v954-image') --owner-dol (Join-Path $original 'NfsMWRelease.dol') --owner-elf (Join-Path $original 'NfsMWRelease.elf') --owner-scope os-si-handler-time --owner-native-rfi --owner-native-second-vector --owner-native-second-dispatch
-          exit $LASTEXITCODE
+          $rc = $LASTEXITCODE
+          if ($rc -ne 0) {
+            # The installer writes private logs; disclose only its allowlisted
+            # original-free refusal category, never source, words or paths.
+            $log = Join-Path $env:RUNNER_TEMP 'native-v954-image/second_dispatch_observer.log'
+            if (Test-Path $log -PathType Leaf) {
+              foreach ($line in (Get-Content -LiteralPath $log)) {
+                if ($line -match '^V954_WINDOWS_DISPATCH_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
+                  Write-Output $line
+                }
+              }
+            }
+          }
+          exit $rc
       - name: Remove original inputs and generated code
         if: always()
         shell: pwsh
