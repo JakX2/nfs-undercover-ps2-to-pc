@@ -69,7 +69,7 @@ jobs:
                 $badPost[1] -notmatch '^V958_ACK_INVALID kind=1 stage=4 reason=0 call_reason=3 visits=[0-9]+$') { exit 1 }
             Remove-Item Env:UNDERCOVER_V967_POST_ACK -ErrorAction SilentlyContinue
             foreach ($trial in @('frame','guard','entry','return','read','write','width','offset')) {
-              $bad = & $exe $trial 2>&1
+              $bad = @(& $exe $trial 2>&1)
               $rc = $LASTEXITCODE
               Write-Output "V971_CASE mode=$mode trial=$trial rc=$rc rows=$($bad.Count) markers=$($bad -join '|')"
               if ($rc -ne 126 -or $bad.Count -ne 1 -or
