@@ -20,6 +20,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   source-gates:
+    # Old original-free pushes may be superseded, but owner-original execution
+    # remains immutable and cannot be cancelled by a later branch update.
+    concurrency:
+      group: wii-v993-source-${{ github.ref }}-${{ github.event_name }}-${{ matrix.os }}
+      cancel-in-progress: ${{ github.event_name == 'push' }}
     strategy:
       fail-fast: false
       matrix:
@@ -53,6 +58,9 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s research/native_recomp -p test_v990_composed_shared.py -v
   owner-original-windows:
+    concurrency:
+      group: wii-v993-owner-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: false
     needs: source-gates
     if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v993-owner-run]')))
     runs-on: windows-2022
