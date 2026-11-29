@@ -24,14 +24,14 @@ class WindowsSecondTimeBuild(unittest.TestCase):
         self.assertIn("env['UNDERCOVER_V958_SECOND_ACK']='1'",src)
         self.assertLess(src.index("env['UNDERCOVER_V967_POST_ACK']='1'"),
                         src.index("env['UNDERCOVER_V975_SECOND_TIME']='1'"))
-        self.assertLess(src.index("if owner_native_second_time:\n            row,ok=inspect_second_time("),
+        self.assertLess(src.index("elif owner_native_second_time:\n            row,ok=inspect_second_time("),
                         src.index("elif owner_native_post_ack:\n            row,ok=inspect_post_ack("))
         self.assertIn("from windows_second_time_v975 import diagnostic as handler_time_diagnostic",src)
 
     def test_no_predecessor_flags_or_forged_execution(self):
         src=(HERE/'windows_full_build_v426.py').read_text(encoding='utf-8')
         self.assertIn("p.add_argument('--owner-native-second-time'",src)
-        self.assertIn('a.owner_native_second_ack,a.owner_native_post_ack,a.owner_native_second_time)',src)
+        self.assertIn('a.owner_native_second_ack,a.owner_native_post_ack,a.owner_native_second_time,a.owner_native_second_frontier)',src)
         self.assertNotIn("run_stage('second_time_observer'",src.split(
             "if owner_native_second_time:",1)[0])
         for file in ('wii-v949-windows-original-second-vector.yml',
