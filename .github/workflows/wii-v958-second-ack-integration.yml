@@ -58,6 +58,9 @@ on:
       - 'research/native_recomp/wii_postack_transfer_device_v771.h'
       - 'research/native_recomp/wii_second_si_dispatch_v944.h'
       - '.github/workflows/wii-v958-second-ack-integration.yml'
+concurrency:
+  group: wii-v958-original-free-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 permissions:
   contents: read
 jobs:

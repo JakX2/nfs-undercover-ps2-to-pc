@@ -11,6 +11,9 @@ on:
       - 'research/native_recomp/synthetic_second_frontier_expectations_v984.h'
       - 'research/native_recomp/wii_second_ack_live_v958.h'
       - 'research/native_recomp/wii_si_transfer_arguments_v981.h'
+concurrency:
+  group: wii-v984-original-free-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 permissions:
   contents: read
 jobs:

@@ -71,6 +71,22 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
         self.assertIn('V981_MSVC_CONTINUOUS mode=$mode verified=1 post_leaves=3 later_time=1 frontier=1 call_executed=0 original_execution=0',flow)
         self.assertIn('visit(H+20,v958::transfer_branch,true);',cpp)
 
+    def test_source_only_ci_cancels_superseded_pushes_but_never_owner_original(self):
+        workflows=HERE.parent.parent/'.github/workflows'
+        for name in ('wii-v958-second-ack-integration.yml',
+                     'wii-v984-msvc-composed-second-frontier.yml'):
+            content=(workflows/name).read_text(encoding='utf-8')
+            with self.subTest(name=name):
+                self.assertIn('concurrency:',content)
+                self.assertIn('group: wii-',content)
+                self.assertIn('${{ github.ref }}-${{ github.event_name }}',content)
+                self.assertIn("cancel-in-progress: ${{ github.event_name == 'push' }}",content)
+                self.assertNotIn('WII_ORIGINAL_DOL_ID',content)
+                self.assertNotIn('WII_ORIGINAL_ELF_ID',content)
+        owner=(workflows/'wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
+        self.assertIn('cancel-in-progress: false',owner)
+        self.assertIn("contains(github.event.head_commit.message, '[v970-owner-run]')",owner)
+
     def test_no_missing_host_nested_directory_or_modified_synthetic_sources(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
