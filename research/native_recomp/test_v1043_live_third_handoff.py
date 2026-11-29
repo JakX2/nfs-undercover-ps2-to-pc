@@ -5,7 +5,7 @@ from test_v997_composed_success_frontier import HOST,sampling,discovery,first,tr
 class LiveThird(unittest.TestCase):
     def test_live_feature_macro(self):
         cc=shutil.which('g++')
-        if os.name!='nt' and not cc:self.skipTest('GCC unavailable')
+        if os.name!='nt' and not cc:self.fail('G++ compiler required for native continuation')
         guest_only=os.environ.get('NFS_TEST_GUEST_ONLY_DISPATCH','0')
         self.assertIn(guest_only,('0','1'))
         with tempfile.TemporaryDirectory() as td:

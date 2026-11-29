@@ -16,6 +16,23 @@ on:
       - 'research/native_recomp/wii_held_*.h'
       - 'research/native_recomp/wii_ack_*.h'
       - 'research/native_recomp/wii_irq_leaf_finish_v927.h'
+      - 'research/native_recomp/test_windows_live_startup_workflow.py'
+      - 'research/native_recomp/test_v997_composed_success_frontier.py'
+      - 'research/native_recomp/synthetic_*.h'
+      - 'research/native_recomp/wii_si_*.h'
+      - 'research/native_recomp/wii_post_ack_*.h'
+      - 'research/native_recomp/wii_postack_*.h'
+      - 'research/native_recomp/wii_ipc_*.h'
+      - 'research/native_recomp/wii_stm_*.h'
+      - 'research/native_recomp/wii_open_*.h'
+      - 'research/native_recomp/wii_cold_*.h'
+      - 'research/native_recomp/wii_callback_*.h'
+      - 'research/native_recomp/wii_alarm_*.h'
+      - 'research/native_recomp/wii_handler_*.h'
+      - 'research/native_recomp/wii_bounded_*.h'
+      - 'research/native_recomp/audit_v1041_transfer_abi.py'
+      - 'research/native_recomp/audit_v1045_third_transfer_abi.py'
+      - 'research/native_recomp/audit_v1021_error_frontier.py'
 permissions:
   contents: read
 concurrency:
@@ -37,6 +54,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Verify native continuation CI coverage contract
+        shell: pwsh
+        run: |
+          python -m unittest discover -s research/native_recomp -p test_windows_live_startup_workflow.py -v
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Compile and execute production continuation with synthetic CPU and device events
         shell: pwsh
         run: |

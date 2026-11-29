@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Fail-closed source-only coverage contract for the live SI-to-IOS CI."""
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+FLOW = ROOT / '.github/workflows/wii-windows-live-startup-continuation.yml'
+DRIVER = ROOT / 'research/native_recomp/test_v1043_live_third_handoff.py'
+
+
+class LiveStartupWorkflow(unittest.TestCase):
+    def test_trigger_covers_all_shared_native_layers(self):
+        flow = FLOW.read_text(encoding='utf-8')
+        paths = (
+            '.github/workflows/wii-windows-live-startup-continuation.yml',
+            'research/native_recomp/test_windows_live_startup_workflow.py',
+            'research/native_recomp/test_v1043_live_third_handoff.py',
+            'research/native_recomp/test_v1054_third_alarm_audit.py',
+            'research/native_recomp/test_v997_composed_success_frontier.py',
+            'research/native_recomp/test_success_frontier_mmio_v997.cpp',
+            'research/native_recomp/synthetic_*.h',
+            'research/native_recomp/wii_second_ack_live_v958.h',
+            'research/native_recomp/wii_si_*.h',
+            'research/native_recomp/wii_post_ack_*.h',
+            'research/native_recomp/wii_postack_*.h',
+            'research/native_recomp/wii_ipc_*.h',
+            'research/native_recomp/wii_stm_*.h',
+            'research/native_recomp/wii_open_*.h',
+            'research/native_recomp/wii_cold_*.h',
+            'research/native_recomp/wii_callback_*.h',
+            'research/native_recomp/wii_alarm_*.h',
+            'research/native_recomp/wii_handler_*.h',
+            'research/native_recomp/wii_bounded_*.h',
+            'research/native_recomp/wii_third_*.h',
+            'research/native_recomp/wii_held_*.h',
+            'research/native_recomp/wii_ack_*.h',
+            'research/native_recomp/wii_irq_leaf_finish_v927.h',
+            'research/native_recomp/audit_v1041_transfer_abi.py',
+            'research/native_recomp/audit_v1045_third_transfer_abi.py',
+            'research/native_recomp/audit_v1021_error_frontier.py',
+            'research/native_recomp/audit_v1054_third_alarm.py',
+            'research/native_recomp/audit_v1221_ack_resume.py',
+            'research/native_recomp/audit_v1228_ack_leaf.py',
+        )
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertIn("      - '"+path+"'", flow)
+
+    def test_four_native_modes_and_no_private_owner_workflow(self):
+        flow = FLOW.read_text(encoding='utf-8')
+        for line in (
+            'os: [windows-2022, ubuntu-latest]',
+            "dispatch: ['0', '1']",
+            'NFS_TEST_GUEST_ONLY_DISPATCH: ${{ matrix.dispatch }}',
+            'test_windows_live_startup_workflow.py -v',
+            'test_v1043_live_third_handoff.py -v',
+            'test_v1054_third_alarm_audit.py -v',
+            'if ($LASTEXITCODE -ne 0) { exit 1 }',
+            'original_execution=0 boot_verified=0',
+        ):
+            with self.subTest(line=line):
+                self.assertIn(line, flow)
+        for forbidden in ('owner-original', 'WII_ORIGINAL_DOL_ID',
+                          'WII_ORIGINAL_ELF_ID', 'upload-artifact', 'download-artifact'):
+            self.assertNotIn(forbidden, flow)
+
+    def test_missing_compiler_cannot_be_reported_as_success(self):
+        code = DRIVER.read_text(encoding='utf-8')
+        self.assertNotIn('self.skipTest(', code)
+        self.assertIn("self.fail('G++ compiler required for native continuation')", code)
+        self.assertIn("'-DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only", code)
+        self.assertIn("'UNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only", code)
+        self.assertIn("self.assertIn(guest_only,('0','1'))", code)
+
+
+if __name__ == '__main__':
+    unittest.main()
