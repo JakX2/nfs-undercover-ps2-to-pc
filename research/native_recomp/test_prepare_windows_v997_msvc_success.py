@@ -55,6 +55,12 @@ class WindowsSyntheticSuccessFrontier(unittest.TestCase):
         self.assertIn('v971_mmio_guest_only v971_mmio_legacy', flow)
         self.assertIn('V997_MSVC_SUCCESS mode=$mode valid=1 original_execution=0', flow)
         self.assertIn('V997_MSVC_REFUSAL mode=$mode refused=1 original_execution=0', flow)
+        self.assertIn('V997_MSVC_ERROR_BRANCH mode=$mode valid=1 original_execution=0', flow)
+        self.assertIn('V997_MSVC_ERROR_REFUSAL mode=$mode refused=1 original_execution=0', flow)
+        for mode in ('error-callback', 'error-direct', 'error-callback-short', 'callback-frame'):
+            self.assertIn(mode, flow)
+        self.assertIn("UNDERCOVER_V1015_ERROR_COMPLETION='1'", flow)
+        self.assertIn("UNDERCOVER_V1021_ERROR_FRONTIER='1'", flow)
         self.assertIn("$direct.Replace('queue_match=1','queue_match=0').Replace('admitted=1','admitted=0')", flow)
         self.assertNotIn("$direct.Replace('queue_match=1 admitted=1'", flow)
         self.assertNotIn('WII_ORIGINAL_DOL_ID', flow)

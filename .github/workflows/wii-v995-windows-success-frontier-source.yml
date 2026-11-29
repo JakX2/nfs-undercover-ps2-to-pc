@@ -118,14 +118,61 @@ jobs:
               }
             }
             Write-Output "V997_MSVC_SUCCESS mode=$mode valid=1 original_execution=0"
-            $lines = @(& $exe callback-unguarded 2>&1)
-            $rc = $LASTEXITCODE
-            if ($rc -ne 126 -or $lines.Count -ne 4 -or
-                $lines[0] -cne $ack -or $lines[1] -cne $shared -or $lines[2] -cne $post -or
-                $lines[3] -notmatch '^V958_ACK_INVALID kind=13 stage=4 reason=[0-5] call_reason=[0-5] visits=[0-9]{1,4}$') {
-              Write-Output "V997_MSVC_REFUSAL mode=$mode refused=0 original_execution=0"
-              exit 1
+            foreach ($case in @('callback-unguarded','callback-frame')) {
+              $lines = @(& $exe $case 2>&1)
+              $rc = $LASTEXITCODE
+              if ($rc -ne 126 -or $lines.Count -ne 4 -or
+                  $lines[0] -cne $ack -or $lines[1] -cne $shared -or $lines[2] -cne $post -or
+                  $lines[3] -notmatch '^V958_ACK_INVALID kind=13 stage=4 reason=[0-5] call_reason=[0-5] visits=[0-9]{1,4}
+          }
+          exit 0
+) {
+                Write-Output "V997_MSVC_REFUSAL mode=$mode case=$case refused=0 original_execution=0"
+                exit 1
+              }
             }
             Write-Output "V997_MSVC_REFUSAL mode=$mode refused=1 original_execution=0"
+            # Check no-response branches without reclassifying them as
+            # successful V989 shared-time completion.
+            $env:UNDERCOVER_V1015_ERROR_COMPLETION='1'
+            $env:UNDERCOVER_V1021_ERROR_FRONTIER='1'
+            $errPost = $post.Replace('visits=15','visits=130')
+            $errDone = 'V1015_ERROR_HELPER_RETURN original_helper_return=1 no_response=1 shared_time=0 entries=6 returns=6 msr=2 visits=130 token_preserved=1 saved_fields=38 handler_instruction_executed=0 boot_verified=0'
+            $errIndirect = 'V1021_ERROR_FRONTIER branch=6 visits=71 handler_time=0 token_preserved=1 saved_fields=38 call_executed=0 boot_verified=0'
+            $errDirect = 'V1021_ERROR_FRONTIER branch=4 visits=78 handler_time=1 token_preserved=1 saved_fields=38 call_executed=0 boot_verified=0'
+            $errorCases = @{
+              'error-callback' = @($ack,$errPost,$errDone,$errIndirect,$callback.Replace('visits=1','visits=71'))
+              'error-direct' = @($ack,$errPost,$errDone,$time,$errDirect,$direct)
+            }
+            foreach ($case in @('error-callback','error-direct')) {
+              $lines = @(& $exe $case 2>&1)
+              $rc = $LASTEXITCODE
+              $expected = $errorCases[$case]
+              if ($rc -ne 0 -or $lines.Count -ne $expected.Count) {
+                Write-Output "V997_MSVC_ERROR_BRANCH mode=$mode case=$case valid=0 phase=length original_execution=0"
+                exit 1
+              }
+              for ($i=0; $i -lt $expected.Count; ++$i) {
+                if ($lines[$i] -cne $expected[$i]) {
+                  Write-Output "V997_MSVC_ERROR_BRANCH mode=$mode case=$case valid=0 phase=witness original_execution=0"
+                  exit 1
+                }
+              }
+            }
+            $lines = @(& $exe error-callback-short 2>&1)
+            $rc = $LASTEXITCODE
+            if ($rc -ne 126 -or $lines.Count -ne 4 -or
+                $lines[0] -cne $ack -or $lines[1] -cne $errPost -or $lines[2] -cne $errDone -or
+                $lines[3] -notmatch '^V958_ACK_INVALID kind=16 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}
+          }
+          exit 0
+) {
+              Write-Output "V997_MSVC_ERROR_REFUSAL mode=$mode refused=0 original_execution=0"
+              exit 1
+            }
+            Write-Output "V997_MSVC_ERROR_BRANCH mode=$mode valid=1 original_execution=0"
+            Write-Output "V997_MSVC_ERROR_REFUSAL mode=$mode refused=1 original_execution=0"
+            Remove-Item Env:UNDERCOVER_V1015_ERROR_COMPLETION -ErrorAction SilentlyContinue
+            Remove-Item Env:UNDERCOVER_V1021_ERROR_FRONTIER -ErrorAction SilentlyContinue
           }
           exit 0

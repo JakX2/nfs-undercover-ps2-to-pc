@@ -140,6 +140,39 @@ class WindowsSuccessBuild(unittest.TestCase):
         self.assertNotIn('upload-artifact', flow)
         self.assertNotIn('print(private', flow)
 
+    def test_incomplete_windows_header_write_closes_then_cleans_up(self):
+        class PartialWrite:
+            def __init__(self, file):
+                self.file = file
+            def __enter__(self):
+                self.file.__enter__()
+                return self
+            def __exit__(self, *args):
+                return self.file.__exit__(*args)
+            def write(self, data):
+                return self.file.write(data[:1])
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            host = root / 'host'
+            dest = root / 'generated/nWiiRuntime/include/undercover'
+            host.mkdir()
+            dest.mkdir(parents=True)
+            name = 'wii_callback_identity_v796.h'
+            (host / name).write_bytes((HERE / name).read_bytes())
+            target = dest / name
+            real_open = Path.open
+            def injected_open(path, mode='r', *args, **kwargs):
+                f = real_open(path, mode, *args, **kwargs)
+                return PartialWrite(f) if path == target and mode == 'xb' else f
+
+            with patch.object(Path, 'open', injected_open):
+                with self.assertRaisesRegex(ValueError, 'Windows V995 callback identity'):
+                    stage_callback_identity(root / 'generated', host)
+            self.assertFalse(target.exists())
+            self.assertEqual(stage_callback_identity(root / 'generated', host), target)
+            self.assertEqual(target.read_bytes(), (host / name).read_bytes())
+
     def test_private_wrapper_does_not_change_older_workflows(self):
         wrapper = inspect.getsource(owner_main)
         for flag in (

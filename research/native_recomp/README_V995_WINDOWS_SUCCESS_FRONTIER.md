@@ -37,7 +37,9 @@ builder-isolation, fixture-staging and mutation suites on Ubuntu and Windows.
 On Linux it compiles and executes the original-free V997 C++ SI binding
 under GCC AddressSanitizer/UndefinedBehaviorSanitizer; Windows additionally
 builds the same synthetic production SI composition using native MSVC x64
-in guest-only and legacy modes, testing both positive branches and refusal.
+in guest-only and legacy modes. It checks both successful branches,
+callback-frame and missing-guard refusals, both no-response frontier branches,
+and the short no-response callback refusal using the actual SI binding.
 The workflow has no DOL/ELF access, owner secrets, original-code
 translation, private execution, or artifact publication. The V995
 installer additionally stages the exact, publicly authored V796 callback
