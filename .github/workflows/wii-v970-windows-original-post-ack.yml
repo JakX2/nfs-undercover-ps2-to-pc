@@ -42,9 +42,11 @@ jobs:
           }
   owner-original-windows:
     needs: source-gates
-    # Deliberately never run on push. Enable only through an explicit
-    # authenticated manual dispatch after V960's owner-original result.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
+    # GitHub requires workflow_dispatch definitions on the default branch.
+    # This workflow lives on research, so support an explicit branch push
+    # opt-in via the exact commit-message tag below. Ordinary pushes run
+    # source gates but can never start the owner-original executable.
+    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v970-owner-run]')))
     runs-on: windows-2022
     timeout-minutes: 150
     steps:

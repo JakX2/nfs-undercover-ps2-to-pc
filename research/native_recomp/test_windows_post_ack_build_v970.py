@@ -41,6 +41,8 @@ class WindowsPostAckBuild(unittest.TestCase):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)
         self.assertIn("github.event_name == 'workflow_dispatch'",workflow)
+        self.assertIn("github.event_name == 'push'",workflow)
+        self.assertIn("contains(github.event.head_commit.message, '[v970-owner-run]')",workflow)
         self.assertIn("vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",workflow)
         self.assertIn('--owner-native-rfi --owner-native-second-vector --owner-native-second-dispatch --owner-native-second-ack --owner-native-post-ack',workflow)
         self.assertIn('WII_ORIGINAL_DOL_ID',workflow)
