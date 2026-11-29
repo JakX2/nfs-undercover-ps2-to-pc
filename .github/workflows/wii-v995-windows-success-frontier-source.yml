@@ -1,0 +1,39 @@
+name: Wii V995 Original-Free Windows Successful SI Frontier Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v995-windows-success-frontier-source.yml'
+      - 'research/native_recomp/windows_success_frontier_v995.py'
+      - 'research/native_recomp/test_windows_success_frontier_v995.py'
+      - 'research/native_recomp/windows_shared_completion_v993.py'
+      - 'research/native_recomp/test_windows_shared_completion_v993.py'
+      - 'research/native_recomp/windows_second_time_v975.py'
+      - 'research/native_recomp/windows_second_frontier_v981.py'
+permissions:
+  contents: read
+concurrency:
+  group: wii-v995-source-${{ github.ref }}-${{ github.event_name }}-${{ matrix.os }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  source-gates:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate V993 predecessor and original-free V995 branch auditor
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_windows_shared_completion_v993.py',
+                              'test_windows_success_frontier_v995.py')) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
