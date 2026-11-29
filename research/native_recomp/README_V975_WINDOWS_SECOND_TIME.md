@@ -72,3 +72,18 @@ V975, when eventually original-verified, will be a bounded interrupt time-
 helper return with three original OS leaves and two preserved MSR writes.
 It is **not** an original \`main\`, completed game boot, rendered frame,
 frontend, world load, physics loop or playable PC port.
+
+## V976 native MSVC guarded-code compilation
+
+The [V976 original-free Windows MSVC run 46249807173](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46249807173)
+PASSED with the real public V958 C++20 SI header compiled with
+\`UNDERCOVER_V975_PRIVATE_TIME\` enabled and synthetic time/call/MSR geometry:
+
+    V976_MSVC_TIME_COMPILE mode=guest_only compiled_time=1 ack=1 post=1 time_executed=0 original_execution=0
+    V976_MSVC_TIME_COMPILE mode=legacy compiled_time=1 ack=1 post=1 time_executed=0 original_execution=0
+
+This covers the guarded C++ time helper compilation under both guest-only
+and legacy host-dispatch tick policies and preserves the earlier ACK/post-ACK
+smoke tests. The synthetic time helper itself was not executed, and the
+original Wii V975 time return remains unverified. No game code was embedded
+in the public fixture.
