@@ -20,6 +20,18 @@ The diagnostic filter also admits only the existing bounded V1048 alarm-fault, V
 
 All inputs to this audit are original-free synthetic log fixtures. It does not publish proprietary game assets, function bytes or translated code.
 
+## Independent original transfer prefix evidence
+
+The read-only V1401 auditor now certifies a same-process original V1400
+transfer-return **prefix separately** from the later alarm completion.
+A malformed alarm, unexpected suffix, timeout or failing process can leave
+`v1400_prefix_valid=1` while `original_alarm_return=0` and the owner
+launch gate fails. This reports only the narrower verified original-code
+execution. Duplicated or forged transfer records, altered original queue
+history and unauthenticated predecessors still force prefix=0.
+No failure case can assert an original alarm return, complete boot or
+successful owner run.
+
 ## Original Windows alarm identity reuse (default off)
 
 The existing original Windows handler-return precursor installs the privately

@@ -32,6 +32,32 @@ class OwnerSuccessAlarm(unittest.TestCase):
         self.assertFalse(diagnostic(b'V1048_THIRD_ALARM_FAULT guest_pc=0x80000000'))
 
 
+    def test_independent_original_transfer_prefix_survives_failed_alarm(self):
+        prefix=sample()
+        expected_suffix='original_alarm_return=0 handoff=0 token_held=0 boot_verified=0'
+        for raw,rc,timeout,status in (
+            (prefix,0,False,'zero'),
+            (prefix+HANDOFF+b'\n'+ALARM+b'\n',126,False,'other'),
+            (prefix+HANDOFF+b'\n'+ALARM+b'\n',0,True,'timeout'),
+            (prefix+HANDOFF+b'\n'+ALARM.replace(b'token=3',b'token=4')+b'\n',0,False,'zero'),
+            (prefix+b'V1048_THIRD_ALARM_FAULT route=2 alarm=1 queue=3 stage=2\n',126,False,'other'),
+        ):
+            with self.subTest(rc=rc,timeout=timeout,tail=raw[-80:]):
+                row,ok=inspect(raw,rc,timeout)
+                self.assertFalse(ok)
+                self.assertIn(f'exit={status} v1400_prefix_valid=1 ',row)
+                self.assertTrue(row.endswith(expected_suffix),row)
+        for raw in (
+            prefix.replace(THIRD,b'V1028_THIRD_RETURN original_transfer=0'),
+            prefix.replace(b'changed=0',b'changed=1'),
+            prefix+THIRD+b'\n',
+            prefix.replace(THIRD,b'V1048_EARLY\n'+THIRD),
+        ):
+            with self.subTest(invalid_prefix=raw[-70:]):
+                row,ok=inspect(raw,0)
+                self.assertFalse(ok)
+                self.assertIn('v1400_prefix_valid=0 ',row)
+
     def test_no_alarm_without_same_process_third_return(self):
         prefix=sample()
         raw=prefix+HANDOFF+b'\n'+ALARM+b'\n'
