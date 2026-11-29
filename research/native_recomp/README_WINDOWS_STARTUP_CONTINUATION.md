@@ -53,9 +53,15 @@ an unchanged occupied slot, 293 history samples and admission class 2.
 It stopped with `call_executed=0 boot_verified=0`.
 
 The explicitly gated [original Windows V1400 third-transfer run 46304651608](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608)
-passed its Linux and Windows source gates and was still performing original
-native translation/build/execution at this checkpoint; the original SI transfer
-return remains **unverified**. The expanded [four-way native synthetic run 46305512873](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46305512873)
+**passed**: the authenticated original Wii image was translated and linked to
+native Windows x64, and the actual third SI transfer executed and returned
+with token 3, 105 native guest visits, five matching call entries and returns,
+two SI reads, three writes, and all 38 saved CPU fields. The strict same-process
+result reported `original_transfer_return=1` and `boot_verified=0`.
+The separately gated [V1401 original Windows alarm run 46311753834](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46311753834)
+began after V1400 passed and was still in progress at this documentation
+checkpoint. A genuine fifth-alarm return, callback, wireless setter, original
+`main()`, first frame, frontend and gameplay are **not verified** here. The expanded [four-way native synthetic run 46305512873](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46305512873)
 passed both OSes and both dispatch policies, including rejection of missing
 V1400 prerequisites and conflicting no-response flags. Independently, the
 [original-free V1401 alarm-return source audit 46305875876](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46305875876)
@@ -152,8 +158,9 @@ has one cumulative resume tick and legacy has two. No arbitrary tick range is
 accepted. The downstream audit tests through IOS Open exercise both records,
 reject invalid counts and duplicate/mixed records, and the resume/leaf auditors
 require adjacent terminal witnesses with no unexpected trailing activity.
-These are source-level evidence checks; original Windows execution beyond V995
-remains dependent on the separate owner job.
+These are source-level evidence checks. Original Windows execution beyond
+the now-verified V1400 third SI transfer remains dependent on separately
+authenticated owner-original Windows runs, starting with V1401's fifth alarm.
 
 ## Fast source syntax preflight
 
