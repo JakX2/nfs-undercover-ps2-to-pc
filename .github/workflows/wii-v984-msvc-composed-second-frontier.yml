@@ -125,6 +125,20 @@ jobs:
             }
             Write-Output "V970_MSVC_POST_HELPERS mode=$mode verified=1 original_leaves=3 visits=16 later_time=0 original_execution=0"
             Remove-Item Env:UNDERCOVER_V970_POST_HELPER_LEAVES -ErrorAction SilentlyContinue
+            # Keep the separately gated later handler time return as a
+            # second native witness after the completed original-free
+            # nested post-ACK helper. No Wii game code is included.
+            Remove-Item Env:UNDERCOVER_V970_POST_HELPER_LEAVES -ErrorAction SilentlyContinue
+            $env:UNDERCOVER_V975_SECOND_TIME = '1'
+            $lines = @(& $exe post-then-time 2>&1)
+            $rc = $LASTEXITCODE
+            if ($rc -ne 0 -or $lines.Count -ne 3 -or $lines[0] -ne $ack -or
+                $lines[1] -ne $postWithLeaves -or $lines[2] -ne $time) {
+              Write-Output "V975_MSVC_CONTINUOUS mode=$mode verified=0 rc=$rc rows=$($lines.Count) original_execution=0"
+              exit 1
+            }
+            Write-Output "V975_MSVC_CONTINUOUS mode=$mode verified=1 post_leaves=3 later_time=1 time_leaves=3 original_execution=0"
+            Remove-Item Env:UNDERCOVER_V975_SECOND_TIME -ErrorAction SilentlyContinue
 
           }
           exit 0

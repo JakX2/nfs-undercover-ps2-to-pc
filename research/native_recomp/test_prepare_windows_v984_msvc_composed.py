@@ -61,6 +61,11 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
         self.assertIn('V970_MSVC_POST_HELPERS mode=$mode verified=1 original_leaves=3 visits=16 later_time=0 original_execution=0',flow)
         self.assertIn('V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=16 handler_instruction_executed=0 boot_verified=0',flow)
         self.assertEqual(flow.count('@(& $exe post-helper-leaves 2>&1)'),1)
+        self.assertIn('if(mode=="post-helper-leaves"||mode=="post-then-time")',cpp)
+        self.assertIn('need(v958::time_enabled()&&v958::post_seen&&v958::ack.postack_held());',cpp)
+        self.assertEqual(flow.count('@(& $exe post-then-time 2>&1)'),1)
+        self.assertIn('V975_MSVC_CONTINUOUS mode=$mode verified=1 post_leaves=3 later_time=1 time_leaves=3 original_execution=0',flow)
+        self.assertIn('$lines[1] -ne $postWithLeaves -or $lines[2] -ne $time',flow)
 
     def test_no_missing_host_nested_directory_or_modified_synthetic_sources(self):
         with tempfile.TemporaryDirectory() as td:
