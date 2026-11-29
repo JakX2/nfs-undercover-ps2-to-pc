@@ -13,7 +13,7 @@ constexpr uint32_t Load=0x80830034u,Store=0x90830034u,Nop=0x60000000u,Blr=0x4e80
 constexpr uint32_t bl(uint32_t from,uint32_t to){return 0x48000001u|((to-from)&0x03fffffcu);}
 struct Cr{bool lt=false,gt=false,eq=false,so=false;};
 struct Mmu{
-    std::map<uint32_t,uint32_t> words{{H,bl(H,Save)},{H+4,bl(H+4,Completion)},{Save,Blr},{Completion,Load},{Completion+4,Store},{Completion+8,Nop},{Completion+12,Blr},{H+8,Nop},{H+12,bl(H+12,Nested)},{H+16,Nop},
+    std::map<uint32_t,uint32_t> words{{H,bl(H,Save)},{H+4,bl(H+4,Completion)},{Save,Blr},{Completion,Load},{Completion+4,Store},{Completion+8,Nop},{Completion+12,Nop},{Completion+16,bl(Completion+16,Nested)},{Completion+20,Nop},{Completion+24,Blr},{H+8,Nop},{H+12,bl(H+12,Nested)},{H+16,Nop},
         {Nested,bl(Nested,Disable)},{Nested+4,bl(Nested+4,Time)},{Nested+8,bl(Nested+8,Restore)},{Nested+12,Nop},{Nested+16,Blr},
         {Disable,Mtmsr},{Disable+4,Blr},{Time,Nop},{Time+4,Blr},{Restore,Mtmsr},{Restore+4,Blr}};
     uint8_t byte=0;
@@ -80,8 +80,29 @@ int main(int argc,char** argv){
     need(ctl.issued_tokens()==2u&&cause==Other&&mask==SI&&scheduler.completed()==2u);
     visit(Completion+8,Nop);
     need(v958::post_enabled()&&v958::ack.stage()==4u);
-    visit(Completion+12,Blr);
+    // The historical V967-only mode is allowed to stop after the W1C.
+    // The V975 original path MUST traverse the nested helper and all
+    // three OS leaves before the separate later handler time call.
+    if(mode=="post-only"||mode=="post-skips-leaves"){
+        c.mmu.words[Completion+12]=Blr;
+        visit(Completion+12,Blr);
+        visit(H+8,Nop); // V967-only succeeds; V975 rejects skipped leaves.
+        need(false);
+    }
+    visit(Completion+12,Nop);
+    visit(Completion+16,bl(Completion+16,Nested));
+    c.pc=Nested;c.lr=Completion+20;v958::observe(c.pc,c);
+    visit(Nested,bl(Nested,Disable));c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
+    c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
+    visit(Nested+4,bl(Nested+4,Time));c.pc=Time;c.lr=Nested+8;v958::observe(c.pc,c);
+    visit(Time,Nop);visit(Time+4,Blr);
+    visit(Nested+8,bl(Nested+8,Restore));c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
+    c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
+    visit(Nested+12,Nop);
+    c.lr=Completion+20;visit(Nested+16,Blr);
+    visit(Completion+20,Nop);
     if(mode=="post-return")c.gpr[14]^=1u;
+    c.lr=H+8;visit(Completion+24,Blr);
     visit(H+8,Nop);
     need(v958::time_enabled()&&v958::post_seen&&v958::ack.postack_held());
     visit(H+12,bl(H+12,Nested));c.pc=Nested;c.lr=H+16;v958::observe(c.pc,c);
