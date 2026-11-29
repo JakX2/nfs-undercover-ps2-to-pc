@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/wii-v970-windows-original-post-ack.yml'
       - 'research/native_recomp/test_windows_post_ack_build_v970.py'
+      - 'research/native_recomp/prepare_windows_second_time_v975.py'
 permissions:
   contents: read
 concurrency:
@@ -34,7 +35,9 @@ jobs:
             'test_windows_second_ack_build_v960.py',
             'test_windows_post_ack_v970.py',
             'test_windows_post_ack_build_v970.py',
-            'test_v967_post_ack.py'
+            'test_v967_post_ack.py',
+            'test_prepare_windows_second_time_v975.py',
+            'test_v975_second_time.py'
           )
           foreach ($spec in $specs) {
             python -m unittest discover -s research/native_recomp -p $spec -v
@@ -86,10 +89,12 @@ jobs:
           if ($rc -ne 0) {
             # No raw game-derived compiler output or guest address leaves the
             # private runner. V970 shares the verified V960 installer.
-            $log = Join-Path $env:RUNNER_TEMP 'native-v970-image/second_ack_observer.log'
-            if (Test-Path $log -PathType Leaf) {
+            foreach ($stage in @('second_ack_observer','post_ack_helper_leaves_observer')) {
+              $log = Join-Path $env:RUNNER_TEMP "native-v970-image/$stage.log"
+              if (-not (Test-Path $log -PathType Leaf)) { continue }
               foreach ($line in (Get-Content -LiteralPath $log)) {
-                if ($line -match '^V960_WINDOWS_ACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
+                if ($line -match '^V960_WINDOWS_ACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}$' -or
+                    $line -match '^V975_WINDOWS_SECOND_TIME_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
                   Write-Output $line
                 }
               }

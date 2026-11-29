@@ -111,6 +111,28 @@ class WindowsPostAckBuild(unittest.TestCase):
         self.assertTrue(diagnostic(invalid.strip()))
         self.assertTrue(diagnostic(seam.strip()))
 
+    def test_authentic_nested_helper_leaves_are_separately_scoped(self):
+        src=inspect.getsource(build)
+        self.assertIn("run_stage('post_ack_helper_leaves_observer',",src)
+        self.assertIn("env['UNDERCOVER_V970_POST_HELPER_LEAVES']='1'",src)
+        self.assertIn("elif owner_native_post_ack:",src)
+        self.assertLess(src.index("run_stage('second_ack_observer',"),
+                        src.index("run_stage('post_ack_helper_leaves_observer',"))
+        self.assertLess(src.index("run_stage('post_ack_helper_leaves_observer',"),
+                        src.index("run_stage('external_translation_audit',"))
+        self.assertIn("elif owner_native_second_time:",src)
+        self.assertIn("'prepare_windows_second_time_v975.py'",src)
+        hdr=(HERE/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
+        self.assertIn('UNDERCOVER_V970_POST_HELPER_LEAVES',hdr)
+        self.assertIn('post_helper_leaves_enabled()&&(!post_enabled()||time_enabled())',hdr)
+        self.assertIn('if(time_enabled()||post_helper_leaves_enabled())',hdr)
+        self.assertIn('calls.begin(c,time_spans,time_edges,msr_sites)',hdr)
+        workflow=(HERE.parent.parent/'.github/workflows/wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
+        self.assertIn("foreach ($stage in @('second_ack_observer','post_ack_helper_leaves_observer'))",workflow)
+        self.assertIn("V975_WINDOWS_SECOND_TIME_ROUTE installed=0 reason=[a-z0-9_]{1,64}",workflow)
+        self.assertIn("'test_prepare_windows_second_time_v975.py'",workflow)
+        self.assertIn("'test_v975_second_time.py'",workflow)
+
     def test_owner_original_workflow_is_manual_and_private(self):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)
@@ -124,7 +146,7 @@ class WindowsPostAckBuild(unittest.TestCase):
         self.assertIn('Remove original inputs and generated code',workflow)
         self.assertIn('if: always()',workflow)
         self.assertIn("V960_WINDOWS_ACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}",workflow)
-        self.assertIn("native-v970-image/second_ack_observer.log",workflow)
+        self.assertIn("post_ack_helper_leaves_observer",workflow)
         self.assertIn("if ($rc -ne 0)",workflow)
         self.assertIn('exit $rc',workflow)
         self.assertIn('cancel-in-progress: false',workflow)
