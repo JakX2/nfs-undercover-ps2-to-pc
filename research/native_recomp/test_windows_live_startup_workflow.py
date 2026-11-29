@@ -74,6 +74,11 @@ class LiveStartupWorkflow(unittest.TestCase):
         self.assertIn("'-DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only", code)
         self.assertIn("'UNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only", code)
         self.assertIn("self.assertIn(guest_only,('0','1'))", code)
+        self.assertIn('success-abi-live-', code)
+        self.assertIn('UNDERCOVER_V1400_SUCCESS_THIRD', code)
+        observer = (ROOT / 'research/native_recomp/wii_second_ack_live_v958.h').read_text(encoding='utf-8')
+        self.assertIn('UNDERCOVER_V1400_PRIVATE_SUCCESS_THIRD', observer)
+        self.assertIn('!error_frontier_enabled()&&!success_third_enabled()', observer)
 
 
 if __name__ == '__main__':

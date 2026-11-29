@@ -83,6 +83,11 @@ inline thread_local unsigned third_admission=0;
 inline thread_local uint64_t third_ready_tick=0;
 inline thread_local std::array<uint32_t,8> third_packet{};
 inline bool third_enabled(){const char* v=std::getenv("UNDERCOVER_V1028_THIRD_TRANSFER");return v&&v[0]=='1'&&v[1]=='\0';}
+#ifdef UNDERCOVER_V1400_PRIVATE_SUCCESS_THIRD
+inline bool success_third_enabled(){const char* v=std::getenv("UNDERCOVER_V1400_SUCCESS_THIRD");return v&&v[0]=='1'&&v[1]=='\0';}
+#else
+inline bool success_third_enabled(){return false;}
+#endif
 inline bool third_active(){return third_route.stage()==1u;}
 #ifdef UNDERCOVER_V1048_PRIVATE_THIRD_ALARM
 inline thread_local ThirdAlarmSuffixRoute third_alarm(v786::expected);
@@ -538,7 +543,14 @@ template<class C>bool start(C& c,ExternalReturnWitness& captured){
     if(six_arguments_enabled()&&!queue_detail_enabled())return false;
 #endif
 #ifdef UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE
-    if(third_enabled()&&!error_frontier_enabled())return false;
+    // The existing no-response third transfer remains unchanged. The
+    // successful branch is a separate private, default-off experiment
+    // and must retain the shared-time, later-time and six-argument gates.
+    if(success_third_enabled()&&
+       (!third_enabled()||error_frontier_enabled()||error_completion_enabled()||
+        !shared_enabled()||!success_frontier_enabled()||!frontier_enabled()||
+        !time_enabled()||!six_arguments_enabled()))return false;
+    if(third_enabled()&&!error_frontier_enabled()&&!success_third_enabled())return false;
 #ifndef UNDERCOVER_V1049_PRIVATE_ABI_PROVEN
     if(third_enabled()&&six_arguments_enabled())return false;
 #endif

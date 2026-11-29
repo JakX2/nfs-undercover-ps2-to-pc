@@ -226,11 +226,11 @@ int main(int argc,char** argv){
     for(unsigned i=0;i<5;++i)c.mmu.words[v958::transfer_data+4*i]=0xffffffffu;
     c.mmu.words[Cmd]=0;c.mmu.words[Resp]=0;
     for(unsigned i=0;i<8;++i){c.gpr[3+i]=args[i];if(!abi_probe)c.mmu.words[v958::transfer_slots+64+4*i]=args[i];}
-    if(abi_probe&&mode!="error-abi-exact"&&mode!="error-abi-live-exact"&&mode!="success-abi-exact")c.gpr[10]=0u;
+    if(abi_probe&&mode!="error-abi-exact"&&mode!="error-abi-live-exact"&&mode!="success-abi-exact"&&mode!="success-abi-live-exact")c.gpr[10]=0u;
     if(mode=="error-abi-changed"||mode=="error-abi-live-changed"||mode=="success-abi-changed")c.mmu.words[v958::transfer_slots+64+28]^=1u;
     if(mode=="direct-mismatch")c.mmu.words[v958::transfer_slots+64+28]^=1;
 #ifdef UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE
-    if(mode.starts_with("error-abi-live")){
+    if(mode.starts_with("error-abi-live")||mode.starts_with("success-abi-live")){
         // Use exactly the production handoff and observer functions; only
         // the instruction effects and mapped labels are synthetic.
         constexpr uint32_t Root=H+0x700u,L1=H+0x800u,L2=H+0x900u,L3=H+0xa00u;
@@ -244,12 +244,12 @@ int main(int argc,char** argv){
         for(unsigned i=0;i<9;++i)c.mmu.words[Root+28+4*i]=Nop;
         c.mmu.words[Root+64]=Blr;
         visit(H+20,v958::transfer_branch,true);
-        need(v958::third_ready&&v958::third_admission==(mode=="error-abi-live-exact"?1u:2u));
+        need(v958::third_ready&&v958::third_admission==(mode.ends_with("-exact")?1u:2u));
         const auto ctrl=ctl.read(C),status=ctl.read(S),buffer=ctl.read(B);
-        const bool tamper=mode=="error-abi-live-tamper"||mode=="error-abi-live-reg"||mode=="error-abi-live-tick";
-        if(mode=="error-abi-live-tamper")c.mmu.words[v958::transfer_slots+64+28]^=1u;
-        if(mode=="error-abi-live-reg")c.gpr[10]^=1u;
-        if(mode=="error-abi-live-tick")scheduler.advance(++tick);
+        const bool tamper=mode.ends_with("-tamper")||mode.ends_with("-reg")||mode.ends_with("-tick");
+        if(mode.ends_with("-tamper"))c.mmu.words[v958::transfer_slots+64+28]^=1u;
+        if(mode.ends_with("-reg"))c.gpr[10]^=1u;
+        if(mode.ends_with("-tick"))scheduler.advance(++tick);
         const bool admitted=SiBinding::handoff_second_transfer(c,cause,mask,H+20);
         need(admitted!=tamper&&ctl.read(C)==ctrl&&ctl.read(S)==status&&ctl.read(B)==buffer&&ctl.issued_tokens()==2u);
         if(tamper){
