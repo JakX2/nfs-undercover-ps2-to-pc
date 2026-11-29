@@ -6,12 +6,12 @@ on:
     paths:
       - '.github/workflows/wii-v1400-windows-success-third.yml'
       - 'research/native_recomp/README_V995_WINDOWS_SUCCESS_FRONTIER.md'
+      - 'research/native_recomp/README_V1400_WINDOWS_SUCCESS_THIRD.md'
       - 'research/native_recomp/test_windows_success_transfer_abi.py'
       - 'research/native_recomp/windows_success_third_v1400.py'
       - 'research/native_recomp/test_windows_success_third_v1400.py'
       - 'research/native_recomp/test_windows_success_third_build_v1400.py'
       - 'research/native_recomp/prepare_windows_success_third_v1400.py'
-      - 'research/native_recomp/windows_success_third_full_build_v1400.py'
       - 'research/native_recomp/prepare_v1029_third_transfer.py'
       - 'research/native_recomp/audit_transfer_abi_liveness_v1042.py'
       - 'research/native_recomp/wii_second_ack_live_v958.h'
