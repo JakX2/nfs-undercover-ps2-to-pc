@@ -187,6 +187,38 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
             self.assertEqual(got.returncode,125,got.stdout+got.stderr)
             self.assertIn(b'V997_ASSERT line=',got.stderr)
             self.assertNotIn(b'V1028_THIRD_RETURN',got.stdout)
+            # Every successful third-transfer opt-in needs all original
+            # predecessor gates. A conflicting no-response mode or a missing
+            # queue/liveness prerequisite must refuse before any SI handoff.
+            for missing in (
+                'UNDERCOVER_V1028_THIRD_TRANSFER',
+                'UNDERCOVER_V989_SHARED_COMPLETION',
+                'UNDERCOVER_V995_SUCCESS_FRONTIER',
+                'UNDERCOVER_V975_SECOND_TIME',
+                'UNDERCOVER_V981_SECOND_FRONTIER',
+                'UNDERCOVER_V1034_QUEUE_DETAIL',
+                'UNDERCOVER_V1040_SIX_ARGS',
+            ):
+                with self.subTest(success_missing=missing):
+                    refused=dict(success_env)
+                    refused.pop(missing)
+                    got=subprocess.run([str(exe),'success-abi-live-tail'],
+                                       env=refused,capture_output=True,timeout=10)
+                    self.assertEqual(got.returncode,125,got.stdout+got.stderr)
+                    self.assertIn(b'V997_ASSERT line=',got.stderr)
+                    self.assertNotIn(b'V1028_THIRD_RETURN',got.stdout)
+            for conflict in (
+                'UNDERCOVER_V1015_ERROR_COMPLETION',
+                'UNDERCOVER_V1021_ERROR_FRONTIER',
+            ):
+                with self.subTest(success_conflict=conflict):
+                    refused=dict(success_env)
+                    refused[conflict]='1'
+                    got=subprocess.run([str(exe),'success-abi-live-tail'],
+                                       env=refused,capture_output=True,timeout=10)
+                    self.assertEqual(got.returncode,125,got.stdout+got.stderr)
+                    self.assertIn(b'V997_ASSERT line=',got.stderr)
+                    self.assertNotIn(b'V1028_THIRD_RETURN',got.stdout)
             env['UNDERCOVER_V1048_THIRD_ALARM']='1'
             for fault in ('','-label','-skip','-frame','-missing','-value','-queue'):
                 with self.subTest(alarm=fault):
