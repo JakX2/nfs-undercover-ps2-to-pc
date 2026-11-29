@@ -92,4 +92,20 @@ class ComposedShared(unittest.TestCase):
             self.assertRegex(rows[-2],rb'^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=4 returns=4 msr=2 visits=[0-9]+$')
             self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]+$')
             self.assertEqual(got.stderr,b'')
+            # Diagnostics must classify the repeated *prior* edge, not
+            # quietly reinterpret it as the genuine later shared edge.
+            got=subprocess.run([str(exe),'prelude-repeat'],env=debug,
+                               capture_output=True,timeout=10)
+            rows=got.stdout.splitlines()
+            self.assertEqual(got.returncode,126,(got.stdout+got.stderr).decode(errors='replace'))
+            self.assertEqual(len(rows),4)
+            self.assertEqual(rows[1],
+                b'V989_SHARED_PRELUDE prior_class=2 leaf_ok=1 msr_ok=1 extra_edge=0')
+            self.assertRegex(rows[-2],
+                rb'^V989_SHARED_DETAIL phase=1 depth=2 started=0 seen=0 post=0 held=1 entries=[0-9]+ returns=[0-9]+ msr=[0-9]+ visits=[0-9]+
+)
+            self.assertRegex(rows[-1],
+                rb'^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]+
+)
+            self.assertEqual(got.stderr,b'')
 if __name__=='__main__':unittest.main()

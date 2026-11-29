@@ -87,7 +87,11 @@ later V989 shared-time call. The original failure was the cumulative
 mask expectation omitting this earlier legitimate edge.
 
 The corrected guard snapshots the prior edge-2 count, three OS-leaf
-visits and two distinct MSR-site visits before the second call. It
+visits and two distinct MSR-site visits before the second call.
+An opt-in bounded V989_SHARED_PRELUDE diagnostic reports only prior
+call class (0, 1, or repeated), three-leaf and MSR-census agreement,
+and an unexpected edge-3 Boolean. The separate V989 phase-2 diagnostic
+now compares the cumulative mask against the exact prior-call class. It
 requires at most one complete prior call and one new visit to every
 nested leaf and MSR site during the second interval, with the original
 call/return, depth, token and MSR totals unchanged. A synthetic
