@@ -33,3 +33,15 @@ a rendered frame, frontend, controller operation or gameplay.
 **Next execution dependency:** independently authenticate V1401, then
 V1402/V1403 and the V1420 original callsite before any owner-original
 wireless setter test. The owner route is intentionally not created here.
+
+## Native Windows owner integration staged (default off)
+
+The full-image `owner_native_success_wireless` mode selects the
+V1421 original PPC setter/unlock installer after V1420, and enables
+`UNDERCOVER_V1118_POSTALARM_WIRELESS=1`. Its separate private workflow
+(`.github/workflows/wii-v1421-windows-wireless-owner.yml`) runs
+`windows_success_wireless_full_build_v1421.py`, requiring every
+V1400-V1420 predecessor and auditing the same-process original V1121
+terminal. Normal CI does not download the original DOL or execute this
+mode. Neither source-only approval nor this integration proves a
+V1421 original Windows return, complete boot, `main()`, or gameplay.

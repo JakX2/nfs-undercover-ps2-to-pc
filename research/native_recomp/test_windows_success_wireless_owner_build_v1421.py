@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Original-free Windows V1420/V1421 private owner route source gates."""
+import inspect
+from pathlib import Path
+import unittest
+
+from windows_full_build_v426 import build
+import windows_success_wireless_frontier_full_build_v1420 as owner20
+import windows_success_wireless_full_build_v1421 as owner21
+import windows_success_wireless_frontier_v1420 as audit20
+import windows_success_wireless_return_v1421 as audit21
+
+HERE=Path(__file__).resolve().parent
+
+
+class WindowsWirelessOwner(unittest.TestCase):
+    def test_scopes_and_dispatch_remain_default_off_and_separate(self):
+        src=inspect.getsource(build)
+        for marker in (
+            'owner_native_success_wireless_frontier=False',
+            'owner_native_success_wireless=False',
+            "raise BuildError('success_wireless_frontier_scope')",
+            "raise BuildError('success_wireless_scope')",
+            'not owner_native_success_time',
+            'not owner_native_success_wireless_frontier',
+            "run_stage('success_wireless_frontier_observer',",
+            "run_stage('success_wireless_observer',",
+            'prepare_windows_success_frontier_v1420.py',
+            'prepare_windows_success_wireless_v1421.py',
+            "env['UNDERCOVER_V1111_POSTALARM_FRONTIER']='1'",
+            "env['UNDERCOVER_V1118_POSTALARM_WIRELESS']='1'",
+            'row,ok=inspect_success_wireless_frontier(raw,rc',
+            'row,ok=inspect_success_wireless(raw,rc',
+            'from windows_success_wireless_frontier_v1420 import diagnostic as handler_time_diagnostic',
+            'from windows_success_wireless_return_v1421 import diagnostic as handler_time_diagnostic',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker,src)
+        self.assertFalse(audit20.inspect(b'',0)[1])
+        self.assertFalse(audit21.inspect(b'',0)[1])
+
+    def test_wrappers_require_strict_predecessors(self):
+        for version,fn in ((1420,owner20.main),(1421,owner21.main)):
+            with self.subTest(version=version):
+                src=inspect.getsource(fn)
+                for marker in (
+                    'owner_native_success_time=True',
+                    'owner_native_success_callback=True',
+                    'owner_native_success_alarm=True',
+                    'owner_native_success_third=True',
+                    'owner_native_transfer_abi=True',
+                    'owner_native_success_wireless_frontier=True',
+                    "scope='os-si-handler-time'",
+                ):
+                    self.assertIn(marker,src)
+                self.assertEqual('owner_native_success_wireless=True' in src,version==1421)
+                self.assertNotIn('--successful-response',src)
+
+    def test_owner_workflows_keep_private_inputs_separate(self):
+        for version,name,entry,mode in (
+            (1420,'wii-v1420-windows-frontier-owner.yml',
+             'windows_success_wireless_frontier_full_build_v1420.py',
+             'V1420_WINDOWS_SUCCESS_FRONTIER_ROUTE'),
+            (1421,'wii-v1421-windows-wireless-owner.yml',
+             'windows_success_wireless_full_build_v1421.py',
+             'V1421_WINDOWS_SUCCESS_WIRELESS_ROUTE'),
+        ):
+            with self.subTest(version=version):
+                flow=(HERE.parents[1]/'.github/workflows'/name).read_text(encoding='utf-8')
+                for marker in (
+                    'needs: source-gates',
+                    "vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",
+                    "contains(github.event.head_commit.message, '[v"+str(version)+"-owner-run]')",
+                    'cancel-in-progress: false',
+                    'WII_ORIGINAL_DOL_ID','WII_ORIGINAL_ELF_ID',
+                    '595f176f1d24cc54ff2e8389feed12d7fb553cc2',
+                    entry,mode,
+                    'test_windows_success_wireless_owner_build_v1421.py',
+                    'Remove original inputs and generated code',
+                    'if: always()',
+                ):
+                    self.assertIn(marker,flow)
+                self.assertNotIn('upload-artifact',flow)
+                self.assertNotIn('download-artifact',flow)
+        for prev in ('wii-v1401-windows-alarm-owner.yml',
+                     'wii-v1402-windows-callback-owner.yml',
+                     'wii-v1403-windows-time-owner.yml'):
+            flow=(HERE.parents[1]/'.github/workflows'/prev).read_text(encoding='utf-8')
+            self.assertNotIn('windows_success_wireless_full_build_v1421.py (Join-Path',flow)
+            self.assertNotIn('windows_success_wireless_frontier_full_build_v1420.py (Join-Path',flow)
+
+
+if __name__=='__main__':
+    unittest.main()

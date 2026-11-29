@@ -56,3 +56,15 @@ missing original identity, wrong private macros and bounded refusal on
 Windows and Linux without proprietary inputs. **No V1420 owner-original
 execution workflow or runtime activation is created by this staging.**
 V1401/V1402/V1403 original Windows successors must be proven first.
+
+## Native Windows owner integration staged (default off)
+
+The Windows full-image build now has an independent
+`owner_native_success_wireless_frontier` mode. It calls
+`prepare_windows_success_frontier_v1420.py` only after the V1403 original
+OS-time predecessor, sets `UNDERCOVER_V1111_POSTALARM_FRONTIER=1`, and
+passes the same-process log to `windows_success_wireless_frontier_v1420.inspect`.
+The private owner gate is
+`.github/workflows/wii-v1420-windows-frontier-owner.yml`.
+No owner-original V1420 Windows callsite result is claimed by this
+staging or its source tests.
