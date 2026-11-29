@@ -472,10 +472,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         create_exi_profile(profile,encode_exi_profile(0xbeef0010,1,0x12345678,8,sram))
         env['UNDERCOVER_V501_EXI_PROFILE']=str(profile)
         print('V505_EXI_TEST_PROFILE created=1 synthetic=1 bytes=64',flush=True)
-    if requires_si_profile(scope) or owner_native_shared_post_ack:
-        # EXTERNAL_SCOPES such as os-si-handler-time intentionally do not
-        # create the old test profile. The V993 opt-in must explicitly stage
-        # its separate V1012 host response profile in that original scope.
+    if requires_si_profile(scope):
         profile=launch/'si-test-profile.txt'
         if owner_native_shared_post_ack:
             # Successful-response shared completion is a separate original

@@ -39,12 +39,13 @@ class WindowsSharedCompletionBuild(unittest.TestCase):
         from write_si_profile_v1012 import render
         from windows_startup_scope_v434 import requires_si_profile, launch_flags
         source = (HERE / 'windows_full_build_v426.py').read_text(encoding='utf-8')
-        # The private original scope used by V993 is an EXTERNAL_SCOPE,
-        # not among the legacy requires_si_profile() scopes. This explicit
-        # OR is necessary for the new profile to reach the original runtime.
-        self.assertFalse(requires_si_profile('os-si-handler-time'))
+        # requires_si_profile normalizes external original scopes to
+        # os-dsp-return, which already stages the SI profile by default.
+        # V993 changes only its fixed port response, not the scope gate.
+        self.assertTrue(requires_si_profile('os-si-handler-time'))
         self.assertEqual(launch_flags('os-si-handler-time').get('UNDERCOVER_V512_SI'),'1')
-        self.assertIn('if requires_si_profile(scope) or owner_native_shared_post_ack:',source)
+        self.assertIn('if requires_si_profile(scope):',source)
+        self.assertNotIn('if requires_si_profile(scope) or owner_native_shared_post_ack:',source)
         self.assertIn(
             "install_si(generated,host);install_tick(generated,'runtime',host);install_profile(generated,host)",
             (HERE / 'prepare_v520_si_entry.py').read_text(encoding='utf-8'))

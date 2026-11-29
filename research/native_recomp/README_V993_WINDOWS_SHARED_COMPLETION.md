@@ -31,16 +31,14 @@ cold discovery), port 1 gives the synthetic type response `090000`,
 ports 2/3 remain absent, and the original source program must still
 issue every SI request.
 
-**Scope detail:** `requires_si_profile('os-si-handler-time')` is false
-because the external-original scope historically never needed a host
-profile. The V520 installer already wires the SI session and native
-instruction ticks into that full translated image, but the normal
-Windows builder did not create an SI profile file for that scope.
-The V993-only builder condition therefore explicitly admits
-`owner_native_shared_post_ack` in addition to the older
-`requires_si_profile(scope)` scopes. This is required for
-`UNDERCOVER_V518_SI_PROFILE` to be set on the original Windows run.
-Other Windows owner-original scope defaults remain untouched. No Wii game instruction, queue item, result,
+**Scope detail:** The existing `requires_si_profile()` contract maps
+external-original scopes, including `os-si-handler-time`, to the
+`os-dsp-return` profile family. That function already returns true in the
+original Windows owner route. V520 also installs the SI session and native
+tick hooks. V993 therefore only selects the pre-existing V1012 port-1
+response data in the existing profile-file creation branch. The earlier
+attempt to widen that branch was redundant and has been reverted.
+All seven-edge original Windows owner profiles retain their defaults. No Wii game instruction, queue item, result,
 callback or original device state is injected. All seven-edge V970/V975
 runs retain their previous all-absent default and exact data.
 
