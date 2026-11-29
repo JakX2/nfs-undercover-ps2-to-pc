@@ -29,17 +29,19 @@ def preflight(root: Path, host: Path=HERE) -> None:
         raise ValueError('Windows V1401 source contract')
     directory=root/'nWiiRuntime/include/undercover'
     target=directory/'v786_private_alarm.h'
-    if (directory.is_symlink() or not directory.is_dir() or target.exists() or
-            target.is_symlink()):
+    if (directory.is_symlink() or not directory.is_dir() or
+            target.is_symlink() or not target.is_file() or
+            target.stat().st_size>1024*1024):
         raise ValueError('Windows V1401 alarm identity destination')
 
 
-def stage_alarm_identity(dol: bytes, elf: bytes, root: Path) -> Path:
+def verify_alarm_identity(dol: bytes, elf: bytes, root: Path) -> Path:
     directory=root/'nWiiRuntime/include/undercover'
     private=directory/'v958_private_second_ack.h'
     target=directory/'v786_private_alarm.h'
     if (directory.is_symlink() or not directory.is_dir() or
-            target.exists() or target.is_symlink() or private.is_symlink() or
+            target.is_symlink() or not target.is_file() or
+            target.stat().st_size>1024*1024 or private.is_symlink() or
             not private.is_file()):
         raise ValueError('Windows V1401 alarm identity destination')
     flags=private.read_text(encoding='utf-8')
@@ -54,15 +56,10 @@ def stage_alarm_identity(dol: bytes, elf: bytes, root: Path) -> Path:
     expected=append_callback(base,*callback)
     if not expected.startswith('#pragma once\n') or len(expected)>1024*1024:
         raise ValueError('Windows V1401 alarm identity')
-    try:
-        with target.open('x',encoding='utf-8',newline='\n') as f:
-            if f.write(expected)!=len(expected):
-                raise ValueError('Windows V1401 alarm identity')
-        if target.read_text(encoding='utf-8')!=expected:
-            raise ValueError('Windows V1401 alarm identity')
-    except Exception:
-        target.unlink(missing_ok=True)
-        raise
+    # V786/V789 already staged this file in the existing owner predecessor.
+    # Require exact source identity; never manufacture a second game header.
+    if target.read_text(encoding='utf-8')!=expected:
+        raise ValueError('Windows V1401 alarm identity')
     return target
 
 
@@ -72,13 +69,8 @@ def install(dol: bytes, elf: bytes, root: Path, host: Path=HERE) -> None:
         raise ValueError('Windows V1401 original input size')
     preflight(root,host)
     install_third(dol,elf,root,host)
-    identity=stage_alarm_identity(dol,elf,root)
-    try:
-        install_alarm(dol,elf,root,host)
-    except Exception:
-        # V1048 validates all original labels before writing edited code.
-        identity.unlink(missing_ok=True)
-        raise
+    verify_alarm_identity(dol,elf,root)
+    install_alarm(dol,elf,root,host)
 
 
 PUBLIC_REFUSALS=frozenset(PRIOR_REFUSALS | {

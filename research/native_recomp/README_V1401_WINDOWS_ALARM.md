@@ -20,25 +20,26 @@ The diagnostic filter also admits only the existing bounded V1048 alarm-fault, V
 
 All inputs to this audit are original-free synthetic log fixtures. It does not publish proprietary game assets, function bytes or translated code.
 
-## Original Windows alarm installer (default off)
+## Original Windows alarm identity reuse (default off)
 
-`prepare_windows_success_alarm_v1401.py` stages a proposed private Windows
-alarm successor without enabling original game execution. It reuses V1400's
-original DOL/ELF-verified successful SI transfer installer, derives the V786
-alarm identity and V789 callback expectation from the **same authenticated
-inputs**, and invokes V1048's existing root/label/call-edge validator.
+The existing original Windows handler-return precursor installs the privately
+authenticated V786 cancel-alarm header and augments it with V789's original
+callback identity. V1401 must reuse this same header, not create another or
+reinstall an overlapping V786 observer. The private
+`prepare_windows_success_alarm_v1401.py` adapter composes V1400's genuine
+successful-response transfer, verifies the existing V786/V789 header byte for
+byte against the same original DOL/ELF, then invokes V1048's existing
+native-label, call-edge and alarm-suffix installer.
 
-No older V786 native alarm binder is reinstalled over the V958 second-ACK
-route. The installer refuses an unexpected or preexisting private header,
-requires V1049 liveness proof and V1400 success identity, and cleans the
-staged identity when V1048 verification fails. All game-derived material
-stays within the private Windows runner.
+The adapter fails closed on a missing, symlinked, oversized or tampered private
+header, absence of the V1400 macro or V1049 liveness proof, and invalid
+original-code geometry. A failed V1048 preflight leaves the preexisting
+V786/V789 header untouched. All derived material remains private.
 
-`test_windows_success_alarm_build_v1401.py` verifies original-free installer
-order, exact callback composition, duplicate/tampered identity rejection,
-failure cleanup and category-only diagnostic redaction. Source tests alone
-never authorize or establish a V1401 owner-original run. Verify V1400 original
-transfer return before enabling any new original alarm execution.
+`test_windows_success_alarm_build_v1401.py` checks source-only predecessor
+order, exact identity reuse, no duplication, failure preservation, and public
+diagnostic redaction. Source tests cannot establish original Windows alarm
+execution.
 
 ## Separate Windows original execution gate (disabled)
 
