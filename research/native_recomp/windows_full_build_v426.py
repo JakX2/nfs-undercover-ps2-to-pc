@@ -474,6 +474,8 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                         if not owner_native_second_time:
                             if owner_native_shared_post_ack:
                                 env['UNDERCOVER_V989_SHARED_COMPLETION']='1'
+                                if not owner_native_success_frontier:
+                                    env['UNDERCOVER_V989_PREDICATES']='1'
                             else:
                                 env['UNDERCOVER_V970_POST_HELPER_LEAVES']='1'
                             env['UNDERCOVER_V970_POST_ACK_SEAM']='1'

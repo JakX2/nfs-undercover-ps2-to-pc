@@ -495,6 +495,14 @@ inline bool active(){return ack.stage()!=0u;}
 // guest addresses, register values, original words, or raw traces.
 [[noreturn]]inline void reject_shared(unsigned phase){
     const bool started=shared_tick!=0u;
+    // Owner-only diagnostic; no guest values, address or behavior change.
+    if(phase==2u){
+        const char* opt=std::getenv("UNDERCOVER_V989_PREDICATES");
+        if(opt&&opt[0]=='1'&&opt[1]=='\0')
+            std::cout<<"V989_SHARED_PREDICATES edge_ok="<<unsigned(calls.edge_mask()==0xf3u)
+                     <<" msr_ok="<<unsigned(calls.msr_mask()==0x03u)
+                     <<" progress_ok="<<unsigned(visits>shared_tick)<<std::endl;
+    }
     std::cout<<std::dec<<"V989_SHARED_DETAIL phase="<<phase<<" depth="<<calls.depth()
              <<" started="<<started<<" seen="<<shared_seen<<" post="<<post_seen
              <<" held="<<ack.postack_held()<<" entries="<<calls.entries()-(started?shared_entries:0u)

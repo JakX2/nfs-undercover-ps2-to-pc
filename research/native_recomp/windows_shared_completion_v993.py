@@ -33,6 +33,9 @@ DETAIL = re.compile(
     rb'entries=[0-9]{1,4} returns=[0-9]{1,4} '
     rb'msr=[0-9]{1,4} visits=[0-9]{1,4}'
 )
+PREDICATES = re.compile(
+    rb'V989_SHARED_PREDICATES edge_ok=[01] msr_ok=[01] progress_ok=[01]'
+)
 # The V960 prefix auditor cannot anticipate later-stage SI namespaces.
 # V993 must reject these records both before ACK and throughout its
 # two-marker shared-time/return suffix, not silently filter them out.
@@ -92,5 +95,5 @@ def diagnostic(line: bytes) -> bool:
         ack_diagnostic(line) or bool(SHARED.fullmatch(line)) or
         bool(POST_RESULT.fullmatch(line)) or bool(FAULT.fullmatch(line)) or
         bool(SEAM.fullmatch(line)) or bool(REFUSAL.fullmatch(line)) or
-        bool(DETAIL.fullmatch(line))
+        bool(DETAIL.fullmatch(line)) or bool(PREDICATES.fullmatch(line))
     )

@@ -1,9 +1,15 @@
 # V993 Windows native shared completion: original-execution candidate
 
 **Status, 2026-11-29:** original-free source, auditor, Windows builder, and
-private owner-only CI are staged. **No V993 original Windows execution has
-been verified.** The highest verified original Windows milestone is
-**V975**, confirmed in authenticated run 46259897812: V960 second-ACK
+private owner-only CI are staged. **V993 original Windows execution was
+attempted but failed the V989 phase-2 guard**, after the full native
+Windows executable linked successfully (run 46264980078). The original
+V960 acknowledgement passed with 48 visits; the V989 witness reached
+four entries, four returns, two MSR writes, held token, then refused
+at visit 195 with kind=12. The next diagnostic run will classify
+redacted edge/MSR predicate outcomes, without changing guest execution.
+The highest verified original Windows milestone is
+**V981**, confirmed in authenticated run 46259897812: V960 second-ACK
 48 visits, V970 post-ACK helper 130 visits and the later V975 time-helper
 44 visits in one native process. The V975 result predates the newer
 distinct-MSR-site guard's independent original-code validation.
