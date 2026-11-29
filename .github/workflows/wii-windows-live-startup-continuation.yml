@@ -56,6 +56,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Syntax-check continuation before native C++ compilation
+        shell: pwsh
+        run: |
+          python -m py_compile research/native_recomp/test_v1043_live_third_handoff.py research/native_recomp/test_windows_live_startup_workflow.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Verify native continuation CI coverage contract
         shell: pwsh
         run: |

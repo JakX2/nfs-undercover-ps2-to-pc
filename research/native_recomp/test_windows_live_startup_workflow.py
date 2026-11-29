@@ -56,6 +56,8 @@ class LiveStartupWorkflow(unittest.TestCase):
             'NFS_TEST_GUEST_ONLY_DISPATCH: ${{ matrix.dispatch }}',
             'test_windows_live_startup_workflow.py -v',
             'test_v1043_live_third_handoff.py -v',
+            'Syntax-check continuation before native C++ compilation',
+            'python -m py_compile research/native_recomp/test_v1043_live_third_handoff.py',
             'test_si_transfer_admission_native.py -v',
             'test_v1054_third_alarm_audit.py -v',
             'if ($LASTEXITCODE -ne 0) { exit 1 }',

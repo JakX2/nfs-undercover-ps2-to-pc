@@ -110,3 +110,11 @@ reject invalid counts and duplicate/mixed records, and the resume/leaf auditors
 require adjacent terminal witnesses with no unexpected trailing activity.
 These are source-level evidence checks; original Windows execution beyond V995
 remains dependent on the separate owner job.
+
+## Fast source syntax preflight
+
+The four-way native Windows/Linux continuation workflow now compiles the
+Python test module before expensive C++ admission tests. This prevents a
+malformed assertion from wasting native compile cycles and ensures the
+owner-original runner is not conflated with a synthetic test-source error.
+This preflight does not certify game execution or guest behavior.
