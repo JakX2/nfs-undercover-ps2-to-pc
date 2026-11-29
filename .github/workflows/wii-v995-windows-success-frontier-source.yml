@@ -123,10 +123,7 @@ jobs:
               $rc = $LASTEXITCODE
               if ($rc -ne 126 -or $lines.Count -ne 4 -or
                   $lines[0] -cne $ack -or $lines[1] -cne $shared -or $lines[2] -cne $post -or
-                  $lines[3] -notmatch '^V958_ACK_INVALID kind=13 stage=4 reason=[0-5] call_reason=[0-5] visits=[0-9]{1,4}
-          }
-          exit 0
-) {
+                  $lines[3] -notmatch '^V958_ACK_INVALID kind=13 stage=4 reason=[0-5] call_reason=[0-5] visits=[0-9]{1,4}$') {
                 Write-Output "V997_MSVC_REFUSAL mode=$mode case=$case refused=0 original_execution=0"
                 exit 1
               }
@@ -163,10 +160,7 @@ jobs:
             $rc = $LASTEXITCODE
             if ($rc -ne 126 -or $lines.Count -ne 4 -or
                 $lines[0] -cne $ack -or $lines[1] -cne $errPost -or $lines[2] -cne $errDone -or
-                $lines[3] -notmatch '^V958_ACK_INVALID kind=16 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}
-          }
-          exit 0
-) {
+                $lines[3] -notmatch '^V958_ACK_INVALID kind=16 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$') {
               Write-Output "V997_MSVC_ERROR_REFUSAL mode=$mode refused=0 original_execution=0"
               exit 1
             }
