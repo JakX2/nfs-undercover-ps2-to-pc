@@ -55,7 +55,7 @@ def stage_alarm_identity(dol: bytes, elf: bytes, root: Path) -> Path:
     if not expected.startswith('#pragma once\n') or len(expected)>1024*1024:
         raise ValueError('Windows V1401 alarm identity')
     try:
-        with target.open('xb',encoding='utf-8',newline='\n') as f:
+        with target.open('x',encoding='utf-8',newline='\n') as f:
             if f.write(expected)!=len(expected):
                 raise ValueError('Windows V1401 alarm identity')
         if target.read_text(encoding='utf-8')!=expected:
