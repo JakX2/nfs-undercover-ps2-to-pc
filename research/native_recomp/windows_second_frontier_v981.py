@@ -24,7 +24,7 @@ FAULT=re.compile(
     rb'V958_ACK_INVALID kind=11 stage=[0-5] reason=[0-5] '
     rb'call_reason=[0-5] visits=[0-9]{1,4}'
 )
-SCOPED=(b'V981_',b'V975_',b'V967_',b'V958_',b'V951_',
+SCOPED=(b'V960_',b'V970_',b'V981_',b'V975_',b'V989_',b'V967_',b'V958_',b'V951_',
         b'V939_',b'V932_',b'V922_',b'WINDOWS_RFI_CONTEXT_JOIN',
         b'V1034_',b'V1037_',b'V1040_')
 

@@ -48,6 +48,8 @@ class WindowsSecondTimeAudit(unittest.TestCase):
 
     def test_later_frontier_or_shared_mode_cannot_precede_v975_terminal(self):
         for marker in (
+            b'V960_WINDOWS_ACK exit=zero v954_prefix_valid=1',
+            b'V970_POST_ACK_SEAM guard=1 saved_frame=1 depth=1 visits=57 boot_verified=0',
             b'V981_TRANSFER_FRONTIER type=1 idle=1 queue_match=1 '
             b'callback_known=1 admitted=1 visits=1 token_preserved=1 '
             b'saved_fields=38 call_executed=0 boot_verified=0',

@@ -82,6 +82,22 @@ class WindowsPostAckAudit(unittest.TestCase):
                 self.assertIn('v960_prefix_valid=1',row)
                 self.assertIn('original_helper_return=0',row)
 
+    def test_future_stage_marker_before_original_ack_refused(self):
+        # The predecessor audit alone ignores some later-stage namespaces.
+        # Chaining must not launder them into a V970 original return.
+        ack=b'V958_ACK_BEGIN original_handler=1 exclusive_device=1'
+        for marker in (
+            b'V960_WINDOWS_ACK exit=zero v954_prefix_valid=1',
+            b'V975_TIME_RESULT original_time=1 original_leaves=3',
+            b'V981_TRANSFER_FRONTIER type=1 idle=1',
+            b'V989_SHARED_TIME_RESULT original_time=1 leaves=3',
+        ):
+            with self.subTest(marker=marker[:16]):
+                prefix=v960_sample().replace(ack,marker+b'\n'+ack)
+                row,ok=inspect(prefix+RESULT+b'\n',0)
+                self.assertFalse(ok,row)
+                self.assertIn('v960_prefix_valid=0',row)
+
     def test_timeout_nonzero_and_diagnostics(self):
         for rc in (1,126,-1073741819):
             row,ok=inspect(sample(),rc)

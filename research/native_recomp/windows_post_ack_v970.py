@@ -26,7 +26,8 @@ SEAM=re.compile(
     rb'V970_POST_ACK_SEAM guard=[01] saved_frame=[01] '
     rb'depth=[0-8] visits=[0-9]{1,4} boot_verified=0'
 )
-SCOPED=(b'V970_',b'V975_',b'V981_',b'V989_',b'V967_',b'V958_',b'V951_',b'V939_',b'V932_',b'V922_',
+PRE_ACK_SCOPED=(b'V967_',b'V960_',b'V970_',b'V975_',b'V981_',b'V989_')
+SCOPED=(b'V960_',b'V970_',b'V975_',b'V981_',b'V989_',b'V967_',b'V958_',b'V951_',b'V939_',b'V932_',b'V922_',
         b'WINDOWS_RFI_CONTEXT_JOIN')
 
 def inspect(raw:bytes,rc:int,timed_out:bool=False)->tuple[str,bool]:
@@ -40,7 +41,8 @@ def inspect(raw:bytes,rc:int,timed_out:bool=False)->tuple[str,bool]:
     visits=0
     if len(hits)==1 and not timed_out:
         i=hits[0]
-        if not any(row.startswith(b'V967_') for row in rows[:i+1]):
+        # Future-phase events and derived audit lines must not precede the ACK.
+        if not any(row.startswith(PRE_ACK_SCOPED) for row in rows[:i+1]):
             _,prefix_valid=inspect_ack(b'\n'.join(rows[:i+1])+b'\n',0,False)
             tail=rows[i+1:]
             scoped=[line for line in tail if line.startswith(SCOPED)]

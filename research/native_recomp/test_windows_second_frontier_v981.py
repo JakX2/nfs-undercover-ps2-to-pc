@@ -73,6 +73,20 @@ class WindowsSecondFrontier(unittest.TestCase):
             with self.subTest(tail=log[-115:]):
                 self.assertFalse(inspect(log,0)[1])
 
+    def test_cross_mode_records_cannot_be_ignored_before_frontier(self):
+        # Do not accept a later frontier after a second, intervening phase
+        # marker that is outside the expected V975 -> V981 sequence.
+        for marker in (
+            b'V960_WINDOWS_ACK exit=zero v954_prefix_valid=1',
+            b'V970_POST_ACK_SEAM guard=1 saved_frame=1 depth=1 visits=57 boot_verified=0',
+            b'V989_SHARED_TIME_RESULT original_time=1 leaves=3',
+        ):
+            with self.subTest(marker=marker[:16]):
+                row,ok=inspect(sample().replace(GOOD,marker+b'\n'+GOOD),0)
+                self.assertFalse(ok,row)
+                self.assertIn('v975_prefix_valid=1',row)
+                self.assertIn('original_transfer_callsite=0',row)
+
     def test_bad_exits_timeout_and_category_only_diagnostics(self):
         for rc in (1,126,-1073741819):
             row,ok=inspect(sample(),rc)
