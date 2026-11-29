@@ -7,6 +7,9 @@ on:
       - '.github/workflows/wii-v1402-windows-callback-source.yml'
       - 'research/native_recomp/windows_success_callback_v1402.py'
       - 'research/native_recomp/test_windows_success_callback_v1402.py'
+      - 'research/native_recomp/prepare_windows_success_callback_v1402.py'
+      - 'research/native_recomp/test_windows_success_callback_build_v1402.py'
+      - 'research/native_recomp/prepare_v1097_after_alarm.py'
       - 'research/native_recomp/windows_success_alarm_v1401.py'
       - 'research/native_recomp/test_windows_success_alarm_v1401.py'
       - 'research/native_recomp/windows_success_third_v1400.py'
@@ -37,7 +40,8 @@ jobs:
         run: |
           foreach ($spec in @('test_windows_success_third_v1400.py',
                               'test_windows_success_alarm_v1401.py',
-                              'test_windows_success_callback_v1402.py')) {
+                              'test_windows_success_callback_v1402.py',
+                              'test_windows_success_callback_build_v1402.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
