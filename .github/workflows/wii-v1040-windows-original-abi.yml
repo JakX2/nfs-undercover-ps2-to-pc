@@ -1,0 +1,106 @@
+name: Wii V1040 Original Windows SI Queue and ABI Census
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v1040-windows-original-abi.yml'
+      - 'research/native_recomp/README_V1040_WINDOWS_TRANSFER_ABI.md'
+      - 'research/native_recomp/windows_transfer_abi_v1040.py'
+      - 'research/native_recomp/windows_transfer_abi_full_build_v1040.py'
+      - 'research/native_recomp/test_windows_transfer_abi_build_v1040.py'
+      - 'research/native_recomp/test_windows_transfer_abi_owner_v1040.py'
+      - 'research/native_recomp/windows_full_build_v426.py'
+permissions:
+  contents: read
+concurrency:
+  group: v1040-original-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  source-gates:
+    concurrency:
+      group: v1040-source-${{ github.ref }}-${{ github.event_name }}-${{ matrix.os }}
+      cancel-in-progress: ${{ github.event_name == 'push' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate V975 to V981 to V1040 original-free owner contract
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_windows_second_time_v975.py',
+                              'test_windows_second_frontier_v981.py',
+                              'test_windows_transfer_abi_v1040.py',
+                              'test_windows_transfer_abi_build_v1040.py',
+                              'test_windows_transfer_abi_owner_v1040.py')) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+  owner-original-windows:
+    concurrency:
+      group: v1040-private-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: false
+    needs: source-gates
+    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v1040-owner-run]')))
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 59e8af244d1e8105a04029ec35b95baf34fc5084
+          path: owner-staging
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --quiet 'gdown==5.2.0'
+      - name: Authenticate private DOL and ELF
+        env:
+          WII_ORIGINAL_DOL_ID: ${{ secrets.WII_ORIGINAL_DOL_ID }}
+          WII_ORIGINAL_ELF_ID: ${{ secrets.WII_ORIGINAL_ELF_ID }}
+        shell: pwsh
+        run: |
+          python owner-staging/research/cloud_ghidra/stage_owner_wii_gdown.py (Join-Path $env:RUNNER_TEMP 'native-v1040-originals')
+          exit $LASTEXITCODE
+      - name: Fetch SHA-pinned NWii native translator
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'native-v1040-nwii'
+          git init -q $root
+          git -C $root remote add origin https://github.com/BlackLineInteractive/NWiiRecomp.git
+          git -C $root fetch -q --depth 1 origin 595f176f1d24cc54ff2e8389feed12d7fb553cc2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git -C $root checkout -q --detach FETCH_HEAD
+          exit $LASTEXITCODE
+      - name: Translate link execute and audit original Windows queue ABI
+        shell: pwsh
+        run: |
+          $original = Join-Path $env:RUNNER_TEMP 'native-v1040-originals'
+          python research/native_recomp/windows_transfer_abi_full_build_v1040.py (Join-Path $env:RUNNER_TEMP 'native-v1040-nwii') (Join-Path $env:RUNNER_TEMP 'native-v1040-image') --owner-dol (Join-Path $original 'NfsMWRelease.dol') --owner-elf (Join-Path $original 'NfsMWRelease.elf')
+          $rc = $LASTEXITCODE
+          if ($rc -ne 0) {
+            $log = Join-Path $env:RUNNER_TEMP 'native-v1040-image/second_frontier_observer.log'
+            if (Test-Path $log -PathType Leaf) {
+              foreach ($line in (Get-Content -LiteralPath $log)) {
+                if ($line -match '^V981_WINDOWS_FRONTIER_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
+                  Write-Output $line
+                }
+              }
+            }
+          }
+          exit $rc
+      - name: Remove original inputs and generated code
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($folder in @('native-v1040-originals','native-v1040-nwii','native-v1040-image')) {
+            $p = Join-Path $env:RUNNER_TEMP $folder
+            if (Test-Path $p) { Remove-Item -Recurse -Force $p }
+          }
