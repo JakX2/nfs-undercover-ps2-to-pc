@@ -1,13 +1,8 @@
-# V995 Windows successful-response frontier: original-free audit preparation
+# V995 Windows successful-response frontier: original owner test in progress
 
-**Status, 2026-11-29:** Read-only V995 Windows evidence audit, a separate
-default-disabled private Windows builder wrapper, and original-free
-Linux/Windows source tests. No V995 owner-original execution has been
-launched or verified. The last confirmed original-game Windows milestone
-is **V981** (run 46264904581), at the original fourth SI callsite with
-`queue_match=0 admitted=0 call_executed=0`. The independently attempted
-V993 successful-response shared completion (run 46264980078) built and
-linked but refused at V989 phase 2; its shared-time return is not verified.
+**Status, 2026-11-29:** The separate [V995 owner Windows run 46296218687](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46296218687) passed Linux and Windows source gates and entered authenticated native Windows translation/link/execution. Its owner-original Windows job was still in progress at the last verification; **no V995 original branch outcome is promoted**.
+
+The predecessor V993 successful-response original return **is now verified** in [run 46274867183](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274867183), with original shared-time and helper returns (44/167 visits, 38 preserved fields, two MSR sites, held token). Independently, [V1040 run 46274127615](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274127615) proved an unchanged occupied fourth SI queue slot with only timing-tail mismatch 0xC0, admission class 2, **no executed transfer**. V995's existing branch-4 auditor still uses its distinct legacy four-predicate admission rule; the new original-free regression rejects attempts to convert V1040's read-only class-2 result into a V995 executed/admitted call.
 
 ## Future native evidence requirements
 
@@ -54,8 +49,9 @@ The owner wrapper is connected only to the independently gated
 `wii-v995-windows-original-success.yml` workflow. Its private job
 requires `vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'` and an explicit
 `[v995-owner-run]` research-branch push marker (or authorized dispatch);
-ordinary source-only pushes skip private execution. No V995 private
-original execution has been requested in this change.
+ordinary source-only pushes skip private execution. The gated original [run 46296218687](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46296218687)
+was explicitly requested and is not considered verified until its strict
+same-process Windows branch audit completes.
 
 This is not a V995 original execution milestone. First native boot,
 first frame and playable gameplay remain unverified.
