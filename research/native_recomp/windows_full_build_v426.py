@@ -34,7 +34,7 @@ from windows_shared_completion_v993 import inspect as inspect_shared_post_ack
 from windows_second_time_v975 import inspect as inspect_second_time
 from windows_second_frontier_v981 import inspect as inspect_second_frontier
 from windows_success_frontier_v995 import inspect as inspect_success_frontier
-from windows_transfer_abi_v1040 import inspect as inspect_transfer_abi
+from windows_transfer_abi_v1040 import inspect as inspect_transfer_abi, inspect_success as inspect_success_transfer_abi
 from windows_progression_matrix_v757 import run as run_progression, run_native_rfi as run_post_rfi, ProgressionFailure, full_image_environment, stage_environment, STAGES
 
 HOST=Path(__file__).resolve().parent
@@ -231,7 +231,7 @@ def transfer_abi_scope(enabled: bool, *, frontier: bool, time: bool,
     flags=(frontier,time,post_ack,second_ack,native_rfi,second_vector,
            second_dispatch,shared,success,progression,synthetic)
     if (any(type(x) is not bool for x in flags) or
-            not all(flags[:7]) or any(flags[7:]) or
+            not all(flags[:7]) or shared!=success or progression or synthetic or
             scope!='os-si-handler-time'):
         raise BuildError('transfer_abi_scope')
 
@@ -562,7 +562,10 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             markers==[b'V426_SYNTHETIC_SWAP verified=1'])
     else:
         if owner_native_transfer_abi:
-            row,ok=inspect_transfer_abi(raw,rc,launch_status['expired'])
+            if owner_native_success_frontier:
+                row,ok=inspect_success_transfer_abi(raw,rc,launch_status['expired'])
+            else:
+                row,ok=inspect_transfer_abi(raw,rc,launch_status['expired'])
         elif owner_native_success_frontier:
             row,ok=inspect_success_frontier(raw,rc,launch_status['expired'])
         elif owner_native_second_frontier:
@@ -630,7 +633,10 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             if diag:print(diag,flush=True)
         if scope=='os-si-handler-time':
             if owner_native_transfer_abi:
-                from windows_transfer_abi_v1040 import diagnostic as handler_time_diagnostic
+                if owner_native_success_frontier:
+                    from windows_transfer_abi_v1040 import diagnostic_success as handler_time_diagnostic
+                else:
+                    from windows_transfer_abi_v1040 import diagnostic as handler_time_diagnostic
             elif owner_native_success_frontier:
                 from windows_success_frontier_v995 import diagnostic as handler_time_diagnostic
             elif owner_native_second_frontier:

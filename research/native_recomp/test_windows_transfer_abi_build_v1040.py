@@ -19,6 +19,7 @@ class WindowsTransferAbiBuilder(unittest.TestCase):
     def test_strict_scope_and_predecessors(self):
         self.assertIsNone(transfer_abi_scope(True,**VALID))
         self.assertIsNone(transfer_abi_scope(False,**VALID))
+        self.assertIsNone(transfer_abi_scope(True,**dict(VALID,shared=True,success=True)))
         for key in ('frontier','time','post_ack','second_ack',
                     'native_rfi','second_vector','second_dispatch'):
             with self.subTest(missing=key),self.assertRaises(BuildError):

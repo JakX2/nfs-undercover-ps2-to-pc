@@ -111,13 +111,13 @@ int main(int argc,char** argv){
     c.mmu.words[v958::context+128]=0;
     c.mmu.words[v958::context+132]=c.lr;c.mmu.words[v958::context+136]=c.ctr;c.mmu.words[v958::context+140]=c.xer;
     c.mmu.words[v958::context+408]=c.pc;c.mmu.words[v958::context+412]=c.msr;
-    const bool abi_probe=mode.starts_with("error-abi");
+    const bool abi_probe=mode.starts_with("error-abi")||mode.starts_with("success-abi");
     constexpr uint32_t Cmd=0x8000d100u,Resp=0x8000d200u;
     const std::array<uint32_t,8> args{2,Cmd,1,Resp,3,v958::transfer_callback,0,3948};
     if(abi_probe){
         for(unsigned i=0;i<32;++i)c.mmu.words[v958::transfer_slots+4*i]=0;
         for(unsigned i=0;i<8;++i)c.mmu.words[v958::transfer_slots+64+4*i]=args[i];
-        if(mode=="error-abi-core"||mode=="error-abi-live-core")c.mmu.words[v958::transfer_slots+64+4]^=4u;
+        if(mode=="error-abi-core"||mode=="error-abi-live-core"||mode=="success-abi-core")c.mmu.words[v958::transfer_slots+64+4]^=4u;
     }
     c.pc=H;c.msr=0x32u;
 #ifdef UNDERCOVER_V1145_PRIVATE_POSTALARM_HANDLER_RETURN
@@ -158,7 +158,7 @@ int main(int argc,char** argv){
     }
     if(mode=="frame-after-ack")c.mmu.words[v958::context+124]^=1u;
     const bool success_prelude=mode=="callback-prelude"||mode=="direct-prelude"||
-                               mode=="callback-prelude-repeat";
+                               mode=="callback-prelude-repeat"||mode.starts_with("success-abi");
     if(success_prelude){
         // Original-free instruction-effect reconstruction of the earlier
         // authenticated edge-2 call before the V989 edge-7 shared call.
@@ -224,8 +224,8 @@ int main(int argc,char** argv){
     for(unsigned i=0;i<5;++i)c.mmu.words[v958::transfer_data+4*i]=0xffffffffu;
     c.mmu.words[Cmd]=0;c.mmu.words[Resp]=0;
     for(unsigned i=0;i<8;++i){c.gpr[3+i]=args[i];if(!abi_probe)c.mmu.words[v958::transfer_slots+64+4*i]=args[i];}
-    if(abi_probe&&mode!="error-abi-exact"&&mode!="error-abi-live-exact")c.gpr[10]=0u;
-    if(mode=="error-abi-changed"||mode=="error-abi-live-changed")c.mmu.words[v958::transfer_slots+64+28]^=1u;
+    if(abi_probe&&mode!="error-abi-exact"&&mode!="error-abi-live-exact"&&mode!="success-abi-exact")c.gpr[10]=0u;
+    if(mode=="error-abi-changed"||mode=="error-abi-live-changed"||mode=="success-abi-changed")c.mmu.words[v958::transfer_slots+64+28]^=1u;
     if(mode=="direct-mismatch")c.mmu.words[v958::transfer_slots+64+28]^=1;
 #ifdef UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE
     if(mode.starts_with("error-abi-live")){

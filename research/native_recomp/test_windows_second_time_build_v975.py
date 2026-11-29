@@ -52,7 +52,10 @@ class WindowsSecondTimeBuild(unittest.TestCase):
         self.assertIn('calls.edge_mask()!=0x77u||calls.msr_mask()!=0x03u',header)
         self.assertIn('calls.edge_visits(4u+i)==time_leaf_baseline[i]+1u',header)
         self.assertIn('calls.msr_visits(i)==time_msr_baseline[i]+1u',header)
-        self.assertIn('calls.entries()!=6u||calls.returns()!=6u||calls.msr_writes()!=2u',header)
+        # The shared-success branch introduced line wrapping around the
+        # unchanged legacy counts; formatting is not a runtime contract.
+        self.assertIn('calls.entries()!=6u||calls.returns()!=6u||calls.msr_writes()!=2u',
+                      ''.join(header.split()))
         self.assertIn('reject(9);',header)
         probe=(HERE/'test_second_frontier_mmio_v984.cpp').read_text(encoding='utf-8')
         self.assertIn('mode!="post-time-skip-leaves"',probe)

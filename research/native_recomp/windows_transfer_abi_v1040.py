@@ -13,6 +13,15 @@ FAULT = re.compile(rb'V958_ACK_INVALID kind=18 stage=[0-5] reason=[0-5] call_rea
 
 
 def inspect(raw: bytes, rc: int, timed_out: bool = False) -> tuple[str, bool]:
+    return _inspect(raw, rc, timed_out, successful_response=False)
+
+
+def inspect_success(raw: bytes, rc: int, timed_out: bool = False) -> tuple[str, bool]:
+    """Require the successful V995 direct branch from this same process."""
+    return _inspect(raw, rc, timed_out, successful_response=True)
+
+
+def _inspect(raw: bytes, rc: int, timed_out: bool, *, successful_response: bool) -> tuple[str, bool]:
     if (type(raw) is not bytes or len(raw)>MAX_LOG or type(rc) is not int or
             type(timed_out) is not bool):
         raise ValueError('Windows V1040 audit input')
@@ -22,8 +31,19 @@ def inspect(raw: bytes, rc: int, timed_out: bool = False) -> tuple[str, bool]:
     mismatch=changed=decision=timing=unchanged=visits=0
     if len(hits)==1 and not timed_out:
         i=hits[0]
-        _,prefix=inspect_time(b'\n'.join(rows[:i+1])+b'\n',0,False)
         tail=rows[i+1:]
+        if successful_response:
+            # Strip only the three exact ABI diagnostic records when
+            # validating the predecessor. Preserve every original V995
+            # execution record, including its direct-transfer frontier.
+            from windows_success_frontier_v995 import inspect as inspect_success_frontier
+            if (len(tail)==4 and DETAIL.fullmatch(tail[0]) and
+                    HISTORY.fullmatch(tail[1]) and FRONTIER.fullmatch(tail[2]) and
+                    ABI.fullmatch(tail[3])):
+                _,prefix=inspect_success_frontier(
+                    b'\n'.join(rows[:i+1]+[tail[2]])+b'\n',0,False)
+        else:
+            _,prefix=inspect_time(b'\n'.join(rows[:i+1])+b'\n',0,False)
         if prefix and rc==0 and len(tail)==4:
             d,h,f,a=(DETAIL.fullmatch(tail[0]),HISTORY.fullmatch(tail[1]),
                       FRONTIER.fullmatch(tail[2]),ABI.fullmatch(tail[3]))
@@ -67,8 +87,10 @@ def inspect(raw: bytes, rc: int, timed_out: bool = False) -> tuple[str, bool]:
                         valid=True
     exit_reason=('timeout' if timed_out else 'zero' if rc==0 else
                  'exception' if rc<0 or rc>=0xC0000000 else 'other')
+    tag='V1040_WINDOWS_SUCCESS_ABI' if successful_response else 'V1040_WINDOWS_ABI'
+    predecessor='v995' if successful_response else 'v975'
     return (
-        f'V1040_WINDOWS_ABI exit={exit_reason} v975_prefix_valid={int(prefix)} '
+        f'{tag} exit={exit_reason} {predecessor}_prefix_valid={int(prefix)} '
         f'original_transfer_callsite={int(valid)} mismatch_mask={mismatch} '
         f'queue_changed={changed} admission={decision} timing_only={timing} '
         f'unchanged_slot={unchanged} visits={visits} call_executed=0 boot_verified=0',
@@ -82,3 +104,8 @@ def diagnostic(line: bytes) -> bool:
         bool(HISTORY.fullmatch(line)) or bool(ABI.fullmatch(line)) or
         bool(FAULT.fullmatch(line))
     )
+
+
+def diagnostic_success(line: bytes) -> bool:
+    from windows_success_frontier_v995 import diagnostic as success_diagnostic
+    return diagnostic(line) or success_diagnostic(line)

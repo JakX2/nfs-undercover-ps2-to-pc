@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/wii-v995-windows-success-frontier-source.yml'
       - 'research/native_recomp/windows_success_frontier_v995.py'
+      - 'research/native_recomp/windows_transfer_abi_v1040.py'
+      - 'research/native_recomp/test_windows_success_transfer_abi.py'
       - 'research/native_recomp/test_windows_success_frontier_v995.py'
       - 'research/native_recomp/windows_shared_completion_v993.py'
       - 'research/native_recomp/test_windows_shared_completion_v993.py'
@@ -46,6 +48,7 @@ jobs:
         run: |
           foreach ($spec in @('test_windows_shared_completion_v993.py',
                               'test_windows_success_frontier_v995.py',
+                              'test_windows_success_transfer_abi.py',
                               'test_windows_success_build_v995.py',
                               'test_windows_shared_build_v993.py',
                               'test_windows_second_frontier_build_v981.py',
@@ -199,5 +202,26 @@ jobs:
             Write-Output "V997_MSVC_ERROR_REFUSAL mode=$mode refused=1 original_execution=0"
             Remove-Item Env:UNDERCOVER_V1015_ERROR_COMPLETION -ErrorAction SilentlyContinue
             Remove-Item Env:UNDERCOVER_V1021_ERROR_FRONTIER -ErrorAction SilentlyContinue
+            $env:UNDERCOVER_V1034_QUEUE_DETAIL='1'
+            $env:UNDERCOVER_V1040_SIX_ARGS='1'
+            foreach ($case in @('exact','tail','core','changed')) {
+              $lines = @(& $exe "success-abi-$case" 2>&1)
+              $rc = $LASTEXITCODE
+              $admission = if ($case -eq 'exact') { 1 } elseif ($case -eq 'tail') { 2 } else { 0 }
+              $timing = [int]($case -eq 'tail')
+              $unchanged = [int]($case -ne 'changed')
+              $abi = "V1040_TRANSFER_ABI admission=$admission timing_only=$timing unchanged_slot=$unchanged call_executed=0 boot_verified=0"
+              if ($rc -ne 0 -or $lines.Count -ne 8 -or
+                  $lines[0] -cne $ack -or $lines[1] -cne $shared -or
+                  $lines[2] -notmatch '^V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=[1-9][0-9]* handler_instruction_executed=0 boot_verified=0$' -or
+                  $lines[2] -ceq $post -or $lines[3] -cne $time -or
+                  $lines[4] -notmatch '^V1034_QUEUE_DETAIL ' -or
+                  $lines[5] -notmatch '^V1037_QUEUE_HISTORY ' -or
+                  $lines[6] -notmatch '^V981_TRANSFER_FRONTIER .* call_executed=0 boot_verified=0$' -or
+                  $lines[7] -cne $abi) { exit 1 }
+            }
+            Remove-Item Env:UNDERCOVER_V1034_QUEUE_DETAIL
+            Remove-Item Env:UNDERCOVER_V1040_SIX_ARGS
+            Write-Output "V997_MSVC_SUCCESS_ABI mode=$mode cases=4 original_execution=0"
           }
           exit 0

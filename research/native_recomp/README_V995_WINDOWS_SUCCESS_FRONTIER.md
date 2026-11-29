@@ -1,12 +1,12 @@
-# V995 Windows successful-response frontier: original owner test in progress
+# V995 Windows successful-response frontier: original direct branch verified
 
-**Status, 2026-11-29:** The separate [V995 owner Windows run 46296218687](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46296218687) passed Linux and Windows source gates and entered authenticated native Windows translation/link/execution. Its owner-original Windows job was still in progress at the last verification; **no V995 original branch outcome is promoted**.
+**Status, 2026-11-29:** The [V995 owner Windows run 46296218687](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46296218687) **passed** its authenticated native Windows audit. One process reached shared-time return (44 visits), completion-helper return (167), later time-helper return (44), then branch 4 at the direct-transfer frontier (15). The terminal result was `queue_match=0 admitted=0 call_executed=0 boot_verified=0`. The callback branch was not taken; the fourth SI transfer remains unexecuted.
 
 The predecessor V993 successful-response original return **is now verified** in [run 46274867183](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274867183), with original shared-time and helper returns (44/167 visits, 38 preserved fields, two MSR sites, held token). Independently, [V1040 run 46274127615](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274127615) proved an unchanged occupied fourth SI queue slot with only timing-tail mismatch 0xC0, admission class 2, **no executed transfer**. V995's existing branch-4 auditor still uses its distinct legacy four-predicate admission rule; the new original-free regression rejects attempts to convert V1040's read-only class-2 result into a V995 executed/admitted call.
 
-## Future native evidence requirements
+## Native evidence requirements
 
-A future opt-in owner-original run must produce one uninterrupted V960
+An opt-in owner-original run must produce one uninterrupted V960
 second acknowledgement, V989 completion-local shared-time return, and
 V967 helper return. `windows_success_frontier_v995.py` reuses V993's
 same-process Windows prefix auditor, then accepts exactly one terminal:
@@ -50,11 +50,10 @@ The owner wrapper is connected only to the independently gated
 requires `vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'` and an explicit
 `[v995-owner-run]` research-branch push marker (or authorized dispatch);
 ordinary source-only pushes skip private execution. The gated original [run 46296218687](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46296218687)
-was explicitly requested and is not considered verified until its strict
-same-process Windows branch audit completes.
+completed its strict same-process Windows branch audit successfully.
 
-This is not a V995 original execution milestone. First native boot,
-first frame and playable gameplay remain unverified.
+This verifies the V995 original direct-call boundary, not execution of that
+call. First native boot, first frame and playable gameplay remain unverified.
 
 ## Earlier time call and V967 handler return
 
@@ -73,3 +72,22 @@ and distinct MSR site. Any duplicate earlier edge or missing leaf remains
 fail-closed. When V989 shared mode is disabled, the original V970/V975/V981
 six-entry, two-MSR and 0x77 mask requirements remain unchanged. This is
 original-free research, not a V995 original Windows milestone.
+
+## Successful-response queue ABI census
+
+The next read-only owner mode reuses the verified V995 installer with
+`windows_transfer_abi_full_build_v1040.py --successful-response`.
+It enables the existing queue history and six-argument diagnostics, but
+never enables the third-transfer route. The auditor requires the same
+V993 shared-success -> V967 -> V975 -> V981 chain from one process,
+plus exactly the queue detail, history and terminal ABI records. It
+cannot substitute the independently verified no-response V1040 prefix.
+Both modes use the same queue consistency and admission checks.
+
+The separate `wii-windows-success-abi.yml` workflow requires the existing
+private-input gate and an explicit `[success-abi-owner-run]` research-branch
+push or manual dispatch. Source checks and synthetic native tests precede
+an owner run. The V997 fixture covers full-match, timing-tail, core-field
+and changed-slot cases on the successful double-time route, in addition
+to all existing no-response cases. A successful census will classify this
+path only; it will not establish original transfer execution.
