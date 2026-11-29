@@ -91,3 +91,7 @@ an owner run. The V997 fixture covers full-match, timing-tail, core-field
 and changed-slot cases on the successful double-time route, in addition
 to all existing no-response cases. A successful census will classify this
 path only; it will not establish original transfer execution.
+
+## Successful-path owner census request
+
+The source gates passed on Linux and Windows in [run 46300217205](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46300217205). The native synthetic suite also passed in [run 46300216879](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46300216879): GCC ASan/UBSan and native MSVC guest-only/legacy modes, including all four successful-path ABI cases. After those results, one authenticated read-only successful-path census is requested through the explicit owner gate. Its result remains pending; the transfer itself is still disabled.
