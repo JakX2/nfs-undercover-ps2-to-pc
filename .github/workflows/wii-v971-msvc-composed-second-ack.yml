@@ -8,6 +8,7 @@ on:
       - 'research/native_recomp/prepare_windows_composed_ack_v971.py'
       - 'research/native_recomp/test_prepare_windows_composed_ack_v971.py'
       - 'research/native_recomp/test_second_ack_mmio_v964.cpp'
+      - 'research/native_recomp/test_post_second_ack_v961.cpp'
       - 'research/native_recomp/prepare_v958_second_ack.py'
       - 'research/native_recomp/wii_si_binding_v512.h'
       - 'research/native_recomp/wii_second_ack_live_v958.h'
@@ -76,6 +77,19 @@ jobs:
                   $bad[0] -notmatch '^V958_ACK_INVALID kind=[1-8] stage=[0-3] reason=[0-5] call_reason=[0-5] visits=[0-9]{1,4}$') { exit 1 }
             }
             Remove-Item Env:UNDERCOVER_V958_SECOND_ACK -ErrorAction SilentlyContinue
+            $successor = Join-Path $scratch "build/Release/v972_successor_$mode.exe"
+            if (-not (Test-Path $successor -PathType Leaf)) { exit 1 }
+            $successorResult = @(& $successor 2>&1)
+            $rc = $LASTEXITCODE
+            if ($rc -ne 0 -or $successorResult.Count -ne 4 -or
+                $successorResult[0] -ne 'V961_POST_SECOND_ACK valid=8 refused=12 real_device=1 original_execution=0' -or
+                $successorResult[1] -ne 'V993_SUCCESSOR_BINDING changed_word_refused=1 stale_poll_refused=1 original_execution=0' -or
+                $successorResult[2] -ne 'V997_OUTER_DISPATCH valid=1 refused=4 original_execution=0' -or
+                $successorResult[3] -ne 'V1008_RFI_HELD_SNAPSHOT valid=3 refused=5 read_only=1 original_execution=0') {
+              Write-Output "V972_MSVC_SUCCESSOR mode=$mode verified=0 rc=$rc rows=$($successorResult.Count)"
+              exit 1
+            }
+            Write-Output "V972_MSVC_SUCCESSOR mode=$mode valid=8 refused=12 dispatch_valid=1 dispatch_refused=4 rfi_valid=3 rfi_refused=5 original_execution=0"
             Write-Output "V971_MSVC_COMPOSED mode=$mode ack=2 post=1 post_refusal=1 mmio_refused=8 disabled=1 original_execution=0"
           }
           exit 0

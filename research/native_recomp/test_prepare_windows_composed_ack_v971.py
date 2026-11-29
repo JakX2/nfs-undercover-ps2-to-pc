@@ -21,6 +21,8 @@ class ComposedAckSource(unittest.TestCase):
             self.assertNotIn(SEAM,device)
             self.assertEqual((out/'probe.cpp').read_bytes(),
                              (Path(__file__).parent/'test_second_ack_mmio_v964.cpp').read_bytes())
+            self.assertEqual((out/'successor.cpp').read_bytes(),
+                             (Path(__file__).parent/'test_post_second_ack_v961.cpp').read_bytes())
             self.assertEqual((out/'v958_private_second_ack.h').read_bytes(),
                              (Path(__file__).parent/'synthetic_second_ack_expectations_v959.h').read_bytes())
             with self.assertRaises(ValueError):

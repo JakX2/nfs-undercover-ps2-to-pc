@@ -30,6 +30,18 @@ foreach(MODE IN ITEMS guest_only legacy)
   if(MSVC)
     target_compile_options(v971_mmio_${MODE} PRIVATE /W4 /EHsc)
   endif()
+  # Device-stage-four post-ACK successor and RFI-held snapshots.
+  add_executable(v972_successor_${MODE} successor.cpp)
+  target_compile_features(v972_successor_${MODE} PRIVATE cxx_std_20)
+  target_include_directories(v972_successor_${MODE} PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
+  if(MODE STREQUAL "guest_only")
+    target_compile_definitions(v972_successor_${MODE} PRIVATE UNDERCOVER_WII_GUEST_ONLY_DISPATCH=1)
+  else()
+    target_compile_definitions(v972_successor_${MODE} PRIVATE UNDERCOVER_WII_GUEST_ONLY_DISPATCH=0)
+  endif()
+  if(MSVC)
+    target_compile_options(v972_successor_${MODE} PRIVATE /W4 /EHsc)
+  endif()
 endforeach()
 '''
 
@@ -47,7 +59,9 @@ def stage(dest:Path,host:Path=HERE)->int:
     if (len(headers)<30 or
             any(not x.is_file() or x.is_symlink() or x.stat().st_size>4*1024*1024 for x in headers) or
             any(not (host/name).is_file() or (host/name).is_symlink() for name in required) or
-            not (host/'test_second_ack_mmio_v964.cpp').is_file()):
+            not (host/'test_second_ack_mmio_v964.cpp').is_file() or
+            not (host/'test_post_second_ack_v961.cpp').is_file() or
+            (host/'test_post_second_ack_v961.cpp').is_symlink()):
         raise ValueError('V971 original-free host headers')
     orig=(host/'wii_si_binding_v512.h').read_text(encoding='utf-8')
     si=second(transfer(first(discovery(sampling(orig)))))
@@ -68,6 +82,7 @@ def stage(dest:Path,host:Path=HERE)->int:
     (dest/'v958_private_second_ack.h').write_bytes(
         (host/'synthetic_second_ack_expectations_v959.h').read_bytes())
     (dest/'probe.cpp').write_bytes((host/'test_second_ack_mmio_v964.cpp').read_bytes())
+    (dest/'successor.cpp').write_bytes((host/'test_post_second_ack_v961.cpp').read_bytes())
     (dest/'CMakeLists.txt').write_text(CMAKE,encoding='utf-8')
     return len(headers)
 
