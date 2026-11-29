@@ -1,8 +1,8 @@
 # V1040 Windows original-free SI queue and transfer admission audit
 
 **Status, 2026-11-29:** Read-only Python audit and Linux/Windows
-source gates staged. No original Windows V1040 owner execution
-has been attempted or verified.
+source gates staged. The dedicated owner-original execution is explicitly opt-in and its
+result is unverified until the private runner completes.
 
 ## Original Windows predecessor
 
@@ -55,3 +55,11 @@ original-Windows V1040 read-only continuation. This has not been
 wired into an owner execution workflow or triggered. Reaching the
 fourth SI call with an admission class does not prove complete
 transfer execution, native boot, a rendered frame or gameplay.
+
+## First owner-original audit request
+
+On 2026-11-29, after the V1040 Linux and Windows source checks both
+passed in run 46270463305, the branch authorized one bounded private
+owner-original V1040 census through the explicit commit-message gate.
+The original fourth transfer is still not executed, and the result
+is not promoted until the strict same-process auditor reports success.
