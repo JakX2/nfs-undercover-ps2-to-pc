@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Fail-closed original-free V960 installer composition and provenance."""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from prepare_windows_second_ack_v960 import (
+    HERE,REQUIRED_BINDING,REQUIRED_HANDLER,REQUIRED_SI,preflight,install,
+)
+
+class WindowsSecondAckInstaller(unittest.TestCase):
+    def stage(self,root):
+        dest=root/'nWiiRuntime/include/undercover'
+        dest.mkdir(parents=True)
+        (dest/'wii_second_si_dispatch_v944.h').write_bytes(
+            (HERE/'wii_second_si_dispatch_v944.h').read_bytes())
+        for name in ('v939_private_second_vector.h',
+                     'v667_private_si_dispatch_expectations.h',
+                     'wii_postack_transfer_device_v771.h'):
+            (dest/name).write_text('#pragma once\n',encoding='utf-8')
+        (dest/'wii_live_irq_return_binding_v922.h').write_text(
+            '\n'.join(REQUIRED_BINDING)+'\n',encoding='utf-8')
+        (dest/'wii_handler_suffix_binding_v868.h').write_text(
+            '\n'.join(REQUIRED_HANDLER)+'\n',encoding='utf-8')
+        (dest/'wii_si_binding_v512.h').write_text(
+            '\n'.join(REQUIRED_SI)+'\n',encoding='utf-8')
+        return dest
+
+    def test_authenticated_source_and_owner_installer_delegation(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);dest=self.stage(root)
+            preflight(root,HERE)
+            with patch('prepare_windows_second_ack_v960.linux_install') as auth:
+                install(b'original',b'elf',root,HERE)
+                auth.assert_called_once_with(b'original',b'elf',root,HERE)
+            (dest/'wii_second_si_dispatch_v944.h').write_text('forged',encoding='utf-8')
+            with patch('prepare_windows_second_ack_v960.linux_install') as auth:
+                with self.assertRaises(ValueError):
+                    install(b'original',b'elf',root,HERE)
+                auth.assert_not_called()
+
+    def test_missing_mutated_and_reinstalled_paths_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);dest=self.stage(root)
+            for name in ('wii_second_si_dispatch_v944.h','v939_private_second_vector.h',
+                         'v667_private_si_dispatch_expectations.h',
+                         'wii_postack_transfer_device_v771.h'):
+                p=dest/name;original=p.read_bytes();p.unlink()
+                with self.subTest(missing=name),self.assertRaises(ValueError):
+                    preflight(root,HERE)
+                p.write_bytes(original)
+            for name,markers in (
+                ('wii_live_irq_return_binding_v922.h',REQUIRED_BINDING),
+                ('wii_handler_suffix_binding_v868.h',REQUIRED_HANDLER),
+                ('wii_si_binding_v512.h',REQUIRED_SI),
+            ):
+                p=dest/name;original=p.read_text()
+                for marker in markers:
+                    with self.subTest(file=name,marker=marker):
+                        p.write_text(original.replace(marker,'forged'),encoding='utf-8')
+                        with self.assertRaises(ValueError):preflight(root,HERE)
+                p.write_text(original,encoding='utf-8')
+            p=dest/'wii_second_ack_live_v958.h'
+            p.write_text('installed',encoding='utf-8')
+            with self.assertRaises(ValueError):preflight(root,HERE)
+            p.unlink()
+            preflight(root,HERE)
+
+    def test_bad_types_and_sizes_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);self.stage(root)
+            for dol,elf in (('bad',b'elf'),(b'dol','bad')):
+                with self.assertRaises(ValueError):
+                    install(dol,elf,root,HERE)
+
+if __name__=='__main__':
+    unittest.main()

@@ -1,0 +1,47 @@
+name: Wii V960 Windows Second Original SI ACK Source Preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v960-windows-second-ack-source.yml'
+      - 'research/native_recomp/windows_second_ack_v960.py'
+      - 'research/native_recomp/prepare_windows_second_ack_v960.py'
+      - 'research/native_recomp/test_windows_second_ack_v960.py'
+      - 'research/native_recomp/test_prepare_windows_second_ack_v960.py'
+permissions:
+  contents: read
+jobs:
+  source-windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: V926 V949 V954 V960 original-free Windows contracts
+        shell: pwsh
+        run: |
+          $specs = @(
+            'test_windows_second_dispatch_v954.py',
+            'test_windows_second_ack_v960.py',
+            'test_prepare_windows_second_ack_v960.py',
+            'test_v958_second_ack.py'
+          )
+          foreach ($spec in $specs) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+  source-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross-check original-free V958 and V960 contracts
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s research/native_recomp -p test_windows_second_dispatch_v954.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_windows_second_ack_v960.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_prepare_windows_second_ack_v960.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_v958_second_ack.py -v
