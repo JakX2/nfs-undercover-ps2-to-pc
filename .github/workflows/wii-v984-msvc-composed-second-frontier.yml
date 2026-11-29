@@ -1,0 +1,88 @@
+name: Wii V984 Original-Free MSVC Second ACK Time and Transfer Frontier
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v984-msvc-composed-second-frontier.yml'
+      - 'research/native_recomp/prepare_windows_v984_msvc_composed.py'
+      - 'research/native_recomp/test_prepare_windows_v984_msvc_composed.py'
+      - 'research/native_recomp/test_second_frontier_mmio_v984.cpp'
+      - 'research/native_recomp/synthetic_second_frontier_expectations_v984.h'
+      - 'research/native_recomp/wii_second_ack_live_v958.h'
+      - 'research/native_recomp/wii_si_transfer_arguments_v981.h'
+permissions:
+  contents: read
+jobs:
+  synthetic-msvc-windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify genuine public V984 fixture and staging contracts
+        shell: pwsh
+        run: |
+          python -m unittest discover -s research/native_recomp -p test_prepare_windows_v984_msvc_composed.py -v
+          exit $LASTEXITCODE
+      - name: Compile full V984 native V958 V975 V981 composition on MSVC x64
+        shell: pwsh
+        run: |
+          $scratch = Join-Path $env:RUNNER_TEMP 'v984-windows-composed'
+          python research/native_recomp/prepare_windows_v984_msvc_composed.py $scratch
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake -S $scratch -B (Join-Path $scratch 'build') -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake --build (Join-Path $scratch 'build') --config Release --target v971_mmio_guest_only v971_mmio_legacy --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($mode in @('guest_only','legacy')) {
+            $exe = Join-Path $scratch "build/Release/v971_mmio_$mode.exe"
+            if (-not (Test-Path $exe -PathType Leaf)) { exit 1 }
+            Remove-Item Env:UNDERCOVER_V958_SECOND_ACK -ErrorAction SilentlyContinue
+            $lines = @(& $exe default 2>&1)
+            if ($LASTEXITCODE -ne 0 -or $lines.Count -ne 1 -or $lines[0] -ne 'V964_DEFAULT inactive=1') {
+              Write-Output "V984_MSVC_DEFAULT mode=$mode verified=0 original_execution=0"
+              exit 1
+            }
+            $env:UNDERCOVER_V958_SECOND_ACK = '1'
+            $env:UNDERCOVER_V967_POST_ACK = '1'
+            $env:UNDERCOVER_V975_SECOND_TIME = '1'
+            $ack = 'V958_ACK_RESULT original_w1c=1 next_label=1 saved_fields=38 token_preserved=1 visits=6 reads=1 writes=1 boot_verified=0'
+            $post = 'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=2 handler_instruction_executed=0 boot_verified=0'
+            $time = 'V975_TIME_RESULT original_time=1 original_leaves=3 unchanged_msr=2 saved_fields=38 token_preserved=1 visits=12 handler_instruction_executed=0 boot_verified=0'
+            foreach ($case in @('valid','queue-mismatch','busy','changed-frame','changed-msr-frontier','unguarded','time-only')) {
+              if ($case -eq 'time-only') {
+                Remove-Item Env:UNDERCOVER_V981_SECOND_FRONTIER -ErrorAction SilentlyContinue
+              } else {
+                $env:UNDERCOVER_V981_SECOND_FRONTIER = '1'
+              }
+              $lines = @(& $exe $case 2>&1)
+              $rc = $LASTEXITCODE
+              if ($lines.Count -lt 3 -or $lines[0] -ne $ack -or $lines[1] -ne $post -or $lines[2] -ne $time) {
+                Write-Output "V984_MSVC_FRONTIER mode=$mode case=$case verified=0 phase=prefix rc=$rc rows=$($lines.Count) original_execution=0"
+                exit 1
+              }
+              if ($case -eq 'time-only') {
+                if ($rc -ne 0 -or $lines.Count -ne 3) { exit 1 }
+              } elseif ($case -in @('valid','queue-mismatch','busy')) {
+                $idle = [int]($case -ne 'busy')
+                $queue = [int]($case -ne 'queue-mismatch')
+                $admitted = [int]($case -eq 'valid')
+                $expected = "V981_TRANSFER_FRONTIER type=1 idle=$idle queue_match=$queue callback_known=1 admitted=$admitted visits=1 token_preserved=1 saved_fields=38 call_executed=0 boot_verified=0"
+                if ($rc -ne 0 -or $lines.Count -ne 4 -or $lines[3] -ne $expected) {
+                  Write-Output "V984_MSVC_FRONTIER mode=$mode case=$case verified=0 phase=callsite rc=$rc rows=$($lines.Count) original_execution=0"
+                  exit 1
+                }
+              } else {
+                if ($rc -ne 126 -or $lines.Count -ne 4 -or
+                    $lines[3] -notmatch '^V958_ACK_INVALID kind=11 stage=4 reason=[0-5] call_reason=[0-5] visits=[0-9]+$') {
+                  Write-Output "V984_MSVC_FRONTIER mode=$mode case=$case verified=0 phase=refusal rc=$rc rows=$($lines.Count) original_execution=0"
+                  exit 1
+                }
+              }
+            }
+            Write-Output "V984_MSVC_FRONTIER mode=$mode valid=1 nonadmitted=2 refused=3 time_only=1 original_execution=0"
+          }
+          exit 0
