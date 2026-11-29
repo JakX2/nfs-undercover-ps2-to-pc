@@ -33,6 +33,13 @@ class CallTrace(unittest.TestCase):
         self.assertEqual(len(trace.tail), t.TAIL)
         self.assertEqual(trace.tail[-1].name, 'OSInit')
 
+    def test_counts_only_traced_entries_after_alarm(self):
+        raw = LINE1 + b'\n' + t.ALARM + b'original_return=1\n' + LINE2 + b'\n'
+        trace = t.analyze(raw, CSV, 0)
+        self.assertEqual(trace.after_alarm_entries, 1)
+        self.assertIn('after_alarm_entries=1', trace.public_line())
+        self.assertEqual(t.analyze(LINE1, CSV, 0).after_alarm_entries, 0)
+
     def test_unmapped_and_ambiguous_are_not_mapped(self):
         csv = CSV + 'alias,80005000,64\n'
         trace = t.analyze(LINE2 + b'\n', csv, 0)

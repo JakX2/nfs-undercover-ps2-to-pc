@@ -104,6 +104,7 @@ Standalone private command:
     python3 research/hle_bootstrap/trace_calls.py --log /private/native.log --symbols /private/symbols.csv --exit-code 0 --private-report /private/trace.txt
     python3 -m unittest discover -s research/hle_bootstrap -p test_trace_calls.py -v
 
+The public after_alarm_entries count records subsequent translated function-entry traces after a V1048 alarm-return marker; zero does not prove that no more guest instructions ran.
 The original owner symbol CSV uses anonymized fn_<address> labels, so a
 main_name_seen=0 value cannot determine whether original main was reached.
 A zero exit is **zero_ambiguous** unless an independently instrumented

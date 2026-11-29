@@ -24,6 +24,7 @@ HEAD = 24
 TAIL = 24
 CALL = re.compile(rb'^\[CALL\] 0x([0-9a-fA-F]{1,8}) lr=0x([0-9a-fA-F]{1,8})(?:\s|$)')
 STOP = b'NATIVE_TRACE_STOP kind=deliberate_exit'
+ALARM = b'V1048_THIRD_ALARM_RETURN '
 EVENT = re.compile(rb'^V[0-9]{1,5}_[A-Z0-9_]{1,70}(?:\s|$)')
 NAME = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,100}$')
 
@@ -47,12 +48,14 @@ class Trace:
     termination: str
     last_observer: str
     main_observed: bool
+    after_alarm_entries: int
 
     def public_line(self) -> str:
         # Never disclose original symbol names, registers, addresses or paths.
         return (f'NATIVE_CALL_TRACE status=ok entries={self.total} '
                 f'distinct_sample={self.distinct} unique_capped={int(self.unique_overflow)} '
                 f'mapped_entries={self.mapped} main_name_seen={int(self.main_observed)} '
+                f'after_alarm_entries={self.after_alarm_entries} '
                 f'stop={self.termination} boot_verified=0')
 
     def private_report(self) -> str:
@@ -108,8 +111,8 @@ def analyze(raw: bytes, csv_source: str, rc: int, timed_out: bool = False) -> Tr
     first_seen: list[Entry] = []
     tail: deque[Entry] = deque(maxlen=TAIL)
     unique: set[int] = set()
-    total = mapped = 0
-    overflow = main_seen = deliberate = False
+    total = mapped = after_alarm_entries = 0
+    overflow = main_seen = deliberate = alarm_seen = False
     last_observer = 'none'
     for row in raw.splitlines():
         match = CALL.match(row)
@@ -119,6 +122,8 @@ def analyze(raw: bytes, csv_source: str, rc: int, timed_out: bool = False) -> Tr
                 continue
             name = names.get(pc, 'unmapped')
             total += 1
+            if alarm_seen:
+                after_alarm_entries += 1
             mapped += int(name not in ('unmapped', 'ambiguous'))
             main_seen |= name == 'main'
             if pc not in unique:
@@ -132,6 +137,10 @@ def analyze(raw: bytes, csv_source: str, rc: int, timed_out: bool = False) -> Tr
             if len(first) < HEAD:
                 first.append(entry)
             tail.append(entry)
+        elif row.startswith(ALARM):
+            alarm_seen = True
+            if EVENT.match(row):
+                last_observer = row.split(b' ', 1)[0].decode('ascii')
         elif row == STOP:
             deliberate = True
         elif EVENT.match(row):
@@ -149,7 +158,7 @@ def analyze(raw: bytes, csv_source: str, rc: int, timed_out: bool = False) -> Tr
     else:
         termination = 'zero_ambiguous'
     return Trace(total, mapped, len(unique), overflow, tuple(first), tuple(first_seen), tuple(tail),
-                 termination, last_observer, main_seen)
+                 termination, last_observer, main_seen, after_alarm_entries)
 
 
 def private_output(path: Path, text: str) -> None:

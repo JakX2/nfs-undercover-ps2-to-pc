@@ -693,6 +693,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         if not re.fullmatch(
                 r'NATIVE_CALL_TRACE status=ok entries=[0-9]+ distinct_sample=[0-9]+ '
                 r'unique_capped=[01] mapped_entries=[0-9]+ main_name_seen=[01] '
+                r'after_alarm_entries=[0-9]+ '
                 r'stop=(timeout|exception|nonzero_exit|deliberate_exit|zero_ambiguous) boot_verified=0',
                 trace_row):
             raise BuildError('native_call_trace_public')
