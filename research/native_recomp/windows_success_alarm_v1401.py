@@ -38,10 +38,13 @@ def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
             prefix=b'\n'.join(rows[:i+1])+b'\n'
             _,prefix_valid=third_inspect(prefix,0,False)
             tail=rows[i+1:]
+            # This native route always prints V1087 before V1048.
+            # An isolated alarm terminal is not a valid owner-original
+            # execution witness even when every earlier byte is authentic.
             if (prefix_valid and rc==0 and not timed_out and
-                    (tail==[ALARM] or tail==[HANDOFF,ALARM])):
+                    tail==[HANDOFF,ALARM]):
                 alarm_valid=True
-                handoff=len(tail)==2
+                handoff=True
     reason=('timeout' if timed_out else 'zero' if rc==0 else
             'exception' if rc<0 or rc>=0xc0000000 else 'other')
     return (

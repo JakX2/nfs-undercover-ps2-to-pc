@@ -9,14 +9,12 @@ from audit_v1031_third_transfer import RESULT as THIRD
 
 class OwnerSuccessAlarm(unittest.TestCase):
     def test_exact_native_return_chain_and_optional_handoff(self):
-        for suffix,expected in (([ALARM],0),([HANDOFF,ALARM],1)):
-            with self.subTest(handoff=expected):
-                raw=sample()+b'\n'.join(suffix)+b'\n'
-                row,ok=inspect(raw,0)
-                self.assertTrue(ok,row)
-                self.assertEqual(row,
-                    f'V1401_WINDOWS_SUCCESS_ALARM exit=zero v1400_prefix_valid=1 '
-                    f'original_alarm_return=1 handoff={expected} token_held=1 boot_verified=0')
+        raw=sample()+HANDOFF+b'\n'+ALARM+b'\n'
+        row,ok=inspect(raw,0)
+        self.assertTrue(ok,row)
+        self.assertEqual(row,
+            'V1401_WINDOWS_SUCCESS_ALARM exit=zero v1400_prefix_valid=1 '
+            'original_alarm_return=1 handoff=1 token_held=1 boot_verified=0')
         self.assertTrue(diagnostic(ALARM))
         self.assertTrue(diagnostic(HANDOFF))
         self.assertFalse(diagnostic(ALARM+b' extra=1'))
@@ -57,6 +55,27 @@ class OwnerSuccessAlarm(unittest.TestCase):
                 row,ok=inspect(raw,0)
                 self.assertFalse(ok)
                 self.assertIn('v1400_prefix_valid=0 ',row)
+
+    def test_alarm_terminal_requires_live_v1087_handoff(self):
+        prefix=sample()
+        raw=prefix+ALARM+b'\n'
+        row,ok=inspect(raw,0)
+        self.assertFalse(ok)
+        self.assertEqual(row,
+            'V1401_WINDOWS_SUCCESS_ALARM exit=zero v1400_prefix_valid=1 '
+            'original_alarm_return=0 handoff=0 token_held=0 boot_verified=0')
+        # A failed V1087 start must not be mistaken for an omitted one.
+        for handoff in (
+            HANDOFF.replace(b'started=1',b'started=0'),
+            HANDOFF.replace(b'first=1',b'first=0'),
+            HANDOFF.replace(b'stage=1',b'stage=2'),
+            HANDOFF+b' extra=1',
+        ):
+            with self.subTest(handoff=handoff):
+                row,ok=inspect(prefix+handoff+b'\n'+ALARM+b'\n',0)
+                self.assertFalse(ok)
+                self.assertIn('v1400_prefix_valid=1 ',row)
+                self.assertIn('original_alarm_return=0 ',row)
 
     def test_no_alarm_without_same_process_third_return(self):
         prefix=sample()
