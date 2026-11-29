@@ -44,7 +44,7 @@ class OwnerSuccessThird(unittest.TestCase):
             raw.replace(b'pending=0',b'pending=1'),
             raw.replace(b'boot_verified=0',b'boot_verified=1'),
             raw.replace(THIRD,THIRD+b'\nV1400_OTHER_STAGE'),
-            raw.replace(b'queue_changed=0',b'queue_changed=1'),
+            raw.replace(b'changed=0',b'changed=1'),
             sample(DETAIL,HISTORY,NOT_ADMITTED,
                 ABI.replace(b'admission=2 timing_only=1',
                             b'admission=0 timing_only=0')),
