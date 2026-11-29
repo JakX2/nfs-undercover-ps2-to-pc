@@ -85,19 +85,35 @@ class WindowsSharedCompletionAudit(unittest.TestCase):
             with self.subTest(tail=log[-80:]):
                 self.assertFalse(inspect(log, 0)[1])
 
-    def test_future_queue_and_transfer_records_before_ack_are_not_laundered(self):
+    def test_foreign_stage_records_never_launder_shared_completion(self):
+        # A later error/queue/IPC marker at any position invalidates the
+        # exact continuous ACK -> shared-time -> helper-return witness.
         ack = b'V958_ACK_BEGIN original_handler=1 exclusive_device=1'
         for marker in (
+            b'V1015_ERROR_HELPER_RETURN original_helper_return=1 no_response=1',
+            b'V1021_ERROR_FRONTIER branch=4 visits=78',
             b'V1034_QUEUE_DETAIL mismatch_mask=0 slot_kind=1',
             b'V1037_QUEUE_HISTORY initial_mismatch=0 current_mismatch=0',
             b'V1040_TRANSFER_ABI admission=1 timing_only=0',
+            b'V1240_ACK_STM_OPEN original_bridge=1',
+            b'V1247_ACK_OPEN_VECTOR native_entry=1',
         ):
-            with self.subTest(marker=marker[:16]):
-                prefix = v960_sample().replace(ack, marker + b'\n' + ack)
-                log = prefix + SHARED_LINE + b'\n' + POST_LINE + b'\n'
-                row, ok = inspect(log, 0)
-                self.assertFalse(ok, row)
-                self.assertIn('v960_prefix_valid=0', row)
+            prefix = v960_sample().replace(ack, marker + b'\n' + ack)
+            candidates = (
+                (prefix + SHARED_LINE + b'\n' + POST_LINE + b'\n', 0),
+                (v960_sample() + marker + b'\n' + SHARED_LINE + b'\n'
+                 + POST_LINE + b'\n', 1),
+                (v960_sample() + SHARED_LINE + b'\n' + marker + b'\n'
+                 + POST_LINE + b'\n', 1),
+                (sample() + marker + b'\n', 1),
+            )
+            for log, expected_prefix in candidates:
+                with self.subTest(marker=marker[:16], expected_prefix=expected_prefix,
+                                  placement=log.find(marker)):
+                    row, ok = inspect(log, 0)
+                    self.assertFalse(ok, row)
+                    self.assertIn('v960_prefix_valid=' + str(expected_prefix), row)
+                    self.assertIn('original_shared_time=0', row)
 
     def test_exit_timeout_and_redacted_diagnostics(self):
         for rc in (1, 126, -1073741819):

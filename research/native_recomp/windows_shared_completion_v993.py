@@ -33,16 +33,21 @@ DETAIL = re.compile(
     rb'entries=[0-9]{1,4} returns=[0-9]{1,4} '
     rb'msr=[0-9]{1,4} visits=[0-9]{1,4}'
 )
-# The preceding V960 auditor does not know future SI admission namespaces.
-# Reject them before ACK here rather than laundering them through its prefix.
+# The V960 prefix auditor cannot anticipate later-stage SI namespaces.
+# V993 must reject these records both before ACK and throughout its
+# two-marker shared-time/return suffix, not silently filter them out.
+FUTURE_STAGE = (
+    b'V1015_', b'V1021_', b'V1034_', b'V1037_', b'V1040_',
+    b'V1240_', b'V1247_',
+)
 BEFORE_ACK = (
     b'V989_', b'V993_', b'V967_', b'V970_', b'V975_', b'V981_', b'V960_',
-    b'V1034_', b'V1037_', b'V1040_',
+    *FUTURE_STAGE,
 )
 SCOPED = (
     b'V989_', b'V993_', b'V967_', b'V970_', b'V975_', b'V981_', b'V960_',
     b'V958_', b'V951_', b'V939_', b'V932_', b'V922_',
-    b'WINDOWS_RFI_CONTEXT_JOIN', b'V1034_', b'V1037_', b'V1040_',
+    b'WINDOWS_RFI_CONTEXT_JOIN', *FUTURE_STAGE,
 )
 
 
