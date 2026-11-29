@@ -15,11 +15,11 @@ def inspect(raw,rc):
     if len(raw)>alarm.old.MAX_LOG or not 0<=rc<=255:raise ValueError('geometry')
     rows=raw.splitlines()
     hits=[i for i,l in enumerate(rows) if l.startswith((b'V1227_',b'V1228_'))]
-    prior=[i for i,l in enumerate(rows) if l==prior_resume.RESULT]
+    prior=[i for i,l in enumerate(rows) if l in prior_resume.RESULTS]
     ok=False
     if rc==0 and len(hits)==len(prior)==1:
         i=hits[0];j=prior[0]
-        if j<i and rows[i]==RESULT and not any(l.startswith(TAGS) for l in rows[j+1:i]+rows[i+1:]):
+        if i==j+1 and i==len(rows)-1 and rows[i]==RESULT and not any(l.startswith(TAGS) for l in rows[j+1:i]+rows[i+1:]):
             _,ok=prior_resume.inspect(b'\n'.join(rows[:i]),0)
     return f'V1228_ACK_LEAF_CENSUS verified={int(ok)} osinit_resume={int(ok)} pi_cleared={int(ok)} boot_verified=0',ok
 def main():

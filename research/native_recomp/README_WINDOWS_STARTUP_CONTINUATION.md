@@ -69,3 +69,16 @@ which still required one host dispatch tick despite compiling guest-only.
 The harness now uses the same exact policy as the production witnesses for
 both dispatch and resume; its V1136 collector expects the guest-only total.
 This is a pending original-execution correction, not a verified RFI advance.
+
+The follow-up [46302128201](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46302128201)
+checks the explicit wrong-policy cases and composed audit tests on both OSes.
+The [V958 integration suite](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46302128029)
+passed after the alarm composition correction.
+
+V1221 and V1228 now recognize the two exact verified resume records: guest-only
+has one cumulative resume tick and legacy has two. No arbitrary tick range is
+accepted. The downstream audit tests through IOS Open exercise both records,
+reject invalid counts and duplicate/mixed records, and the resume/leaf auditors
+require adjacent terminal witnesses with no unexpected trailing activity.
+These are source-level evidence checks; original Windows execution beyond V995
+remains dependent on the separate owner job.

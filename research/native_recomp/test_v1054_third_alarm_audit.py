@@ -475,7 +475,17 @@ class AckResumeAudit(unittest.TestCase):
         def inspect(*rows,rc=0):return c.inspect(b'\n'.join(rows),rc)[1]
         with patch.object(a.old,'inspect',return_value=('verified=1 branch=4 admitted=0',True)):
             self.assertTrue(inspect(*prior,c.RESULT))
-            for old,new in ((b'original_resume=1',b'original_resume=0'),(b'restored_context=1',b'restored_context=0'),(b'dispatch_ticks=2',b'dispatch_ticks=1'),(b'token=3',b'token=4'),(b'pi_cleared=1',b'pi_cleared=0'),(b'resumed_instruction_executed=0',b'resumed_instruction_executed=1')):
+            guest=tuple(row.replace(b'dispatch_ticks=2',b'dispatch_ticks=1') for row in (*prior,c.RESULT))
+            self.assertTrue(inspect(*guest))
+            self.assertFalse(inspect(*guest,b'unrecognized activity'))
+            self.assertFalse(inspect(*guest[:-1],b'unrecognized activity',guest[-1]))
+            for wrong in (b'0',b'3',b'01',b'-1'):
+                invalid=tuple(row.replace(b'dispatch_ticks=1',b'dispatch_ticks='+wrong) for row in guest)
+                self.assertFalse(inspect(*invalid))
+            resume=next(row for row in guest if row.startswith(b'V1220_'))
+            mixed=(*guest[:-1],resume.replace(b'dispatch_ticks=1',b'dispatch_ticks=2'),guest[-1])
+            self.assertFalse(inspect(*mixed))
+            for old,new in ((b'original_resume=1',b'original_resume=0'),(b'restored_context=1',b'restored_context=0'),(b'dispatch_ticks=2',b'dispatch_ticks=0'),(b'dispatch_ticks=2',b'dispatch_ticks=3'),(b'token=3',b'token=4'),(b'pi_cleared=1',b'pi_cleared=0'),(b'resumed_instruction_executed=0',b'resumed_instruction_executed=1')):
                 self.assertFalse(inspect(*prior,c.RESULT.replace(old,new)))
             for rows in ((*prior,),(*prior[:-1],c.RESULT),(*prior[:-1],c.RESULT,c.prior_final.RESULT),(*prior,c.RESULT,c.RESULT),(*prior,c.prior_final.RESULT,c.RESULT),(*prior,b'V1151_HELD_EPILOGUE_FAULT stage=32 reason=36 epilogue=0 reentry=54',c.RESULT)):
                 self.assertFalse(inspect(*rows))
@@ -489,6 +499,16 @@ class AckLeafAudit(unittest.TestCase):
         def inspect(*rows,rc=0):return c.inspect(b'\n'.join(rows),rc)[1]
         with patch.object(a.old,'inspect',return_value=('verified=1 branch=4 admitted=0',True)):
             self.assertTrue(inspect(*prior,c.RESULT))
+            guest=tuple(row.replace(b'dispatch_ticks=2',b'dispatch_ticks=1') for row in (*prior,c.RESULT))
+            self.assertTrue(inspect(*guest))
+            self.assertFalse(inspect(*guest,b'unrecognized activity'))
+            self.assertFalse(inspect(*guest[:-1],b'unrecognized activity',guest[-1]))
+            for wrong in (b'0',b'3',b'01',b'-1'):
+                invalid=tuple(row.replace(b'dispatch_ticks=1',b'dispatch_ticks='+wrong) for row in guest)
+                self.assertFalse(inspect(*invalid))
+            resume=next(row for row in guest if row.startswith(b'V1220_'))
+            mixed=(*guest[:-1],resume.replace(b'dispatch_ticks=1',b'dispatch_ticks=2'),guest[-1])
+            self.assertFalse(inspect(*mixed))
             for old,new in ((b'original_extract=1',b'original_extract=0'),(b'original_blr=1',b'original_blr=0'),(b'osinit_resume=1',b'osinit_resume=0'),(b'previous_ee=0',b'previous_ee=1'),(b'integer_state=1',b'integer_state=0'),(b'gqr=1',b'gqr=0'),(b'token=3',b'token=4'),(b'pi_cleared=1',b'pi_cleared=0'),(b'caller_instruction_executed=0',b'caller_instruction_executed=1')):
                 self.assertFalse(inspect(*prior,c.RESULT.replace(old,new)))
             for rows in ((*prior,),(*prior[:-1],c.RESULT),(*prior[:-1],c.RESULT,c.prior_resume.RESULT),(*prior,c.RESULT,c.RESULT),(*prior,c.prior_resume.RESULT,c.RESULT),(*prior,b'V1151_HELD_EPILOGUE_FAULT stage=34 reason=38 epilogue=0 reentry=56',c.RESULT)):
@@ -503,6 +523,14 @@ class AckIpcAudit(unittest.TestCase):
         def inspect(*rows,rc=0):return c.inspect(b'\n'.join(rows),rc)[1]
         with patch.object(a.old,'inspect',return_value=('verified=1 branch=4 admitted=0',True)):
             self.assertTrue(inspect(*prior,c.RESULT))
+            guest=tuple(row.replace(b'dispatch_ticks=2',b'dispatch_ticks=1') for row in (*prior,c.RESULT))
+            self.assertTrue(inspect(*guest))
+            for wrong in (b'0',b'3',b'01',b'-1'):
+                invalid=tuple(row.replace(b'dispatch_ticks=1',b'dispatch_ticks='+wrong) for row in guest)
+                self.assertFalse(inspect(*invalid))
+            resume=next(row for row in guest if row.startswith(b'V1220_'))
+            mixed=(*guest[:-1],resume.replace(b'dispatch_ticks=1',b'dispatch_ticks=2'),guest[-1])
+            self.assertFalse(inspect(*mixed))
             for old,new in ((b'original_bl=1',b'original_bl=0'),(b'original_target=1',b'original_target=0'),(b'cold_prerequisites=1',b'cold_prerequisites=0'),(b'same_tick=1',b'same_tick=0'),(b'token=3',b'token=4'),(b'pi_cleared=1',b'pi_cleared=0'),(b'ipc_instruction_executed=0',b'ipc_instruction_executed=1')):
                 self.assertFalse(inspect(*prior,c.RESULT.replace(old,new)))
             for rows in ((*prior,),(*prior[:-1],c.RESULT),(*prior[:-1],c.RESULT,c.prior_resume.RESULT),(*prior,c.RESULT,c.RESULT),(*prior,c.prior_leaf.RESULT,c.RESULT),(*prior,b'V1151_HELD_EPILOGUE_FAULT stage=34 reason=38 epilogue=0 reentry=56',c.RESULT)):

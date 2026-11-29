@@ -7,6 +7,8 @@ on:
       - '.github/workflows/wii-windows-live-startup-continuation.yml'
       - 'research/native_recomp/test_v1043_live_third_handoff.py'
       - 'research/native_recomp/audit_v1054_third_alarm.py'
+      - 'research/native_recomp/audit_v1221_ack_resume.py'
+      - 'research/native_recomp/audit_v1228_ack_leaf.py'
       - 'research/native_recomp/test_v1054_third_alarm_audit.py'
       - 'research/native_recomp/test_success_frontier_mmio_v997.cpp'
       - 'research/native_recomp/wii_second_ack_live_v958.h'

@@ -8,7 +8,10 @@ prior_handler_return=prior_final.prior_handler_return;prior_handler=prior_final.
 handler=prior_final.handler;ret=prior_final.ret;suffix=prior_final.suffix;wireless=prior_final.wireless
 frontier=prior_final.frontier;time=prior_final.time;prefix=prior_final.prefix;alarm=prior_final.alarm
 RESULT=b'V1220_ACK_FINAL_RESUME original_resume=1 restored_context=1 dispatch_ticks=2 token=3 pi_cleared=1 resumed_instruction_executed=0 boot_verified=0'
-DIAG=RESULT
+# Both emitter policies have exact, independently tested resume deltas.
+GUEST_RESULT=RESULT.replace(b'dispatch_ticks=2',b'dispatch_ticks=1')
+RESULTS=(RESULT,GUEST_RESULT)
+DIAG=RESULT.replace(b'dispatch_ticks=2',rb'dispatch_ticks=[12]')
 FAULT=prior_final.FAULT
 TAGS=prior_final.TAGS+(b'V1220_',b'V1221_')
 def inspect(raw,rc):
@@ -19,7 +22,7 @@ def inspect(raw,rc):
     ok=False
     if rc==0 and len(hits)==len(prior)==1:
         i=hits[0];j=prior[0]
-        if j<i and rows[i]==RESULT and not any(l.startswith(TAGS) for l in rows[j+1:i]+rows[i+1:]):
+        if i==j+1 and i==len(rows)-1 and rows[i] in RESULTS and not any(l.startswith(TAGS) for l in rows[j+1:i]+rows[i+1:]):
             _,ok=prior_final.inspect(b'\n'.join(rows[:i]),0)
     return f'V1221_ACK_RESUME_CENSUS verified={int(ok)} original_resume={int(ok)} pi_cleared={int(ok)} boot_verified=0',ok
 def main():
