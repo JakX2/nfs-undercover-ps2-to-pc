@@ -34,7 +34,7 @@ class ComposedFrontier(unittest.TestCase):
             # Keep positive and deliberate early-return probes separate;
             # a repeated Restore must reach V958's kind=9 refusal rather
             # than stopping at an in-fixture assertion.
-            for mode in ('valid','queue-mismatch','busy','changed-frame','changed-msr-frontier','unguarded','time-only','post-helper-leaves','post-helper-no-time','post-time-skip-leaves','post-helper-repeat-restore','post-then-time','post-then-time-frontier'):
+            for mode in ('valid','queue-mismatch','busy','changed-frame','changed-msr-frontier','unguarded','time-only','post-helper-leaves','post-helper-no-time','post-time-skip-leaves','post-helper-repeat-restore','post-time-repeat-restore','post-then-time','post-then-time-frontier'):
                 with self.subTest(mode=mode):
                     runenv=env.copy()
                     runenv['UNDERCOVER_V967_POST_ACK']='1';runenv['UNDERCOVER_V975_SECOND_TIME']='1'
@@ -43,7 +43,7 @@ class ComposedFrontier(unittest.TestCase):
                     if mode in ('post-helper-leaves','post-helper-no-time'):
                         runenv.pop('UNDERCOVER_V975_SECOND_TIME',None)
                         runenv['UNDERCOVER_V970_POST_HELPER_LEAVES']='1'
-                    if mode not in ('time-only','post-helper-leaves','post-helper-no-time','post-then-time'):
+                    if mode not in ('time-only','post-helper-leaves','post-helper-no-time','post-then-time','post-time-repeat-restore'):
                         runenv['UNDERCOVER_V981_SECOND_FRONTIER']='1'
                     got=subprocess.run([str(exe),mode],env=runenv,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
@@ -57,6 +57,14 @@ class ComposedFrontier(unittest.TestCase):
                         self.assertEqual(rows[0],RESULT)
                         self.assertRegex(rows[1],
                             rb'^V958_ACK_INVALID kind=9 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$')
+                        self.assertEqual(got.stderr,b'')
+                        continue
+                    if mode=='post-time-repeat-restore':
+                        self.assertEqual(got.returncode,126,(got.stdout+got.stderr).decode(errors='replace'))
+                        self.assertEqual(len(rows),3)
+                        self.assertEqual(rows[:2],[RESULT,post_with_leaves])
+                        self.assertRegex(rows[2],
+                            rb'^V958_ACK_INVALID kind=10 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$')
                         self.assertEqual(got.stderr,b'')
                         continue
                     if mode=='post-then-time':

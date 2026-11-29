@@ -141,15 +141,20 @@ int main(int argc,char** argv){
         visit(Completion+20,Nop);
         c.lr=H+8;visit(Completion+24,Blr);
         visit(H+8,Nop);
-        if(mode=="post-then-time"||mode=="post-then-time-frontier"){
+        if(mode=="post-then-time"||mode=="post-then-time-frontier"||
+           mode=="post-time-repeat-restore"){
             // After the first genuine nested completion, separately
             // execute the later third handler time call.
             need(v958::time_enabled()&&v958::post_seen&&v958::ack.postack_held());
             visit(H+12,bl(H+12,Nested));
             c.pc=Nested;c.lr=H+16;v958::observe(c.pc,c);
-            visit(Nested,bl(Nested,Disable));
-            c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
-            c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
+            if(mode=="post-time-repeat-restore"){
+                c.mmu.words[Nested]=Nop;visit(Nested,Nop);
+            }else{
+                visit(Nested,bl(Nested,Disable));
+                c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
+                c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
+            }
             visit(Nested+4,bl(Nested+4,Time));
             c.pc=Time;c.lr=Nested+8;v958::observe(c.pc,c);
             visit(Time,Nop);visit(Time+4,Blr);
@@ -157,6 +162,17 @@ int main(int argc,char** argv){
             c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
             c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
             visit(Nested+12,Nop);
+            if(mode=="post-time-repeat-restore"){
+                visit(Nested+8,bl(Nested+8,Restore));
+                c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
+                c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
+                visit(Nested+12,Nop);
+                need(v958::calls.edge_visits(4u)==1u&&
+                     v958::calls.edge_visits(5u)==2u&&
+                     v958::calls.edge_visits(6u)==3u);
+                need(v958::calls.msr_visits(0u)==1u&&
+                     v958::calls.msr_visits(1u)==3u);
+            }
             c.lr=H+16;visit(Nested+16,Blr);
             visit(H+16,Nop);
             if(mode=="post-then-time-frontier"){

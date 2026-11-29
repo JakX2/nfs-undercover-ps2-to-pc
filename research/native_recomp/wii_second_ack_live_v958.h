@@ -441,6 +441,8 @@ inline thread_local BoundedAckCallRoute calls;
 inline thread_local unsigned visits=0,post_visits=0,post_returns=0;
 #ifdef UNDERCOVER_V975_PRIVATE_TIME
 inline thread_local unsigned time_tick=0,time_entries=0,time_returns=0,time_msr=0;
+inline thread_local std::array<unsigned,3> time_leaf_baseline{};
+inline thread_local std::array<unsigned,2> time_msr_baseline{};
 inline thread_local bool post_seen=false;
 #ifdef UNDERCOVER_V989_PRIVATE_SHARED
 inline thread_local unsigned shared_tick=0,shared_entries=0,shared_returns=0,shared_msr=0;
@@ -1172,13 +1174,23 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
     if(time_enabled()&&post_seen&&pc==time_call){
         if(time_tick||calls.depth()!=1u||!ack.postack_held())reject(10);
         time_tick=visits;time_entries=calls.entries();time_returns=calls.returns();time_msr=calls.msr_writes();
+        for(unsigned i=0;i<3u;++i)time_leaf_baseline[i]=calls.edge_visits(4u+i);
+        for(unsigned i=0;i<2u;++i)time_msr_baseline[i]=calls.msr_visits(i);
     }
     if(time_enabled()&&time_tick&&pc==time_call+4u){
 #ifdef UNDERCOVER_V981_PRIVATE_FRONTIER
         if(time_seen)reject(11);
 #endif
+        // One new visit to every later time leaf and both MSR sites:
+        // cumulative masks alone cannot detect a repeated Restore.
+        bool later_time_leaves=true;
+        for(unsigned i=0;i<3u;++i)
+            later_time_leaves&=calls.edge_visits(4u+i)==time_leaf_baseline[i]+1u;
+        for(unsigned i=0;i<2u;++i)
+            later_time_leaves&=calls.msr_visits(i)==time_msr_baseline[i]+1u;
         if(calls.depth()!=0u||calls.entries()-time_entries!=4u||calls.returns()-time_returns!=4u||
-           calls.msr_writes()-time_msr!=2u||!ack.postack_held()||visits<=time_tick)reject(10);
+           calls.msr_writes()-time_msr!=2u||!later_time_leaves||
+           !ack.postack_held()||visits<=time_tick)reject(10);
         std::cout<<std::dec<<"V975_TIME_RESULT original_time=1 original_leaves=3 unchanged_msr=2 saved_fields=38 token_preserved=1 visits="
                  <<visits-time_tick<<" handler_instruction_executed=0 boot_verified=0"<<std::endl;
 #ifdef UNDERCOVER_V981_PRIVATE_FRONTIER

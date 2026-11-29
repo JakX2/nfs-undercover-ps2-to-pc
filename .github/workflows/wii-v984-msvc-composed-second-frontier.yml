@@ -172,6 +172,17 @@ jobs:
               exit 1
             }
             Write-Output "V975_MSVC_CONTINUOUS mode=$mode verified=1 post_leaves=3 later_time=1 time_leaves=3 original_execution=0"
+            # Later helper must independently visit all three OS leaves.
+            # Four calls/two MSR writes alone can hide a repeated Restore.
+            $lines = @(& $exe post-time-repeat-restore 2>&1)
+            $rc = $LASTEXITCODE
+            if ($rc -ne 126 -or $lines.Count -ne 3 -or
+                $lines[0] -ne $ack -or $lines[1] -ne $postWithLeaves -or
+                $lines[2] -notmatch '^V958_ACK_INVALID kind=10 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$') {
+              Write-Output "V975_MSVC_LATER_REPEAT mode=$mode refused=0 rc=$rc rows=$($lines.Count) original_execution=0"
+              exit 1
+            }
+            Write-Output "V975_MSVC_LATER_REPEAT mode=$mode refused=1 original_execution=0"
             # Both original-free time helper paths have returned; stop at
             # the next direct SI transfer callsite without executing it.
             $env:UNDERCOVER_V981_SECOND_FRONTIER = '1'

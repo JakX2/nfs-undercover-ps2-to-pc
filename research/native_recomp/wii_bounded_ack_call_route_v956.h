@@ -20,6 +20,14 @@ public:
     // Repeated visits cannot impersonate a missing original leaf.
     unsigned edge_mask()const{return edge_mask_;}
     unsigned msr_mask()const{return msr_mask_;}
+    // Bounded per-site census lets later phases prove the three leaves
+    // independently, even after an earlier phase visited them.
+    unsigned edge_visits(unsigned site)const{
+        return site<edges_.size()?edge_visits_[site]:0u;
+    }
+    unsigned msr_visits(unsigned site)const{
+        return site<msr_sites_.size()?msr_visits_[site]:0u;
+    }
     template<class C>bool begin(C& c,std::span<const AckCallSpan> spans,std::span<const AckCallEdge> edges,std::span<const AckMsrSite> msr_sites={},bool strict=false,uint32_t entry_site=0){
         if(cpu_||error_||spans.empty()||spans.size()>12||edges.empty()||edges.size()>16||msr_sites.size()>4||
            (!entry_site&&c.pc!=spans[0].root)||!safe(c))return fail(1);
@@ -75,6 +83,7 @@ public:
             if(op!=18u||(w&3u)!=1u||pc+d!=e.target||depth_==stack_.size())return fail(4);
             stack_[depth_++]={pc+4u,active_,c.gpr};
             edge_mask_|=1u<<i;
+            ++edge_visits_[i];
             pending_entry_=e.target;return true;
         }
         if(op==31u&&xo==146u){
@@ -83,6 +92,7 @@ public:
                 if(msr_sites_[i].pc==pc&&msr_sites_[i].word==w){site=i;break;}
             if(site==msr_sites_.size()||c.gpr[(w>>21)&31u]!=msr_)return fail(4);
             msr_mask_|=1u<<site;
+            ++msr_visits_[site];
             ++msr_writes_;next_=pc+4u;msr_pending_=true;return true;
         }
         if(link||op==17u||(op==19u&&(xo==50u||xo==528u||(xo==16u&&w!=0x4e800020u))))return fail(4);
@@ -133,6 +143,8 @@ private:
     const void* cpu_=nullptr;unsigned active_=0,depth_=0,entries_=0,returns_=0,error_=0;
     uint32_t pending_entry_=0,next_=0,msr_=0;bool pending_return_=false,msr_pending_=false,strict_=false;
     unsigned msr_writes_=0,edge_mask_=0,msr_mask_=0;
+    std::array<unsigned,16> edge_visits_{};
+    std::array<unsigned,4> msr_visits_{};
     bool fail(unsigned e){if(!error_)error_=e;return false;}
     bool in_active(uint32_t pc)const{return active_<spans_.size()&&!(pc&3u)&&pc>=spans_[active_].root&&pc<spans_[active_].end;}
     template<class C>static bool branch_taken(C& c,uint32_t w){
