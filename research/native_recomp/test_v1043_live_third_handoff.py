@@ -317,6 +317,34 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     else:
                         self.assertEqual(got.returncode,0,got.stdout)
                         self.assertEqual(rows[-1],expected_time)
+            # Carry the *successful*-response timing-tail/class-2 SI path
+            # one genuine production observer farther: post-alarm callback
+            # system-time return -> next wireless callsite (without call).
+            # All instruction effects below are synthetic; the no-response
+            # path remains separately tested without altered expectations.
+            success_frontier_env=dict(success_time_env)
+            success_frontier_env['UNDERCOVER_V1111_POSTALARM_FRONTIER']='1'
+            expected_frontier=b'V1111_POSTALARM_FRONTIER ordinal=3 visits=4 writes=1 zero_id=1 token=3 held=1 saved_fields=38 call_executed=0 boot_verified=0'
+            for fault in ('','-identity','-frame','-tick','-device','-entry',
+                          '-poll','-channel','-store'):
+                with self.subTest(successful_postalarm_frontier=fault):
+                    got=subprocess.run(
+                        [str(exe),'success-abi-live-alarm-callback-time-frontier'+fault],
+                        env=success_frontier_env,capture_output=True,timeout=10)
+                    rows=got.stdout.splitlines()
+                    self.assertEqual(got.stderr,b'',got.stdout+got.stderr)
+                    for marker in (expected_third,expected_alarm,expected_callback,expected_time):
+                        self.assertEqual(rows.count(marker),1,got.stdout)
+                    self.assertLess(rows.index(expected_third),rows.index(expected_alarm))
+                    self.assertLess(rows.index(expected_alarm),rows.index(expected_callback))
+                    self.assertLess(rows.index(expected_callback),rows.index(expected_time))
+                    if fault:
+                        self.assertEqual(got.returncode,126,got.stdout)
+                        self.assertRegex(rows[-1],rb'^V1111_POSTALARM_FRONTIER_FAULT route=(0|10|11) witness=[0-7] stage=[56]$')
+                        self.assertNotIn(expected_frontier,rows)
+                    else:
+                        self.assertEqual(got.returncode,0,got.stdout)
+                        self.assertEqual(rows[-1],expected_frontier)
             env['UNDERCOVER_V1103_POSTALARM_TIME']='1'
             for fault in ('','-offset','-frame','-tick','-device','-word','-entry','-poll','-result','-changed-offset'):
                 with self.subTest(postalarm_time=fault):
