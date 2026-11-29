@@ -82,3 +82,30 @@ AX, PAD and DVD reads are deliberately later batches.
   function's name.
 - Licensing: upstream NWiiRecomp's license is non-commercial only and covers
   derivative works. Resolve this before distributing anything built on it.
+
+## Bounded original-entry call tracing (optional, no new workflow)
+
+The pinned NWiiRecomp runtime already logs function-entry [CALL] records when
+NWII_TRACE_CALLS=1; the private Windows builder already sets this flag.
+trace_calls.py inspects the existing owner-private log and symbols.csv.
+It holds up to 24 head entries, 24 tail entries and 4096 unique addresses,
+rejects logs over 8 MiB, and prints **counts only** into public CI.
+Individual addresses, symbol names and observer labels remain in an optional
+owner-private report, under the ephemeral work directory.
+
+Set UNDERCOVER_NATIVE_TRACE_SUMMARY=1 for the existing Windows owner build
+to run the analyzer after execution. It does not patch game instructions,
+enable an HLE hook or add a new GitHub workflow. Existing cleanup removes
+the private report with the owner's scratch inputs.
+
+Standalone private command:
+
+    python3 research/hle_bootstrap/trace_calls.py --log /private/native.log --symbols /private/symbols.csv --exit-code 0 --private-report /private/trace.txt
+    python3 -m unittest discover -s research/hle_bootstrap -p test_trace_calls.py -v
+
+The original owner symbol CSV uses anonymized fn_<address> labels, so a
+main_name_seen=0 value cannot determine whether original main was reached.
+A zero exit is **zero_ambiguous** unless an independently instrumented
+deliberate-exit marker exists. Existing entry traces do not prove returns.
+Mid-function resumes and some HLE-overridden functions may be absent.
+Neither this trace nor any source-only tests prove an original-game boot.

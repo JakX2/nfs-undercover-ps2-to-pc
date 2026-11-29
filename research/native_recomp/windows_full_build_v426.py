@@ -680,6 +680,23 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                timeout_status=launch_status)
     if (launch/'private.log').stat().st_size>8*1024*1024:raise BuildError('launch_log')
     raw=(launch/'private.log').read_bytes()
+    # Optional Lane B trace inspection. Private head/tail data stays in
+    # ephemeral owner scratch; public CI gets counts only.
+    if not synthetic and os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY')=='1':
+        trace_args=[sys.executable,HOST.parent/'hle_bootstrap/trace_calls.py',
+                    '--log',launch/'private.log','--symbols',symbols,
+                    '--exit-code',str(rc),
+                    '--private-report',work/'native-call-trace.private.txt']
+        if launch_status['expired']:trace_args.append('--timed-out')
+        run_stage('native_call_trace',trace_args,work,30)
+        trace_row=(work/'native_call_trace.log').read_text(encoding='utf-8').strip()
+        if not re.fullmatch(
+                r'NATIVE_CALL_TRACE status=ok entries=[0-9]+ distinct_sample=[0-9]+ '
+                r'unique_capped=[01] mapped_entries=[0-9]+ main_name_seen=[01] '
+                r'stop=(timeout|exception|nonzero_exit|deliberate_exit|zero_ambiguous) boot_verified=0',
+                trace_row):
+            raise BuildError('native_call_trace_public')
+        print(trace_row,flush=True)
     if synthetic:
         markers=[l for l in raw.splitlines() if l.startswith(b'V426_SYNTHETIC_SWAP')]
         ok=(not launch_status['expired'] and rc==0 and
