@@ -98,6 +98,16 @@ jobs:
               exit 1
             }
             Write-Output "V975_MSVC_SKIP_NESTED mode=$mode refused=1 preserved=1 original_execution=0"
+            # A duplicate Restore leaf must not substitute for Disable.
+            # Totals alone match the former six-call/two-MSR gate.
+            $lines = @(& $exe post-helper-repeat-restore 2>&1)
+            $rc = $LASTEXITCODE
+            if ($rc -ne 126 -or $lines.Count -ne 2 -or $lines[0] -ne $ack -or
+                $lines[1] -notmatch '^V958_ACK_INVALID kind=9 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$') {
+              Write-Output "V975_MSVC_REPEATED_LEAF mode=$mode verified=0 rc=$rc rows=$($lines.Count) original_execution=0"
+              exit 1
+            }
+            Write-Output "V975_MSVC_REPEATED_LEAF mode=$mode refused=1 preserved=1 original_execution=0"
             # Additional V970 negative witnesses: classify an unsupported
             # handler label vs an altered saved frame without private values.
             $env:UNDERCOVER_V970_POST_ACK_SEAM = '1'

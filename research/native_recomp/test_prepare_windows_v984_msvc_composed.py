@@ -71,7 +71,10 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
         self.assertIn('V981_MSVC_CONTINUOUS mode=$mode verified=1 post_leaves=3 later_time=1 frontier=1 call_executed=0 original_execution=0',flow)
         self.assertIn('visit(H+20,v958::transfer_branch,true);',cpp)
         self.assertIn('mode!="post-time-skip-leaves"',cpp)
+        self.assertIn('mode=="post-helper-repeat-restore"',cpp)
+        self.assertIn('v958::calls.edge_mask()==0x67u&&v958::calls.msr_mask()==0x02u',cpp)
         self.assertIn('V975_MSVC_SKIP_NESTED mode=$mode refused=1',flow)
+        self.assertIn('V975_MSVC_REPEATED_LEAF mode=$mode refused=1',flow)
 
     def test_source_only_ci_cancels_superseded_pushes_but_never_owner_original(self):
         workflows=HERE.parent.parent/'.github/workflows'

@@ -108,9 +108,16 @@ int main(int argc,char** argv){
         visit(Completion+12,Nop);
         visit(Completion+16,bl(Completion+16,Nested));
         c.pc=Nested;c.lr=Completion+20;v958::observe(c.pc,c);
-        visit(Nested,bl(Nested,Disable));
-        c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
-        c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
+        if(mode=="post-helper-repeat-restore"){
+            // Corrupt synthetic flow: skip Disable, duplicate Restore.
+            // Six returns and two MSR writes still match the old census,
+            // but distinct call/MSR coverage must refuse the completion.
+            c.mmu.words[Nested]=Nop;visit(Nested,Nop);
+        }else{
+            visit(Nested,bl(Nested,Disable));
+            c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
+            c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
+        }
         visit(Nested+4,bl(Nested+4,Time));
         c.pc=Time;c.lr=Nested+8;v958::observe(c.pc,c);
         visit(Time,Nop);visit(Time+4,Blr);
@@ -118,6 +125,15 @@ int main(int argc,char** argv){
         c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
         c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
         visit(Nested+12,Nop);
+        if(mode=="post-helper-repeat-restore"){
+            visit(Nested+8,bl(Nested+8,Restore));
+            c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
+            c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
+            visit(Nested+12,Nop);
+            need(v958::calls.entries()==6u&&v958::calls.returns()==6u&&
+                 v958::calls.msr_writes()==2u);
+            need(v958::calls.edge_mask()==0x67u&&v958::calls.msr_mask()==0x02u);
+        }
         c.lr=Completion+20;visit(Nested+16,Blr);
         visit(Completion+20,Nop);
         c.lr=H+8;visit(Completion+24,Blr);
