@@ -1,8 +1,9 @@
 # V1040 Windows original-free SI queue and transfer admission audit
 
-**Status, 2026-11-29:** Read-only Python audit and Linux/Windows
-source gates staged. The dedicated owner-original execution is explicitly opt-in and its
-result is unverified until the private runner completes.
+**Status, 2026-11-29:** Authenticated owner-original Windows read-only audit
+**passed** in [run 46274127615](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274127615),
+following successful Linux and Windows source gates. It reached the original
+fourth SI transfer callsite; the transfer itself remains unexecuted.
 
 ## Original Windows predecessor
 
@@ -53,8 +54,9 @@ owner execution logs are included.
 The independently gated V1040 owner-original workflow is implemented
 and runs only on explicit `[v1040-owner-run]` opt-in with private owner
 secrets, pinned translator and unconditional original-code cleanup.
-The first owner-run request is described below. No V1040 original
-Windows diagnostic or transfer milestone has been promoted yet.
+The first owner-run request is described below. Its subsequent authenticated
+read-only ABI classification is verified, but no fourth SI transfer execution
+milestone has been promoted.
 Reaching the fourth SI call with an admission class does not prove
 complete transfer execution, native boot, a rendered frame or gameplay.
 
@@ -63,5 +65,15 @@ complete transfer execution, native boot, a rendered frame or gameplay.
 On 2026-11-29, after the V1040 Linux and Windows source checks both
 passed in run 46270463305, the branch authorized one bounded private
 owner-original V1040 census through the explicit commit-message gate.
-The original fourth transfer is still not executed, and the result
-is not promoted until the strict same-process auditor reports success.
+The strict same-process audit subsequently **passed** in
+[Windows run 46274127615](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274127615):
+
+    V1040_WINDOWS_ABI exit=zero v975_prefix_valid=1 original_transfer_callsite=1 mismatch_mask=192 queue_changed=0 admission=2 timing_only=1 unchanged_slot=1 visits=15 call_executed=0 boot_verified=0
+
+The observed mismatch is **0xC0**: only the two timing-tail words differ.
+The original queue slot is unchanged and the admission classifier reports
+class 2. This is a verified *classification*, not proof that the original
+fourth SI transfer can be executed safely. In particular, keep the transfer
+call gated until live argument provenance/liveness and callback continuity
+have been separately established. Neither original boot nor graphics/gameplay
+has been demonstrated.
