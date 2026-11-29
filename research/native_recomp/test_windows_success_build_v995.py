@@ -126,6 +126,7 @@ class WindowsSuccessBuild(unittest.TestCase):
                 'wii-v995-windows-original-success.yml')
         flow = path.read_text(encoding='utf-8')
         self.assertIn('needs: source-gates', flow)
+        self.assertIn("'research/native_recomp/test_windows_success_frontier_v995.py'", flow)
         self.assertIn("vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'", flow)
         self.assertIn("contains(github.event.head_commit.message, '[v995-owner-run]')", flow)
         self.assertIn("group: wii-v995-original-${{ github.ref }}-${{ github.sha }}", flow)
