@@ -33,6 +33,12 @@ class WindowsSyntheticSecondFrontier(unittest.TestCase):
             self.assertEqual(probe.count('uint8_t read8(uint32_t a)'),1)
             self.assertIn('3u-(a&3u)',probe)
             self.assertEqual(probe.count('uint32_t read32(uint32_t a)'),1)
+            self.assertEqual(probe.count('V982_TRANSFER_ARGS valid=1'),1)
+            self.assertIn('inspect_si_transfer_arguments(q,Data,Slots,Callback)',probe)
+            self.assertIn('mismatch.mismatch_mask==4u',probe)
+            self.assertIn('q.mmu.read8(Ptr)==1u',probe)
+            self.assertIn('!no_callback.callback_known',probe)
+            self.assertIn('bad_channel.channel==4u',probe)
             with self.assertRaises(ValueError):
                 stage(dest)
 

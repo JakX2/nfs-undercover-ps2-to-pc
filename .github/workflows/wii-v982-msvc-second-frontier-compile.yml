@@ -36,6 +36,19 @@ jobs:
           cmake --build (Join-Path $scratch 'build') --config Release --target v971_mmio_guest_only v971_mmio_legacy --parallel 2
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $env:UNDERCOVER_V958_SECOND_ACK = '1'
+          # Execute the genuine public V981 argument inspector with synthetic
+          # byte-mapped Wii memory, including four explicit refusals.
+          foreach ($mode in @('guest_only','legacy')) {
+            $exe = Join-Path $scratch "build/Release/v971_mmio_$mode.exe"
+            $rows = @(& $exe frontier-arguments 2>&1)
+            $rc = $LASTEXITCODE
+            $expected = 'V982_TRANSFER_ARGS valid=1 queue_refused=1 byte_refused=1 callback_refused=1 channel_refused=1 original_execution=0'
+            if ($rc -ne 0 -or $rows.Count -ne 1 -or $rows[0] -ne $expected) {
+              Write-Output "V982_TRANSFER_ARGS mode=$mode verified=0 rc=$rc rows=$($rows.Count) original_execution=0"
+              exit 1
+            }
+            Write-Output "V982_TRANSFER_ARGS mode=$mode verified=1 refused=4 original_execution=0"
+          }
           $env:UNDERCOVER_V967_POST_ACK = '1'
           Remove-Item Env:UNDERCOVER_V975_SECOND_TIME -ErrorAction SilentlyContinue
           Remove-Item Env:UNDERCOVER_V981_SECOND_FRONTIER -ErrorAction SilentlyContinue
