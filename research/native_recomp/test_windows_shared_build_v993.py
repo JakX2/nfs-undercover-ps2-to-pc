@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Original-free Windows V993 builder scope, provenance and isolation gates."""
+import inspect
+import unittest
+from pathlib import Path
+from windows_full_build_v426 import build
+from windows_shared_full_build_v993 import main
+
+HERE = Path(__file__).resolve().parent
+
+
+class WindowsSharedCompletionBuild(unittest.TestCase):
+    def test_explicit_nondefault_mode_and_owner_predecessor(self):
+        src = inspect.getsource(build)
+        signature = str(inspect.signature(build))
+        self.assertIn('owner_native_shared_post_ack=False', signature)
+        self.assertIn("raise BuildError('shared_post_ack_scope')", src)
+        self.assertIn('not owner_native_post_ack or owner_native_second_time or', src)
+        self.assertIn('owner_native_second_frontier or owner_progression_matrix or', src)
+        self.assertIn("run_stage('post_ack_shared_observer',", src)
+        self.assertIn("'prepare_windows_shared_completion_v993.py'", src)
+        self.assertIn("env['UNDERCOVER_V989_SHARED_COMPLETION']='1'", src)
+        self.assertIn("env['UNDERCOVER_V958_SECOND_ACK']='1'", src)
+        self.assertIn("env['UNDERCOVER_V967_POST_ACK']='1'", src)
+        self.assertIn('inspect_shared_post_ack(raw,rc,launch_status[', src)
+        self.assertIn('from windows_shared_completion_v993 import diagnostic as handler_time_diagnostic', src)
+        self.assertLess(src.index("run_stage('second_ack_observer',"),
+                        src.index("run_stage('post_ack_shared_observer',"))
+        self.assertLess(src.index('elif owner_native_shared_post_ack:\n            row,ok=inspect_shared_post_ack('),
+                        src.index('elif owner_native_post_ack:\n            row,ok=inspect_post_ack('))
+        self.assertLess(src.index('elif owner_native_shared_post_ack:\n                from windows_shared_completion_v993'),
+                        src.index('elif owner_native_post_ack:\n                from windows_post_ack_v970'))
+        self.assertEqual(src.count("env['UNDERCOVER_V989_SHARED_COMPLETION']='1'"), 1)
+
+    def test_legacy_windows_cli_and_predecessors_remain_unchanged(self):
+        src = (HERE / 'windows_full_build_v426.py').read_text(encoding='utf-8')
+        self.assertIn(
+            'a.owner_native_second_ack,a.owner_native_post_ack,a.owner_native_second_time,a.owner_native_second_frontier)',
+            src,
+        )
+        self.assertNotIn("p.add_argument('--owner-native-shared-post-ack'", src)
+        for workflow in (
+            'wii-v960-windows-original-second-ack.yml',
+            'wii-v970-windows-original-post-ack.yml',
+            'wii-v975-windows-original-time.yml',
+            'wii-v981-windows-original-frontier.yml',
+        ):
+            s = (HERE.parent.parent / '.github/workflows' / workflow).read_text(encoding='utf-8')
+            with self.subTest(workflow=workflow):
+                self.assertNotIn('windows_shared_full_build_v993.py', s)
+                self.assertNotIn('--owner-native-shared-post-ack', s)
+
+    def test_private_cli_reuses_full_builder_and_has_bounded_errors(self):
+        wrapper = inspect.getsource(main)
+        self.assertIn("owner_native_shared_post_ack=True", wrapper)
+        self.assertIn("owner_native_post_ack=True", wrapper)
+        self.assertIn("scope='os-si-handler-time'", wrapper)
+        self.assertIn('owner_native_rfi=True', wrapper)
+        self.assertIn('owner_native_second_vector=True', wrapper)
+        self.assertIn('owner_native_second_dispatch=True', wrapper)
+        self.assertIn('owner_native_second_ack=True', wrapper)
+        self.assertIn('except BuildError as exc:', wrapper)
+        self.assertIn("V993_WINDOWS_FAILED reason=host_error", wrapper)
+        self.assertNotIn('original_execution=1', wrapper)
+        self.assertNotIn('boot_verified=1', wrapper)
+
+    def test_source_only_owner_workflow_requires_explicit_private_gate(self):
+        s = (HERE.parent.parent / '.github/workflows/wii-v993-windows-original-shared-completion.yml').read_text(encoding='utf-8')
+        self.assertIn("vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'", s)
+        self.assertIn("contains(github.event.head_commit.message, '[v993-owner-run]')", s)
+        self.assertIn('needs: source-gates', s)
+        self.assertIn('cancel-in-progress: false', s)
+        self.assertIn('WII_ORIGINAL_DOL_ID', s)
+        self.assertIn('WII_ORIGINAL_ELF_ID', s)
+        self.assertIn('windows_shared_full_build_v993.py', s)
+        self.assertIn('Remove original inputs and generated code', s)
+        self.assertIn('if: always()', s)
+        self.assertNotIn('upload-artifact', s)
+
+
+if __name__ == '__main__':
+    unittest.main()
