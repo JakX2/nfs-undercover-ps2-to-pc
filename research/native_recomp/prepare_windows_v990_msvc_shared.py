@@ -40,7 +40,7 @@ def stage(dest: Path, host: Path = HERE) -> int:
     source = (host / PROBE).read_bytes()
     if (b'UNDERCOVER_V989_PRIVATE_SHARED' not in data or
             b'array<AckCallEdge,8> shared_edges' not in data or
-            b'V989_SHARED_TIME_RESULT' not in source or
+            b'v958::shared_seen' not in source or
             b'V990_ASSERT' not in source or
             b'repeat-restore' not in source):
         raise ValueError('V990 MSVC original-free fixture identity')

@@ -27,6 +27,9 @@ class WindowsSyntheticSharedCompletion(unittest.TestCase):
             self.assertIn('inline thread_local PostAckTransferDevice si_transfer_device{};',
                           (out / 'wii_postack_transfer_device_v771.h').read_text())
             self.assertNotIn('NfsMWRelease', (out / 'probe.cpp').read_text())
+            self.assertIn('v958::shared_seen', (out / 'probe.cpp').read_text())
+            self.assertIn('array<AckCallEdge,8> shared_edges',
+                          (out / 'v958_private_second_ack.h').read_text())
             with self.assertRaises(ValueError):
                 stage(out)
 
