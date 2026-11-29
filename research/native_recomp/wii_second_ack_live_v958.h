@@ -640,17 +640,19 @@ template<class C>bool start(C& c,ExternalReturnWitness& captured){
         if(!post_enabled()||!calls.begin(c,time_spans,shared_edges,msr_sites))return false;
     }else
 #endif
+    {
 #ifdef UNDERCOVER_V975_PRIVATE_TIME
-    // Original post-ACK completion runs through a nested time helper's
-    // three unchanged Wii OS leaves BEFORE the handler-root return.
-    // Reuse the V975-authenticated seven-edge route without executing the
-    // separately gated later handler time-call boundary.
-    if(post_helper_leaves_enabled()&&(!post_enabled()||time_enabled()))return false;
-    if(time_enabled()||post_helper_leaves_enabled()){
-        if(!post_enabled()||!calls.begin(c,time_spans,time_edges,msr_sites))return false;
-    }else
+        // Original post-ACK completion runs through a nested time helper's
+        // three unchanged Wii OS leaves BEFORE the handler-root return.
+        // Keep this entire branch scoped under the preceding shared-mode
+        // else: the V989 route must not be initialized twice.
+        if(post_helper_leaves_enabled()&&(!post_enabled()||time_enabled()))return false;
+        if(time_enabled()||post_helper_leaves_enabled()){
+            if(!post_enabled()||!calls.begin(c,time_spans,time_edges,msr_sites))return false;
+        }else
 #endif
-    if(!calls.begin(c,spans,edges))return false;
+        if(!calls.begin(c,spans,edges))return false;
+    }
     frame=&captured;
 #ifdef UNDERCOVER_V1145_PRIVATE_POSTALARM_HANDLER_RETURN
     if(third_postalarm_handler_return_enabled()&&!third_postalarm.capture_handler_entry(c,spans[0].root,v1145::expected,captured,context))return false;

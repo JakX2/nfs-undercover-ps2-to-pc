@@ -111,6 +111,19 @@ class WindowsPostAckBuild(unittest.TestCase):
         self.assertTrue(diagnostic(invalid.strip()))
         self.assertTrue(diagnostic(seam.strip()))
 
+    def test_v970_native_time_leaf_route_preserves_v989_shared_else(self):
+        h=(HERE/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
+        shared=h.index('if(shared_enabled()){')
+        group=h.index('    {\n#ifdef UNDERCOVER_V975_PRIVATE_TIME',shared)
+        shared_else=h.index('    }else\n#endif',shared)
+        after=h.index('    frame=&captured;',group)
+        self.assertLess(shared_else,group)
+        self.assertLess(group,after)
+        self.assertEqual(h[shared_else:after].count('if(!calls.begin(c,spans,edges))return false;'),1)
+        self.assertIn('if(time_enabled()||post_helper_leaves_enabled())',h[group:after])
+        self.assertIn('if(!post_enabled()||!calls.begin(c,time_spans,time_edges,msr_sites))return false;',h[group:after])
+        self.assertNotIn('return false;\n#ifdef UNDERCOVER_V989_PRIVATE_SHARED',h[group:after])
+
     def test_authentic_nested_helper_leaves_are_separately_scoped(self):
         src=inspect.getsource(build)
         self.assertIn("run_stage('post_ack_helper_leaves_observer',",src)
