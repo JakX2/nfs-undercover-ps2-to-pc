@@ -105,6 +105,17 @@ python3 -m unittest discover -s research/native_recomp -p test_prepare_windows_c
 python3 -m unittest discover -s research/native_recomp -p test_windows_owner_gates_v974.py -v
 ```
 
+## Earlier completion integrity
+
+The V981 opt-in inherits V975's stricter seven-edge V958 completion guard:
+the preceding post-ACK helper must first traverse its three original time
+OS leaves, producing six matched call entries/returns and two unchanged
+MSR writes. Only afterward may the separate V975 time return lead to the
+V981 transfer-call frontier. A synthetic early helper return must now be
+refused even if a later time result is otherwise structurally valid.
+The new original-free GCC/MSVC regression is pending CI verification and
+does not advance V981 original execution.
+
 ## Owner-original execution control
 
 `.github/workflows/wii-v981-windows-original-frontier.yml` is source-only

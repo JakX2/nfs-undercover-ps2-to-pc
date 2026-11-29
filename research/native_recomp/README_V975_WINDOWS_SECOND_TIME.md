@@ -43,6 +43,22 @@ The builder opt-in is the complete, ordered flag chain:
 
 All predecessor modes and synthetic runs remain opt-in isolated.
 
+## Nested completion guard (staged, not original-executed)
+
+The public V958 runtime now refuses the V975 seven-edge call-route mode if
+its earlier post-ACK completion returns without all six entries, six matched
+returns and two unchanged, authenticated MSR writes. The three nested OS
+leaves belong to the *earlier* completion; V975 must subsequently execute
+the separate handler time helper and its three shared leaves.
+
+The original-free V984 C++ fixture now exercises both time-helper paths
+before reporting V975/V981 success. A separate `post-time-skip-leaves` route
+returns early from the completion, and must fail with stage-4 `kind=9`
+before any V967 or V975 success marker. GCC sanitizer and native MSVC
+checks are submitted to CI. Their outcome does not establish original
+game-code execution; the V970 recovery and V975 original run remain
+separately authenticated milestones.
+
 ## Automated source validation
 
     python3 -m unittest discover -s research/native_recomp -p test_windows_second_time_v975.py -v

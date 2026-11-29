@@ -47,13 +47,16 @@ The existing, independently authenticated
 OS leaves plus the rest of the known bounded call tree, preserving original
 branch instructions, native labels, saved integer context and SI token.
 
-A further **V970-only native guard** now requires the completion's entire
-six-entry/six-return call graph and exactly two authorized MSR writes before
-emitting `V967_POST_ACK_RESULT`. A return that skips the nested time helper
-is a stage-4 refusal (`kind=9`), not a shortcut to V975 or successful V970.
-This is checked in the production public V958 runtime, with a synthetic
-negative route in both MSVC dispatch modes and GCC sanitizer validation.
-It neither injects instructions nor relaxes the existing source/CPU guards.
+The production V958 completion guard first introduced for V970 requires the
+completion's full six-entry/six-return call graph and exactly two authenticated
+MSR writes before emitting `V967_POST_ACK_RESULT`. A return that skips the
+nested time helper is a stage-4 refusal (`kind=9`), not a shortcut to V975 or
+successful V970. The same guard now covers the separately gated V975 and
+V981 seven-edge modes, so their later handler time return cannot conceal a
+skipped completion helper. Existing V970 MSVC/GCC skip-leaves regressions
+passed; the expanded V975 skip-leaves test is submitted to CI, not yet
+independently validated. This is a read-only witness: no original instruction,
+guest return or device state is synthesized or bypassed.
 
 ## Minimal V970 correction
 
