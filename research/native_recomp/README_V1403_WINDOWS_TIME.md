@@ -9,3 +9,16 @@ Its terminal is the exact pre-existing `audit_v1107_postalarm_time.RESULT` from 
 It independently reports `v1402_callback_prefix_valid=1` when a later helper faults or times out but never reports `original_time_return=1` without the exact terminal and clean exit. It refuses missing/duplicated/forged predecessor and time records, suffix chatter, altered instruction-count/result metadata and malformed or unrecognized public diagnostics. The V1107 error-message patterns are reused only for bounded diagnostic filtering.
 
 The separate `.github/workflows/wii-v1403-windows-time-source.yml` runs Windows/Linux original-free mutation tests. It cannot download original images, translate guest code, activate V1103 or create an owner-original job. A future original Windows V1403 execution attempt requires separately verified authentic V1401 and V1402 returns and private original-code installer proof.
+
+## Default-off private V1106 original Windows staging
+
+`prepare_windows_success_time_v1403.py` composes the owner-original V1402
+callback predecessor and the existing V1106 original-code OS-time observer.
+It requires the original V813 time helper's previously staged private identity,
+V1049 register-liveness proof and V1400/V1401/V1402 private macro chain.
+V1106 validates original instruction labels, native direct edges, interrupted
+callback resume and three OS-time leaves without altering unrelated routes.
+`test_windows_success_time_build_v1403.py` runs original-free negative and
+composition tests. This staging does not execute original game code; V1401 and
+V1402 original Windows returns must be separately authenticated before an
+owner-original V1403 execution attempt is enabled.

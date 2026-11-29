@@ -7,6 +7,9 @@ on:
       - '.github/workflows/wii-v1403-windows-time-source.yml'
       - 'research/native_recomp/windows_success_time_v1403.py'
       - 'research/native_recomp/test_windows_success_time_v1403.py'
+      - 'research/native_recomp/prepare_windows_success_time_v1403.py'
+      - 'research/native_recomp/test_windows_success_time_build_v1403.py'
+      - 'research/native_recomp/prepare_v1106_postalarm_time.py'
       - 'research/native_recomp/windows_success_callback_v1402.py'
       - 'research/native_recomp/test_windows_success_callback_v1402.py'
       - 'research/native_recomp/windows_success_alarm_v1401.py'
@@ -39,7 +42,8 @@ jobs:
           foreach ($spec in @('test_windows_success_third_v1400.py',
                               'test_windows_success_alarm_v1401.py',
                               'test_windows_success_callback_v1402.py',
-                              'test_windows_success_time_v1403.py')) {
+                              'test_windows_success_time_v1403.py',
+                              'test_windows_success_time_build_v1403.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
