@@ -102,6 +102,25 @@ int main(int argc,char** argv){
         visit(H+8,Nop);need(false);
     }
     if(mode=="frame-after-ack")c.mmu.words[v958::context+124]^=1u;
+    if(mode=="prelude-shared"||mode=="prelude-repeat"){
+        // Synthetic reconstruction of the earlier authenticated edge-2
+        // completion-to-time call observed in real V993 Windows execution.
+        c.mmu.words[Completion+24]=bl(Completion+24,Nested);
+        c.mmu.words[Completion+28]=Nop;
+        const unsigned n=mode=="prelude-repeat"?2u:1u;
+        for(unsigned repetition=0;repetition<n;++repetition){
+            visit(Completion+24,bl(Completion+24,Nested));
+            c.pc=Nested;c.lr=Completion+28;v958::observe(c.pc,c);
+            visit(Nested,bl(Nested,Disable));c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
+            c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
+            visit(Nested+4,bl(Nested+4,Time));c.pc=Time;c.lr=Nested+8;v958::observe(c.pc,c);
+            visit(Time,Nop);visit(Time+4,Blr);
+            visit(Nested+8,bl(Nested+8,Restore));c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
+            c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
+            visit(Nested+12,Nop);c.lr=Completion+28;visit(Nested+16,Blr);
+            visit(Completion+28,Nop);
+        }
+    }
     visit(Completion+12,bl(Completion+12,Nested),mode=="guard-shared");
     c.pc=Nested;c.lr=Completion+16;v958::observe(c.pc,c);
     visit(Nested,bl(Nested,Disable));
