@@ -117,8 +117,14 @@ OS leaves, producing six matched call entries/returns and two unchanged
 MSR writes. Only afterward may the separate V975 time return lead to the
 V981 transfer-call frontier. A synthetic early helper return must now be
 refused even if a later time result is otherwise structurally valid.
-The new original-free GCC/MSVC regression is pending CI verification and
-does not advance V981 original execution.
+The newer V975 time-return gate also requires one new authenticated visit
+to each of its three original OS leaves and to both unchanged MSR-write
+sites, relative to a snapshot taken at the *later* handler time call. An
+original-free repeated-Restore/missing-Disable path must fail with
+`kind=10` before the V981 transfer frontier can be reported.
+The new GCC/MSVC regression and original-code validation are pending; the
+previously submitted V975 owner attempt predates this phase-local guard.
+None of this advances V981 original execution.
 
 ## Owner-original execution control
 

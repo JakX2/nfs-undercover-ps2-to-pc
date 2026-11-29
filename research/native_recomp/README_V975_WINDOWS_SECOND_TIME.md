@@ -68,6 +68,21 @@ game-code execution; the **V970 original recovery passed at an earlier
 runtime commit**, while V975 original execution remains a separately
 authenticated milestone.
 
+The later V975 time return now also has a **phase-local per-site census**:
+the public bounded call tracker records visits to each authenticated
+PowerPC call and MSR instruction, and the second time call snapshots these
+counts. V975 requires *one additional visit* to each of its three OS leaves
+and each of the two MSR sites. This catches a later helper that skips
+Disable and repeats Restore, even though its four-call/two-MSR totals
+appear correct. The original-free `post-time-repeat-restore` case must
+fail at stage four with `kind=10`, without a V975 success marker.
+
+This later guard is staged in
+[commit c3bbfda](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/c3bbfda3191de8bc481d468d84ea5e135f90a374).
+It postdates the independently verified V970 run and the previously
+queued owner-original V975 attempt; neither can certify the newer guard.
+Its GCC and MSVC synthetic validations are pending CI results.
+
 ## Automated source validation
 
     python3 -m unittest discover -s research/native_recomp -p test_windows_second_time_v975.py -v
