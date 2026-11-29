@@ -81,6 +81,11 @@ int main(int argc,char** argv){
     need(ctl.issued_tokens()==2u&&cause==Other&&mask==SI&&scheduler.completed()==2u);
     visit(Completion+8,Nop);
     need(v958::post_enabled()&&v958::ack.stage()==4u);
+    // Negative probe: a direct helper BLR without its three OS leaves is
+    // forbidden by the real V970 completion guard, even though V967 alone
+    // would otherwise observe an apparent helper return.
+    if(mode=="post-helper-no-time")
+        need(v958::post_helper_leaves_enabled()&&!v958::time_enabled());
     if(mode=="post-helper-leaves"||mode=="post-then-time"||mode=="post-then-time-frontier"){
         // Synthetic counterpart of the genuine completion's nested time
         // helper and three OS leaves. The seven-edge route is authenticated

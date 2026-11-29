@@ -146,6 +146,24 @@ class WindowsPostAckBuild(unittest.TestCase):
         self.assertIn("'test_prepare_windows_second_time_v975.py'",workflow)
         self.assertIn("'test_v975_second_time.py'",workflow)
 
+    def test_post_ack_original_helper_cannot_skip_verified_nested_leaves(self):
+        h=(HERE/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
+        start=h.index('if(ack.stage()==4u&&pc>=spans[0].root')
+        terminal=h.index('V967_POST_ACK_RESULT original_helper_return=1',
+                         h.index('if(error_completion_enabled()&&ack.no_response_verified())',start))
+        proof=h[start:terminal]
+        self.assertIn('if(post_helper_leaves_enabled()&&',proof)
+        self.assertIn('calls.entries()!=6u',proof)
+        self.assertIn('calls.returns()!=6u',proof)
+        self.assertIn('calls.msr_writes()!=2u',proof)
+        self.assertIn('reject(9);',proof)
+        self.assertLess(proof.index('calls.entries()!=6u'),
+                        proof.index('V967_POST_ACK_RESULT')
+                        if 'V967_POST_ACK_RESULT' in proof else len(proof))
+        w=(HERE.parent.parent/'.github/workflows/wii-v984-msvc-composed-second-frontier.yml').read_text(encoding='utf-8')
+        self.assertIn('$exe post-helper-no-time 2>&1',w)
+        self.assertIn('V970_MSVC_SKIP_LEAVES mode=$mode refused=1',w)
+
     def test_v970_leaves_and_later_v975_time_mode_are_mutually_exclusive(self):
         src=inspect.getsource(build)
         marker="if not owner_native_second_time:"

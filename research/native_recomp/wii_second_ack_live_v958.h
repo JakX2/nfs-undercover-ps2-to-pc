@@ -1208,6 +1208,15 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
         if(error_frontier_enabled())reject(16);
 #endif
 #endif
+#ifdef UNDERCOVER_V975_PRIVATE_TIME
+        // V970 has seven original call edges. Completion must return from
+        // save, completion, nested time and all three OS leaves, and observe
+        // both verified MSR sites, before claiming the post-ACK result.
+        // This is a V970-only gate: earlier V967 and later V975 behavior
+        // is unchanged. No guest instruction or return is synthesized.
+        if(post_helper_leaves_enabled()&&
+           (calls.entries()!=6u||calls.returns()!=6u||calls.msr_writes()!=2u))reject(9);
+#endif
         std::cout<<std::dec<<"V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits="
                  <<visits-post_visits<<" handler_instruction_executed=0 boot_verified=0"<<std::endl;
 #ifdef UNDERCOVER_V975_PRIVATE_TIME
