@@ -17,6 +17,8 @@ on:
       - 'research/native_recomp/wii_ack_*.h'
       - 'research/native_recomp/wii_irq_leaf_finish_v927.h'
       - 'research/native_recomp/test_windows_live_startup_workflow.py'
+      - 'research/native_recomp/test_si_transfer_admission_native.py'
+      - 'research/native_recomp/test_si_transfer_arguments_v981.cpp'
       - 'research/native_recomp/test_v997_composed_success_frontier.py'
       - 'research/native_recomp/synthetic_*.h'
       - 'research/native_recomp/wii_si_*.h'
@@ -58,6 +60,11 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -s research/native_recomp -p test_windows_live_startup_workflow.py -v
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Compile and validate strict native SI queue admission
+        shell: pwsh
+        run: |
+          python -m unittest discover -s research/native_recomp -p test_si_transfer_admission_native.py -v
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Compile and execute production continuation with synthetic CPU and device events
         shell: pwsh

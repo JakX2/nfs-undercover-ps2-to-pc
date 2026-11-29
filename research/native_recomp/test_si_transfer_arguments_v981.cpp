@@ -112,6 +112,25 @@ int main(){
         }
     }
     need(exact==4u&&tail==12u&&rejected==1008u);
+    // Malformed standalone metadata must not become an executable
+    // admission, even if a future caller bypasses the MMU parser.
+    SiTransferArguments forged{};
+    forged.channel=0u;forged.packet[0]=0u;forged.type=true;
+    forged.idle=true;forged.queue_match=true;forged.callback_known=true;
+    forged.mismatch_mask=0u;forged.slot_kind=1u;
+    need(si_transfer_admission(forged)==1u);
+    forged.channel=4u;need(si_transfer_admission(forged)==0u);forged.channel=0u;
+    forged.packet[0]=1u;need(si_transfer_admission(forged)==0u);forged.packet[0]=0u;
+    forged.mismatch_mask=64u;need(si_transfer_admission(forged)==0u);forged.mismatch_mask=0u;
+    forged.slot_kind=2u;need(si_transfer_admission(forged)==0u);forged.slot_kind=1u;
+    forged.argument_time_zero=true;need(si_transfer_admission(forged)==0u);
+    forged.queued_time_zero=true;need(si_transfer_admission(forged)==1u);
+    forged.queue_match=false;forged.mismatch_mask=192u;
+    forged.argument_time_zero=false;forged.queued_time_zero=false;
+    const SiQueueHistoryResult proof192{192u,192u,0u,1u,1u,true};
+    need(si_transfer_admission(forged,&proof192)==2u);
+    forged.argument_time_zero=forged.queued_time_zero=true;
+    need(si_transfer_admission(forged,&proof192)==0u);
     std::cout<<"V1040_ARGUMENT_ABI exact=4 tail_only=12 core_refused=1008 invalid_proof_refused=96 original_execution=0\n";
     std::cout<<"V1037_QUEUE_HISTORY channels=4 register_only=4 consumed=4 restored=4 read_only=1 original_execution=0\n";
     std::cout<<"V981_TRANSFER_ARGUMENTS valid=4 refused=12 read_only=1 original_execution=0\n";

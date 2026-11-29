@@ -22,8 +22,14 @@ struct SiQueueHistoryResult{
 // Keep the exact legacy rule. The optional ABI-specific rule accepts
 // only a tail mismatch with an unchanged, originally occupied slot.
 inline unsigned si_transfer_admission(const SiTransferArguments& a,const SiQueueHistoryResult* h=nullptr){
-    if(a.admitted())return 1u;
-    if(!a.type||!a.idle||!a.callback_known||a.channel>=4u||a.slot_kind!=1u||
+    // The parser enforces these relationships for genuine guest state.
+    // Recheck at the admission boundary so malformed synthetic or future
+    // callers cannot convert contradictory packet metadata into a call.
+    if(a.admitted())return a.channel<4u&&a.packet[0]==a.channel&&
+        a.mismatch_mask==0u&&a.slot_kind==1u&&
+        a.argument_time_zero==a.queued_time_zero?1u:0u;
+    if(!a.type||!a.idle||!a.callback_known||a.channel>=4u||a.packet[0]!=a.channel||
+       a.slot_kind!=1u||(a.argument_time_zero&&a.queued_time_zero)||
        !a.mismatch_mask||a.mismatch_mask>255u||(a.mismatch_mask&63u)||
        !h||!h->valid||!h->samples||h->samples>8192u||h->initial_slot_kind!=1u||
        h->changed||h->initial_mismatch!=a.mismatch_mask||h->current_mismatch!=a.mismatch_mask)return 0u;
