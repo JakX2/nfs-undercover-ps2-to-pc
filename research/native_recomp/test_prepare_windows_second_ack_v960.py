@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from prepare_windows_second_ack_v960 import (
-    HERE,REQUIRED_BINDING,REQUIRED_HANDLER,REQUIRED_SI,preflight,install,
+    HERE,REQUIRED_BINDING,REQUIRED_HANDLER,REQUIRED_SI,preflight,install,public_reason,
 )
 from prepare_v524_si_sampling import patch_si as patch_sampling
 from prepare_v529_si_discovery import patch_si as patch_discovery
@@ -96,6 +96,15 @@ class WindowsSecondAckInstaller(unittest.TestCase):
                 si.write_text(changed,encoding='utf-8')
                 with self.assertRaises(ValueError):
                     preflight(root,HERE)
+
+    def test_public_failure_diagnostics_are_category_only(self):
+        for name in ('Windows V960 predecessor ownership','second ACK tick',
+                     'second ACK hook','Windows V960 repeated ACK install'):
+            self.assertEqual(public_reason(ValueError(name)),name.replace(' ','_'))
+        for private in ('0x80531b34','guest address 0x80531b34',
+                        'D:\\private\\NfsMWRelease.dol','unexpected input'):
+            self.assertEqual(public_reason(ValueError(private)),'other')
+        self.assertEqual(public_reason(OSError('private trace')),'other')
 
     def test_bad_types_and_sizes_rejected(self):
         with tempfile.TemporaryDirectory() as td:

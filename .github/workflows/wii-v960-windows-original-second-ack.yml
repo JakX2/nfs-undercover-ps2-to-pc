@@ -83,7 +83,18 @@ jobs:
         run: |
           $original = Join-Path $env:RUNNER_TEMP 'native-v960-originals'
           python research/native_recomp/windows_full_build_v426.py (Join-Path $env:RUNNER_TEMP 'native-v960-nwii') (Join-Path $env:RUNNER_TEMP 'native-v960-image') --owner-dol (Join-Path $original 'NfsMWRelease.dol') --owner-elf (Join-Path $original 'NfsMWRelease.elf') --owner-scope os-si-handler-time --owner-native-rfi --owner-native-second-vector --owner-native-second-dispatch --owner-native-second-ack
-          exit $LASTEXITCODE
+          $rc = $LASTEXITCODE
+          if ($rc -ne 0) {
+            $log = Join-Path $env:RUNNER_TEMP 'native-v960-image/second_ack_observer.log'
+            if (Test-Path $log -PathType Leaf) {
+              foreach ($line in (Get-Content -LiteralPath $log)) {
+                if ($line -match '^V960_WINDOWS_ACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
+                  Write-Output $line
+                }
+              }
+            }
+          }
+          exit $rc
       - name: Remove original inputs and generated code
         if: always()
         shell: pwsh

@@ -79,6 +79,23 @@ def install(dol:bytes,elf:bytes,root:Path,host:Path)->None:
     preflight(root,host)
     linux_install(dol,elf,root,host)
 
+PUBLIC_REFUSALS=frozenset((
+    'Windows V960 source root','Windows V960 runtime root',
+    'Windows V960 predecessor missing','Windows V960 dispatcher identity',
+    'Windows V960 predecessor ownership','Windows V960 repeated ACK install',
+    'Windows V960 original input size',
+    'second ACK label','second ACK hook','second ACK tick',
+    'second ACK tree','second ACK owner','second ACK destination',
+    'source seam','native IPC label identity','native IPC label body',
+    'native IPC coverage','native IPC dispatch','helper call label',
+    'helper direct native call','helper native return edge',
+))
+
+def public_reason(exc:BaseException)->str:
+    # Never emit guest addresses, original instructions, memory, or paths.
+    value=str(exc)
+    return value.replace(' ','_') if value in PUBLIC_REFUSALS else 'other'
+
 def main()->int:
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('dol',type=Path)
@@ -87,8 +104,8 @@ def main()->int:
     a=p.parse_args()
     try:
         install(a.dol.read_bytes(),a.elf.read_bytes(),a.generated,HERE)
-    except (OSError,ValueError,UnicodeError,IndexError,KeyError,struct.error):
-        print('V960_WINDOWS_ACK_ROUTE installed=0')
+    except (OSError,ValueError,UnicodeError,IndexError,KeyError,struct.error) as exc:
+        print('V960_WINDOWS_ACK_ROUTE installed=0 reason='+public_reason(exc))
         return 1
     print('V960_WINDOWS_ACK_ROUTE installed=1 original_edges=3 exclusive_device=1 execution=0 boot_verified=0')
     return 0
