@@ -39,3 +39,20 @@ order, exact callback composition, duplicate/tampered identity rejection,
 failure cleanup and category-only diagnostic redaction. Source tests alone
 never authorize or establish a V1401 owner-original run. Verify V1400 original
 transfer return before enabling any new original alarm execution.
+
+## Separate Windows original execution gate (disabled)
+
+The internal `owner_native_success_alarm` flag now selects V1401's
+private installer rather than stopping at the V1400 transfer. This lane
+requires the V1400 successful-response transfer, V1049 liveness, complete
+predecessor startup chain and owner-original-only inputs. It audits
+V1400 third-transfer return and V1048 alarm return in the *same process*.
+
+`windows_success_alarm_full_build_v1401.py` and
+`.github/workflows/wii-v1401-windows-alarm-owner.yml` constitute an
+independent explicit owner gate, with authenticated inputs, SHA-pinned
+translator, Windows/Linux source gates, bounded public diagnostics and
+unconditional private scratch cleanup. An ordinary push cannot run the
+private owner job. Do not trigger it until the existing V1400 owner run
+has produced a verified original transfer return. Passing source gates
+alone does not prove a Windows alarm or complete boot.
