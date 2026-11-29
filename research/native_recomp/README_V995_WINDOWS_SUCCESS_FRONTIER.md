@@ -59,3 +59,21 @@ original execution has been requested in this change.
 
 This is not a V995 original execution milestone. First native boot,
 first frame and playable gameplay remain unverified.
+
+## Earlier time call and V967 handler return
+
+The expanded original-free V997 callback/direct fixture exercises the
+earlier authenticated completion-to-nested-time call, then the V989
+shared completion time call. After the V989 guard accepts both and all
+per-site leaves, the original V967 completion-helper return must also
+account for the prior extra four call entries/returns and two original
+MSR writes. The former six-entry/two-MSR single-call-only guard refused
+the valid synthetic double-time route with kind=9.
+
+The V995 shared-success census now requires 6+4*prior entries and returns,
+2+2*prior MSR writes, the exact 0xf3/0xf7 call-edge mask, one shared edge,
+the original held frame and one additional visit to every nested OS leaf
+and distinct MSR site. Any duplicate earlier edge or missing leaf remains
+fail-closed. When V989 shared mode is disabled, the original V970/V975/V981
+six-entry, two-MSR and 0x77 mask requirements remain unchanged. This is
+original-free research, not a V995 original Windows milestone.

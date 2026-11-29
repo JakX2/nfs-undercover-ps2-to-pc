@@ -1285,19 +1285,42 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
         // return cannot validate a skipped earlier helper. Legacy V967
         // without these seven edges remains unaffected.
         const bool verify_nested=post_helper_leaves_enabled()||time_enabled();
-        if(verify_nested&&
-           (calls.entries()!=6u||calls.returns()!=6u||calls.msr_writes()!=2u))reject(9);
-        // Seven edges: save, completion, nested, later handler time, and
-        // the three OS leaves. At completion only 0,1,2,4,5,6 may occur.
-        // Both independently authenticated MSR sites must be witnessed.
-        // V989's separately authenticated shared edge has its own census.
 #ifdef UNDERCOVER_V989_PRIVATE_SHARED
-        if(verify_nested&&!shared_enabled()&&
-           (calls.edge_mask()!=0x77u||calls.msr_mask()!=0x03u))reject(9);
-#else
-        if(verify_nested&&
-           (calls.edge_mask()!=0x77u||calls.msr_mask()!=0x03u))reject(9);
+        if(verify_nested&&shared_enabled()){
+            // V995's shared successful-response path may execute an
+            // earlier, separately witnessed edge-2 nested-time call
+            // before edge 7. Both phases have independently authenticated
+            // leaf/MSR-site counts; the older seven-edge route is untouched.
+            const unsigned prior=shared_prior_time_calls;
+            bool total_leaves=true,total_msr=true;
+            for(unsigned i=0;i<3u;++i)
+                total_leaves&=calls.edge_visits(4u+i)==prior+1u;
+            for(unsigned i=0;i<2u;++i)
+                total_msr&=calls.msr_visits(i)==prior+1u;
+            if(!shared_seen||prior>1u||
+               calls.entries()!=6u+4u*prior||
+               calls.returns()!=6u+4u*prior||
+               calls.msr_writes()!=2u+2u*prior||
+               calls.edge_mask()!=(prior?0xf7u:0xf3u)||
+               calls.edge_visits(2u)!=prior||calls.edge_visits(3u)!=0u||
+               calls.edge_visits(7u)!=1u||!total_leaves||!total_msr||
+               calls.msr_mask()!=0x03u)reject(9);
+        }else
 #endif
+        {
+            // The original V970/V975/V981 seven-edge predecessor must
+            // keep its exact six entries/returns and two MSR writes.
+            if(verify_nested&&
+               (calls.entries()!=6u||calls.returns()!=6u||
+                calls.msr_writes()!=2u))reject(9);
+#ifdef UNDERCOVER_V989_PRIVATE_SHARED
+            if(verify_nested&&!shared_enabled()&&
+               (calls.edge_mask()!=0x77u||calls.msr_mask()!=0x03u))reject(9);
+#else
+            if(verify_nested&&
+               (calls.edge_mask()!=0x77u||calls.msr_mask()!=0x03u))reject(9);
+#endif
+        }
 #endif
         std::cout<<std::dec<<"V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits="
                  <<visits-post_visits<<" handler_instruction_executed=0 boot_verified=0"<<std::endl;

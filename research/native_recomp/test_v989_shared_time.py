@@ -21,6 +21,12 @@ class SharedTime(unittest.TestCase):
         self.assertIn('calls.edge_visits(2u)!=shared_prior_time_calls',header)
         self.assertIn('calls.msr_mask()!=0x03u',header)
         self.assertIn('fresh_leaves||!fresh_msr',header)
+        self.assertIn('calls.entries()!=6u+4u*prior',header)
+        self.assertIn('calls.returns()!=6u+4u*prior',header)
+        self.assertIn('calls.msr_writes()!=2u+2u*prior',header)
+        self.assertIn('calls.edge_mask()!=(prior?0xf7u:0xf3u)',header)
+        self.assertIn('!shared_seen||prior>1u',header)
+        self.assertIn('calls.entries()!=6u||calls.returns()!=6u',header)
         fixture=(Path(__file__).parent/'test_shared_completion_mmio_v990.cpp').read_text(encoding='utf-8')
         self.assertIn('v958::calls.edge_mask()==0xf3u&&v958::calls.msr_mask()==0x02u',fixture)
 
