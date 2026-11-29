@@ -62,6 +62,21 @@ V1400 prerequisites and conflicting no-response flags. Independently, the
 passed Linux and Windows. It verifies only audit logic, not original alarm execution
 or a complete Windows boot.
 
+## Successful-response native post-alarm wireless setter return
+
+The original-free successful-response/class-2 SI path now crosses the V1111
+next-wireless callsite, then uses the existing production V1118 SRAM
+setter/unlock observer. Positive test profiles include unchanged and all-zero
+SRAM; negative cases reject changed SRAM, a contrasting nonzero pattern,
+original instruction identity, callback entry, saved context, scheduling tick,
+device state, poll timing, MMIO store and restored ABI. Every outcome must
+retain all five authentic-prior-*fixture* markers in their existing order,
+without presenting any of them as verified original Windows game execution.
+
+The older no-response route and its independent V1118 regression matrix remain
+untouched. This test does not enable V1420 original owner execution, IOS,
+frontend, rendering or game boot.
+
 ## Successful-response native post-alarm OS time
 
 The original-free native success-ABI sequence now advances through V1095's

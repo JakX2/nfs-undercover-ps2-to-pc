@@ -345,6 +345,35 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     else:
                         self.assertEqual(got.returncode,0,got.stdout)
                         self.assertEqual(rows[-1],expected_frontier)
+            # V1421 original-free native success branch: carry the exact
+            # same third held token through the existing production V1118
+            # SRAM setter/unlock route. Only the instruction effects and
+            # profile bytes are synthetic; no game code is executed here.
+            success_wireless_env=dict(success_frontier_env)
+            success_wireless_env['UNDERCOVER_V1118_POSTALARM_WIRELESS']='1'
+            expected_wireless=b'V1118_POSTALARM_WIRELESS_RETURN original_setter=1 original_unlock=1 changed=0 visits=11 stores=1 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0'
+            for fault in ('','-changed','-pattern','-zero-profile','-identity',
+                          '-entry','-frame','-tick','-device','-poll',
+                          '-store','-abi'):
+                with self.subTest(successful_postalarm_wireless=fault):
+                    got=subprocess.run(
+                        [str(exe),'success-abi-live-alarm-callback-time-frontier-wireless'+fault],
+                        env=success_wireless_env,capture_output=True,timeout=10)
+                    rows=got.stdout.splitlines()
+                    self.assertEqual(got.stderr,b'',got.stdout+got.stderr)
+                    for marker in (expected_third,expected_alarm,expected_callback,
+                                   expected_time,expected_frontier):
+                        self.assertEqual(rows.count(marker),1,got.stdout)
+                    self.assertLess(rows.index(expected_time),rows.index(expected_frontier))
+                    if fault in ('','-zero-profile'):
+                        self.assertEqual(got.returncode,0,got.stdout)
+                        self.assertEqual(rows[-1],expected_wireless)
+                    else:
+                        self.assertEqual(got.returncode,126,got.stdout)
+                        self.assertRegex(rows[-1],rb'^V1118_POSTALARM_WIRELESS_FAULT route=(0|12|13|14) witness=[0-7] stage=[78]$')
+                        self.assertNotIn(expected_wireless,rows)
+                        if fault=='-pattern':
+                            self.assertEqual(rows[-1],b'V1118_POSTALARM_WIRELESS_FAULT route=12 witness=0 stage=7')
             env['UNDERCOVER_V1103_POSTALARM_TIME']='1'
             for fault in ('','-offset','-frame','-tick','-device','-word','-entry','-poll','-result','-changed-offset'):
                 with self.subTest(postalarm_time=fault):
