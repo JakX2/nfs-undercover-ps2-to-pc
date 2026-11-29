@@ -228,7 +228,7 @@ public:
         return stage_==2u&&same(c)&&c.inst_count==last_&&held()&&native_.dispatch_poll(c,true)?true:fail(4);
     }
     template<class C>bool dispatch(C& c,uint32_t pc,uint32_t w){
-        if(stage_!=2u||!same(c)||c.inst_count-last_!=1u||
+        if(stage_!=2u||!same(c)||c.inst_count-last_!=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH||
            !observe_completed_callback_dispatch(*dev_,c.inst_count)||!held()||
            !native_.dispatch_resume(c,pc,w,true))return fail(5);
         last_=c.inst_count;return true;
@@ -297,8 +297,8 @@ public:
     }
     template<class C>bool entry(C& c,uint32_t pc){
         const bool outer=prefix_.stage()==1u;
-        if(stage_!=2u||!common(c)||c.inst_count-last_!=unsigned(outer)||
-           (outer&&!dev_->after_return_at(c.inst_count))||!held()||!prefix_.entry(c,pc,true))return fail(6);
+        if(stage_!=2u||!common(c)||c.inst_count-last_!=unsigned(outer)*(1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)||
+           (outer&&!observe_completed_callback_dispatch(*dev_,c.inst_count))||!held()||!prefix_.entry(c,pc,true))return fail(6);
         last_=c.inst_count;return true;
     }
     // The prefix has already charged this exact label to the device.
@@ -409,7 +409,7 @@ public:
                callback_return_->dispatch_poll(c,true)?true:fail(20);
     }
     template<class C>bool callback_return_dispatch(C& c,uint32_t pc,uint32_t w){
-        if(stage_!=12u||!callback_return_||!common(c)||c.inst_count-last_!=1u||
+        if(stage_!=12u||!callback_return_||!common(c)||c.inst_count-last_!=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH||
            !observe_completed_callback_dispatch(*dev_,c.inst_count)||!held()||
            !callback_return_->dispatch_resume(c,pc,w,true))return fail(21);
         last_=c.inst_count;return true;

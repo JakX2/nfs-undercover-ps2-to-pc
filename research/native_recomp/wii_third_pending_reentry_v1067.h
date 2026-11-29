@@ -31,7 +31,7 @@ public:
         stage_=2;return true;
     }
     template<class C>bool vector_entry(C& c,uint32_t pc){
-        if(stage_!=2u||!advance(c)||!next_.vector_entry(c,pc,cause_->load(),mask_->load(),true)||
+        if(stage_!=2u||!(UNDERCOVER_WII_GUEST_ONLY_DISPATCH?held(c):advance(c))||!next_.vector_entry(c,pc,cause_->load(),mask_->load(),true)||
            !vector_.begin(c,next_,cause_->load(),mask_->load(),true))return fail(3);
         stage_=3;return true;
     }
@@ -420,38 +420,38 @@ public:
     template<class C>bool epilogue_resume_dispatch(C& c,uint32_t pc){
         if(stage_!=28u||error_||cpu_!=&c||!epilogue_||epilogue_->stage()!=4u||
            !dev_||dev_->stage()!=3u||c.pc!=pc||c.srr0!=pc||
-           !ack_.postack_held_after_rfi(c.inst_count,1u))return fail(53);
+           !ack_.postack_held_after_rfi(c.inst_count,1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH))return fail(53);
         resume_site_=pc;stage_=29u;return true;
     }
     template<class C>bool epilogue_resume_label(C& c,uint32_t pc,uint32_t w){
         if(stage_!=29u||error_||cpu_!=&c||!epilogue_||!dev_||dev_->stage()!=3u||
-           pc!=resume_site_||!ack_.postack_held_after_rfi(c.inst_count,2u)||
+           pc!=resume_site_||!ack_.postack_held_after_rfi(c.inst_count,2u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)||
            !epilogue_->resume(c,pc,w,cause_->load(),mask_->load())||
            next_.captured().stage()!=5u)return fail(54);
         stage_=30u;return true;
     }
     template<class C,class W>bool begin_resume_leaf(C& c,W& witness,uint32_t pc,uint32_t w){
         if(stage_!=30u||error_||cpu_!=&c||leaf_||pc!=resume_site_||!dev_||dev_->stage()!=3u||
-           !ack_.postack_leaf_at(c.inst_count,2u)||
+           !ack_.postack_leaf_at(c.inst_count,2u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)||
            !witness.start(c,next_.captured(),false,pc,w,true))return fail(55);
         leaf_=&witness;stage_=31u;return true;
     }
     template<class C,class W>bool resume_leaf_blr(C& c,W& witness,uint32_t pc,uint32_t w){
-        return leaf_frame(c,witness,3u)&&witness.before_blr(c,pc,w,true)?true:fail(56);
+        return leaf_frame(c,witness,3u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)&&witness.before_blr(c,pc,w,true)?true:fail(56);
     }
     template<class C,class W>bool resume_leaf_poll(C& c,W& witness){
-        return leaf_frame(c,witness,3u)&&witness.poll(c,true)?true:fail(56);
+        return leaf_frame(c,witness,3u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)&&witness.poll(c,true)?true:fail(56);
     }
     template<class C,class W>bool resume_leaf_dispatch(C& c,W& witness,uint32_t pc){
-        return leaf_frame(c,witness,4u)&&witness.dispatch(c,pc,true)?true:fail(56);
+        return leaf_frame(c,witness,4u-2u*UNDERCOVER_WII_GUEST_ONLY_DISPATCH)&&witness.dispatch(c,pc,true)?true:fail(56);
     }
     template<class C,class W>bool resume_leaf_return(C& c,W& witness,uint32_t pc,uint32_t w){
-        if(!leaf_frame(c,witness,5u)||!witness.returned(c,pc,w,true))return fail(56);
+        if(!leaf_frame(c,witness,5u-2u*UNDERCOVER_WII_GUEST_ONLY_DISPATCH)||!witness.returned(c,pc,w,true))return fail(56);
         stage_=32u;return true;
     }
     template<class C,class W>bool resume_leaf_saved(C& c,W& witness)const{
         return stage_==32u&&!error_&&cpu_==&c&&leaf_==&witness&&witness.stage()==5u&&
-            dev_&&dev_->stage()==3u&&ack_.postack_leaf_at(c.inst_count,5u);
+            dev_&&dev_->stage()==3u&&ack_.postack_leaf_at(c.inst_count,5u-2u*UNDERCOVER_WII_GUEST_ONLY_DISPATCH);
     }
     unsigned epilogue_failure()const{return epilogue_?epilogue_->failure():0u;}
     bool ack_active()const{return stage_==7u||stage_==9u;}

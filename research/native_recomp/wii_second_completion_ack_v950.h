@@ -65,7 +65,7 @@ public:
     // caller dispatch can extend the terminal read-only observation.
     // Do not loosen the ordinary RFI boundary or reactivate the ACK.
     bool postack_leaf_at(uint64_t tick,unsigned delta)const{
-        return stage_==4u&&!armed_&&tick_&&*tick_==tick&&delta>=2u&&delta<=5u&&
+        return stage_==4u&&!armed_&&tick_&&*tick_==tick&&delta>=2u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH&&delta<=5u-2u*UNDERCOVER_WII_GUEST_ONLY_DISPATCH&&
             tick>=last_&&tick-last_==delta&&state(false);
     }
     // The exact terminal IRQ witness must be authenticated by the caller

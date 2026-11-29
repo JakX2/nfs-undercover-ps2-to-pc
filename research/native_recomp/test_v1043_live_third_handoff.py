@@ -3,10 +3,11 @@ from pathlib import Path
 from write_sram_profile_v536 import sram_fixture,wireless_zero_fixture
 from test_v997_composed_success_frontier import HOST,sampling,discovery,first,transfer,second
 class LiveThird(unittest.TestCase):
-    @unittest.skipIf(os.name=='nt','GCC sanitizer regression')
     def test_live_feature_macro(self):
         cc=shutil.which('g++')
-        if not cc:self.skipTest('GCC unavailable')
+        if os.name!='nt' and not cc:self.skipTest('GCC unavailable')
+        guest_only=os.environ.get('NFS_TEST_GUEST_ONLY_DISPATCH','0')
+        self.assertIn(guest_only,('0','1'))
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
             for h in HOST.glob('*.h'):
@@ -128,8 +129,27 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
 }
 """)
             exe=root/'probe'
-            build=subprocess.run([cc,'-DUNDERCOVER_V1199_TEST_SRAM=1','-std=c++20','-O1','-Wall','-Wextra','-Werror','-fsanitize=address,undefined','-fno-pie','-no-pie','-I'+str(root),str(root/'probe.cpp'),'-o',str(exe)],capture_output=True,timeout=90)
-            self.assertEqual(build.returncode,0,build.stderr.decode(errors='replace'))
+            if os.name=='nt':
+                (root/'CMakeLists.txt').write_text(
+                    'cmake_minimum_required(VERSION 3.20)\nproject(LiveThird LANGUAGES CXX)\n'
+                    'add_executable(probe probe.cpp)\ntarget_compile_features(probe PRIVATE cxx_std_20)\n'
+                    'target_include_directories(probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")\n'
+                    'target_compile_definitions(probe PRIVATE NOMINMAX UNDERCOVER_V1199_TEST_SRAM=1 '
+                    'UNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only+')\n'
+                    'target_compile_options(probe PRIVATE /bigobj /utf-8 /Zc:__cplusplus)\n',encoding='utf-8')
+                for args in (
+                    ['cmake','-S',str(root),'-B',str(root/'build'),'-G','Visual Studio 17 2022','-A','x64'],
+                    ['cmake','--build',str(root/'build'),'--config','Release','--parallel','2'],
+                ):
+                    build=subprocess.run(args,capture_output=True,timeout=180)
+                    self.assertEqual(build.returncode,0,(build.stdout+build.stderr).decode(errors='replace'))
+                exe=root/'build/Release/probe.exe'
+            else:
+                build=subprocess.run([cc,'-DUNDERCOVER_V1199_TEST_SRAM=1',
+                    '-DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only,
+                    '-std=c++20','-O1','-Wall','-Wextra','-Werror','-fsanitize=address,undefined',
+                    '-fno-pie','-no-pie','-I'+str(root),str(root/'probe.cpp'),'-o',str(exe)],capture_output=True,timeout=90)
+                self.assertEqual(build.returncode,0,build.stderr.decode(errors='replace'))
             env={k:v for k,v in os.environ.items() if not k.startswith('UNDERCOVER_V')}
             for key in ('V958_SECOND_ACK','V967_POST_ACK','V989_SHARED_COMPLETION','V975_SECOND_TIME','V981_SECOND_FRONTIER','V995_SUCCESS_FRONTIER','V1015_ERROR_COMPLETION','V1021_ERROR_FRONTIER','V1034_QUEUE_DETAIL','V1040_SIX_ARGS','V1028_THIRD_TRANSFER'):
                 env['UNDERCOVER_'+key]='1'
@@ -462,7 +482,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     self.assertIn(b'V1217_ACK_FINAL_RFI native_rfi=1 restored_context=1 visits=11 polls=2 token=3 pi_cleared=1 resumed_instruction_executed=0 boot_verified=0',rows)
                     if not fault:
                         self.assertEqual(got.returncode,0,got.stdout)
-                        self.assertEqual(rows[-1],b'V1220_ACK_FINAL_RESUME original_resume=1 restored_context=1 dispatch_ticks=2 token=3 pi_cleared=1 resumed_instruction_executed=0 boot_verified=0')
+                        self.assertEqual(rows[-1],('V1220_ACK_FINAL_RESUME original_resume=1 restored_context=1 dispatch_ticks='+str(2-int(guest_only))+' token=3 pi_cleared=1 resumed_instruction_executed=0 boot_verified=0').encode())
                     else:
                         self.assertEqual(got.returncode,126,got.stdout)
                         self.assertRegex(rows[-1],rb'^V1151_HELD_EPILOGUE_FAULT stage=(31|32) reason=[0-9]+ epilogue=[0-9]+ reentry=[0-9]+$')
@@ -472,7 +492,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     got=subprocess.run([str(exe),'error-abi-live-alarm-callback-time-frontier-wireless-suffix-return-handler-return-epilogue-dispatch-ack-helper-callback-prefix-time-frontier-wireless-suffix-return-handler-return-final-resume-leaf'+fault],env=env,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
                     self.assertEqual(got.stderr,b'',got.stdout)
-                    self.assertIn(b'V1220_ACK_FINAL_RESUME original_resume=1 restored_context=1 dispatch_ticks=2 token=3 pi_cleared=1 resumed_instruction_executed=0 boot_verified=0',rows)
+                    self.assertIn(('V1220_ACK_FINAL_RESUME original_resume=1 restored_context=1 dispatch_ticks='+str(2-int(guest_only))+' token=3 pi_cleared=1 resumed_instruction_executed=0 boot_verified=0').encode(),rows)
                     if not fault:
                         self.assertEqual(got.returncode,0,got.stdout)
                         self.assertEqual(rows[-1],b'V1227_ACK_LEAF_RETURN original_extract=1 original_blr=1 osinit_resume=1 previous_ee=0 integer_state=1 gqr=1 token=3 pi_cleared=1 caller_instruction_executed=0 boot_verified=0')

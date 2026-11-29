@@ -784,7 +784,7 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
             if(held_epilogue.stage()==32u){
                 if(!ack_resume_enabled()||second_dispatch_mmio||ack.stage()!=5u||next_device.stage()!=3u||
                    !held_epilogue.prefix_resume_label(c,pc,w,guard)||!held_epilogue.prefix_resume_saved(c))reject_held_epilogue();
-                std::cout<<"V1220_ACK_FINAL_RESUME original_resume=1 restored_context=1 dispatch_ticks=2 token=3 pi_cleared=1 resumed_instruction_executed=0 boot_verified=0"<<std::endl;
+                std::cout<<"V1220_ACK_FINAL_RESUME original_resume=1 restored_context=1 dispatch_ticks="<<(2u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)<<" token=3 pi_cleared=1 resumed_instruction_executed=0 boot_verified=0"<<std::endl;
 #ifdef UNDERCOVER_V1227_PRIVATE_ACK_LEAF
                 if(ack_leaf_enabled()){
                     if(!held_epilogue.begin_prefix_leaf(c,ack_leaf,pc,w))reject_held_epilogue();

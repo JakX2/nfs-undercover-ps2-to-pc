@@ -1,0 +1,41 @@
+name: Wii Native Synthetic SI to IOS Continuation
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-windows-live-startup-continuation.yml'
+      - 'research/native_recomp/test_v1043_live_third_handoff.py'
+      - 'research/native_recomp/test_success_frontier_mmio_v997.cpp'
+      - 'research/native_recomp/wii_second_ack_live_v958.h'
+      - 'research/native_recomp/wii_third_*.h'
+      - 'research/native_recomp/wii_held_*.h'
+      - 'research/native_recomp/wii_ack_*.h'
+      - 'research/native_recomp/wii_irq_leaf_finish_v927.h'
+permissions:
+  contents: read
+concurrency:
+  group: wii-live-startup-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  native-synthetic:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+        dispatch: ['0', '1']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      NFS_TEST_GUEST_ONLY_DISPATCH: ${{ matrix.dispatch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile and execute production continuation with synthetic CPU and device events
+        shell: pwsh
+        run: |
+          python -m unittest discover -s research/native_recomp -p test_v1043_live_third_handoff.py -v
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Output "NATIVE_SYNTHETIC_CONTINUATION guest_only=$env:NFS_TEST_GUEST_ONLY_DISPATCH through_ios_open=1 original_execution=0 boot_verified=0"
