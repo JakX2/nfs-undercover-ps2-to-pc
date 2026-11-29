@@ -30,6 +30,7 @@ from windows_second_vector_v949 import inspect as inspect_second_vector
 from windows_second_dispatch_v954 import inspect as inspect_second_dispatch
 from windows_second_ack_v960 import inspect as inspect_second_ack
 from windows_post_ack_v970 import inspect as inspect_post_ack
+from windows_shared_completion_v993 import inspect as inspect_shared_post_ack
 from windows_second_time_v975 import inspect as inspect_second_time
 from windows_second_frontier_v981 import inspect as inspect_second_frontier
 from windows_progression_matrix_v757 import run as run_progression, run_native_rfi as run_post_rfi, ProgressionFailure, full_image_environment, stage_environment, STAGES
@@ -230,7 +231,7 @@ def progression_contract(env: dict[str, str]) -> dict[str, str]:
     return prepared
 
 
-def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False):
+def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False):
     if os.name!='nt':raise BuildError('windows_required')
     root=root.resolve();work=work.absolute()
     if work.exists() or work.is_symlink() or root==work or root in work.resolve().parents:raise BuildError('fresh_work')
@@ -268,6 +269,12 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             not owner_native_second_ack or owner_progression_matrix or
             synthetic or scope!='os-si-handler-time'):
         raise BuildError('post_ack_scope')
+    if owner_native_shared_post_ack and (
+            not owner_native_post_ack or owner_native_second_time or
+            owner_native_second_frontier or owner_progression_matrix or
+            synthetic or scope!='os-si-handler-time'):
+        # Successful shared completion is a separate original-code experiment.
+        raise BuildError('shared_post_ack_scope')
     if owner_native_second_time and (
             not owner_native_post_ack or owner_progression_matrix or
             synthetic or scope!='os-si-handler-time'):
@@ -398,12 +405,18 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                                   [sys.executable,HOST/'prepare_windows_second_time_v975.py',
                                    dol,elf,generated],work,600)
                     elif owner_native_post_ack:
-                        # The original completion calls the time helper's
-                        # three OS leaves before reaching its own return.
-                        # Authenticate seven real edges without enabling V975.
-                        run_stage('post_ack_helper_leaves_observer',
-                                  [sys.executable,HOST/'prepare_windows_second_time_v975.py',
-                                   dol,elf,generated],work,600)
+                        if owner_native_shared_post_ack:
+                            # The successful original completion calls the
+                            # already authenticated time root at its second
+                            # direct site. V993 admits that eighth edge only.
+                            run_stage('post_ack_shared_observer',
+                                      [sys.executable,HOST/'prepare_windows_shared_completion_v993.py',
+                                       dol,elf,generated],work,600)
+                        else:
+                            # Preserve the seven-edge V970 experiment intact.
+                            run_stage('post_ack_helper_leaves_observer',
+                                      [sys.executable,HOST/'prepare_windows_second_time_v975.py',
+                                       dol,elf,generated],work,600)
             run_stage('external_translation_audit',[sys.executable,HOST/'audit_v662_external_overlay.py',dol,generated],work,300)
         if scope=='os-si-handler-time' and (owner_handler_return or owner_progression_matrix or owner_native_rfi):
             # Read-only native-label and direct-edge proof for scheduler,
@@ -444,7 +457,10 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                         # immediate original post-W1C helper return.
                         env['UNDERCOVER_V967_POST_ACK']='1'
                         if not owner_native_second_time:
-                            env['UNDERCOVER_V970_POST_HELPER_LEAVES']='1'
+                            if owner_native_shared_post_ack:
+                                env['UNDERCOVER_V989_SHARED_COMPLETION']='1'
+                            else:
+                                env['UNDERCOVER_V970_POST_HELPER_LEAVES']='1'
                             env['UNDERCOVER_V970_POST_ACK_SEAM']='1'
                         if owner_native_second_time:
                             env['UNDERCOVER_V975_SECOND_TIME']='1'
@@ -487,6 +503,8 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             row,ok=inspect_second_frontier(raw,rc,launch_status['expired'])
         elif owner_native_second_time:
             row,ok=inspect_second_time(raw,rc,launch_status['expired'])
+        elif owner_native_shared_post_ack:
+            row,ok=inspect_shared_post_ack(raw,rc,launch_status['expired'])
         elif owner_native_post_ack:
             row,ok=inspect_post_ack(raw,rc,launch_status['expired'])
         elif owner_native_second_ack:
@@ -549,6 +567,8 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                 from windows_second_frontier_v981 import diagnostic as handler_time_diagnostic
             elif owner_native_second_time:
                 from windows_second_time_v975 import diagnostic as handler_time_diagnostic
+            elif owner_native_shared_post_ack:
+                from windows_shared_completion_v993 import diagnostic as handler_time_diagnostic
             elif owner_native_post_ack:
                 from windows_post_ack_v970 import diagnostic as handler_time_diagnostic
             elif owner_native_second_ack:
