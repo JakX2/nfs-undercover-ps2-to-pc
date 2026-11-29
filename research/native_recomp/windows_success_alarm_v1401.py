@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Read-only V1401 original Windows successful-response alarm-return audit.
+
+The owner may only advance here after proving a genuine native V1400
+third SI transfer return in the *same process*. This module installs
+nothing and cannot authorize original execution or boot.
+"""
+from __future__ import annotations
+
+import re
+from windows_startup_scope_v434 import MAX_LOG
+from windows_success_third_v1400 import inspect as third_inspect, diagnostic as third_diagnostic
+from audit_v1031_third_transfer import RESULT as THIRD
+from audit_v1054_third_alarm import RESULT as ALARM_PATTERN
+
+ALARM = ALARM_PATTERN
+HANDOFF = b'V1087_ALARM_HANDOFF started=1 first=1 stage=1 reason=0'
+BEFORE_FORBIDDEN = (b'V1048_', b'V1054_', b'V1087_', b'V1401_')
+
+
+def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
+    if (type(raw) is not bytes or len(raw)>MAX_LOG or type(rc) is not int or
+            type(timed_out) is not bool):
+        raise ValueError('Windows V1401 audit input')
+    rows=raw.splitlines()
+    valid=False
+    handoff=False
+    if rc==0 and not timed_out and rows:
+        positions=[i for i,line in enumerate(rows) if line==THIRD]
+        if len(positions)==1:
+            i=positions[0]
+            tail=rows[i+1:]
+            if (not any(line.startswith(BEFORE_FORBIDDEN) for line in rows[:i]) and
+                    (tail==[ALARM] or tail==[HANDOFF,ALARM])):
+                prefix=b'\n'.join(rows[:i+1])+b'\n'
+                _,valid=third_inspect(prefix,0,False)
+                handoff=valid and len(tail)==2
+    reason=('timeout' if timed_out else 'zero' if rc==0 else
+            'exception' if rc<0 or rc>=0xc0000000 else 'other')
+    return (
+        f'V1401_WINDOWS_SUCCESS_ALARM exit={reason} v1400_prefix_valid={int(valid)} '
+        f'original_alarm_return={int(valid)} handoff={int(handoff)} '
+        f'token_held={int(valid)} boot_verified=0',
+        valid,
+    )
+
+
+def diagnostic(row: bytes) -> bool:
+    return type(row) is bytes and (
+        third_diagnostic(row) or row==HANDOFF or
+        bool(re.fullmatch(ALARM_PATTERN,row))
+    )

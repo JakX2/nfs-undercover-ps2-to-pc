@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Original-free Windows successful third-transfer to alarm-return mutations."""
+import unittest
+from windows_startup_scope_v434 import MAX_LOG
+from windows_success_alarm_v1401 import inspect,diagnostic,HANDOFF,ALARM
+from test_windows_success_third_v1400 import sample
+from audit_v1031_third_transfer import RESULT as THIRD
+
+
+class OwnerSuccessAlarm(unittest.TestCase):
+    def test_exact_native_return_chain_and_optional_handoff(self):
+        for suffix,expected in (([ALARM],0),([HANDOFF,ALARM],1)):
+            with self.subTest(handoff=expected):
+                raw=sample()+b'\n'.join(suffix)+b'\n'
+                row,ok=inspect(raw,0)
+                self.assertTrue(ok,row)
+                self.assertEqual(row,
+                    f'V1401_WINDOWS_SUCCESS_ALARM exit=zero v1400_prefix_valid=1 '
+                    f'original_alarm_return=1 handoff={expected} token_held=1 boot_verified=0')
+        self.assertTrue(diagnostic(ALARM))
+        self.assertTrue(diagnostic(HANDOFF))
+        self.assertFalse(diagnostic(ALARM+b' extra=1'))
+
+    def test_no_alarm_without_same_process_third_return(self):
+        prefix=sample()
+        raw=prefix+HANDOFF+b'\n'+ALARM+b'\n'
+        broken_alarm=(
+            ALARM.replace(b'token=3',b'token=2'),
+            ALARM.replace(b'visits=33',b'visits=34'),
+            ALARM.replace(b'calls=3',b'calls=2'),
+            ALARM.replace(b'queue=1',b'queue=0'),
+            ALARM.replace(b'lane=0',b'lane=1'),
+            ALARM.replace(b'timer=0',b'timer=1'),
+            ALARM.replace(b'suffix_visits=6',b'suffix_visits=5'),
+            ALARM.replace(b'status_reads=0',b'status_reads=1'),
+            ALARM.replace(b'status_writes=0',b'status_writes=1'),
+            ALARM.replace(b'token_held=1',b'token_held=0'),
+            ALARM.replace(b'saved_fields=38',b'saved_fields=37'),
+            ALARM.replace(b'handler_instruction_executed=0',b'handler_instruction_executed=1'),
+            ALARM.replace(b'boot_verified=0',b'boot_verified=1'),
+        )
+        invalid=(
+            prefix,ALARM+b'\n',prefix+ALARM+b'\n'+b'unscoped',
+            prefix+ALARM+b'\n'+ALARM+b'\n',
+            prefix+HANDOFF+b'\n'+HANDOFF+b'\n'+ALARM+b'\n',
+            prefix+ALARM+b'\n'+HANDOFF+b'\n',
+            prefix+HANDOFF+b'\n',
+            prefix.replace(THIRD,b'V1028_THIRD_RETURN original_transfer=0'),
+            prefix+HANDOFF.replace(b'stage=1',b'stage=2')+b'\n'+ALARM+b'\n',
+            prefix+HANDOFF+b'\n'+b'UNRECOGNIZED_ACTIVITY'+b'\n'+ALARM+b'\n',
+            prefix.replace(THIRD,THIRD+b'\nV1401_EARLY')+ALARM+b'\n',
+            prefix.replace(THIRD,THIRD+b'\nV1048_EARLY')+ALARM+b'\n',
+            prefix.replace(b'changed=0',b'changed=1')+HANDOFF+b'\n'+ALARM+b'\n',
+            prefix+THIRD+b'\n'+ALARM+b'\n',
+            *(prefix+HANDOFF+b'\n'+line+b'\n' for line in broken_alarm),
+        )
+        for bad in invalid:
+            with self.subTest(last=bad[-90:]):
+                self.assertFalse(inspect(bad,0)[1])
+        self.assertFalse(inspect(raw,126)[1])
+        self.assertFalse(inspect(raw,0,True)[1])
+        for malformed in (('str',0,False),(b'',0,'false'),(b'',1.0,False),
+                          (b'x'*(MAX_LOG+1),0,False)):
+            with self.assertRaises(ValueError):
+                inspect(*malformed)
+
+
+if __name__=='__main__':
+    unittest.main()
