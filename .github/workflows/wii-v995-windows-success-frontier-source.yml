@@ -118,6 +118,37 @@ jobs:
               }
             }
             Write-Output "V997_MSVC_SUCCESS mode=$mode valid=1 original_execution=0"
+            # Additional real-profile shape: one earlier authenticated
+            # completion->nested-time call before the V989 shared edge.
+            # Prove both V995 branches in both native MSVC dispatch modes.
+            foreach ($case in @('callback-prelude','direct-prelude')) {
+              $lines = @(& $exe $case 2>&1)
+              $rc = $LASTEXITCODE
+              $tailValid = $false
+              if ($case -eq 'callback-prelude') {
+                $tailValid = $lines.Count -eq 4 -and $lines[3] -ceq $callback
+              } else {
+                $tailValid = $lines.Count -eq 5 -and $lines[3] -ceq $time -and
+                             $lines[4] -ceq $direct
+              }
+              if ($rc -ne 0 -or $lines.Count -lt 4 -or
+                  $lines[0] -cne $ack -or $lines[1] -cne $shared -or
+                  $lines[2] -notmatch '^V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=[1-9][0-9]{0,3} handler_instruction_executed=0 boot_verified=0$' -or
+                  $lines[2] -ceq $post -or -not $tailValid) {
+                Write-Output "V997_MSVC_DOUBLE_TIME mode=$mode case=$case valid=0 original_execution=0"
+                exit 1
+              }
+            }
+            $twice = @(& $exe callback-prelude-repeat 2>&1)
+            $twiceRc = $LASTEXITCODE
+            if ($twiceRc -ne 126 -or $twice.Count -ne 3 -or
+                $twice[0] -cne $ack -or
+                $twice[1] -notmatch '^V989_SHARED_DETAIL phase=1 depth=2 started=0 seen=0 post=0 held=1 entries=[0-9]{1,4} returns=[0-9]{1,4} msr=[0-9]{1,4} visits=[0-9]{1,4}$' -or
+                $twice[2] -notmatch '^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$') {
+              Write-Output "V997_MSVC_DOUBLE_TIME mode=$mode repeat_refused=0 original_execution=0"
+              exit 1
+            }
+            Write-Output "V997_MSVC_DOUBLE_TIME mode=$mode valid=1 repeat_refused=1 original_execution=0"
             foreach ($case in @('callback-unguarded','callback-frame')) {
               $lines = @(& $exe $case 2>&1)
               $rc = $LASTEXITCODE

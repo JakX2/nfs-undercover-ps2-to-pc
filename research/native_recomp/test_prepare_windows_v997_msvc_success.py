@@ -57,8 +57,12 @@ class WindowsSyntheticSuccessFrontier(unittest.TestCase):
         self.assertIn('V997_MSVC_REFUSAL mode=$mode refused=1 original_execution=0', flow)
         self.assertIn('V997_MSVC_ERROR_BRANCH mode=$mode valid=1 original_execution=0', flow)
         self.assertIn('V997_MSVC_ERROR_REFUSAL mode=$mode refused=1 original_execution=0', flow)
-        for mode in ('error-callback', 'error-direct', 'error-callback-short', 'callback-frame'):
+        for mode in ('error-callback', 'error-direct', 'error-callback-short',
+                     'callback-frame', 'callback-prelude', 'direct-prelude',
+                     'callback-prelude-repeat'):
             self.assertIn(mode, flow)
+        self.assertIn('V997_MSVC_DOUBLE_TIME mode=$mode valid=1 repeat_refused=1 original_execution=0', flow)
+        self.assertIn('V989_SHARED_DETAIL phase=1 depth=2', flow)
         self.assertIn("UNDERCOVER_V1015_ERROR_COMPLETION='1'", flow)
         self.assertIn("UNDERCOVER_V1021_ERROR_FRONTIER='1'", flow)
         self.assertIn("$direct.Replace('queue_match=1','queue_match=0').Replace('admitted=1','admitted=0')", flow)
