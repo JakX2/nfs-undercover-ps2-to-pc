@@ -1,0 +1,31 @@
+name: Wii V975 Windows Original Second-Handler Time Audit Source Preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v975-windows-second-time-source.yml'
+      - 'research/native_recomp/windows_second_time_v975.py'
+      - 'research/native_recomp/test_windows_second_time_v975.py'
+permissions:
+  contents: read
+jobs:
+  source-windows:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate full V926 through V975 same-process evidence
+        shell: pwsh
+        run: |
+          python -m unittest discover -s research/native_recomp -p test_windows_second_time_v975.py -v
+          exit $LASTEXITCODE
+  source-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s research/native_recomp -p test_windows_second_time_v975.py -v
