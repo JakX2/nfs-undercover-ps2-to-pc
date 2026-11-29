@@ -95,97 +95,12 @@ jobs:
               exit 1
             }
             Write-Output "V990_MSVC_SHARED mode=$mode valid=1 original_execution=0"
-            # The original successful Windows profile executes an earlier
-            # authenticated edge-2 time call before edge 7. Both guest
-            # backends must accept that exact sequence, without loosening
-            # the existing repeat-restore or duplicate-call refusals.
+            # Original Windows execution includes an earlier authenticated
+            # time call (edge 2) preceding the shared V989 edge 7.
             $early = @(& $exe prelude-shared 2>&1)
             if ($LASTEXITCODE -ne 0 -or $early.Count -ne 3 -or
                 $early[0] -ne $ack -or $early[1] -ne $shared -or
-                $early[2] -notmatch '^V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=[1-9][0-9]{0,3} handler_instruction_executed=0 boot_verified=0
-            $rc = $LASTEXITCODE
-            if ($rc -ne 126 -or $lines.Count -ne 3 -or $lines[0] -ne $ack -or
-                $lines[1] -notmatch '^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=4 returns=4 msr=2 visits=[0-9]{1,4}$' -or
-                $lines[2] -notmatch '^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$') {
-              $category = 'other'
-              if ($lines.Count -ge 1 -and $lines[-1] -match '^V958_ACK_INVALID kind=([0-9]{1,2}) stage=([0-5]) reason=([0-5]) call_reason=([0-5]) visits=[0-9]{1,4}$') {
-                $category = "ack_kind=$($Matches[1]) ack_reason=$($Matches[3]) call_reason=$($Matches[4])"
-              } elseif ($lines.Count -ge 1 -and $lines[-1] -match '^V990_ASSERT line=[0-9]{1,4}$') {
-                $category = 'fixture_assert'
-              }
-              Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=0 rc=$rc rows=$($lines.Count) diagnostic=$category original_execution=0"
-              exit 1
-            }
-            Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=1 original_execution=0"
-          }
-          # The expected final negative case exits 126; successful test
-          # validation must not leak its child code into the workflow step.
-          exit 0
-  owner-original-windows:
-    # V993 run 46264980078 linked but refused at V989 phase 2.
-    # This explicit diagnostic retry permits only redacted call-edge and
-    # MSR-site ordinal masks; the original fail-closed guard is unchanged.
-    concurrency:
-      group: wii-v993-owner-${{ github.ref }}-${{ github.sha }}
-      cancel-in-progress: false
-    needs: source-gates
-    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v993-owner-run]')))
-    runs-on: windows-2022
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          ref: 59e8af244d1e8105a04029ec35b95baf34fc5084
-          path: owner-staging
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: python -m pip install --quiet 'gdown==5.2.0'
-      - name: Authenticate private DOL and ELF
-        env:
-          WII_ORIGINAL_DOL_ID: ${{ secrets.WII_ORIGINAL_DOL_ID }}
-          WII_ORIGINAL_ELF_ID: ${{ secrets.WII_ORIGINAL_ELF_ID }}
-        shell: pwsh
-        run: |
-          python owner-staging/research/cloud_ghidra/stage_owner_wii_gdown.py (Join-Path $env:RUNNER_TEMP 'native-v993-originals')
-          exit $LASTEXITCODE
-      - name: Fetch SHA-pinned original-free NWii translator
-        shell: pwsh
-        run: |
-          $root = Join-Path $env:RUNNER_TEMP 'native-v993-nwii'
-          git init -q $root
-          git -C $root remote add origin https://github.com/BlackLineInteractive/NWiiRecomp.git
-          git -C $root fetch -q --depth 1 origin 595f176f1d24cc54ff2e8389feed12d7fb553cc2
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          git -C $root checkout -q --detach FETCH_HEAD
-          exit $LASTEXITCODE
-      - name: Translate link execute and audit original Windows shared post-ACK time
-        shell: pwsh
-        run: |
-          $original = Join-Path $env:RUNNER_TEMP 'native-v993-originals'
-          python research/native_recomp/windows_shared_full_build_v993.py (Join-Path $env:RUNNER_TEMP 'native-v993-nwii') (Join-Path $env:RUNNER_TEMP 'native-v993-image') --owner-dol (Join-Path $original 'NfsMWRelease.dol') --owner-elf (Join-Path $original 'NfsMWRelease.elf')
-          $rc = $LASTEXITCODE
-          if ($rc -ne 0) {
-            $log = Join-Path $env:RUNNER_TEMP 'native-v993-image/post_ack_shared_observer.log'
-            if (Test-Path $log -PathType Leaf) {
-              foreach ($line in (Get-Content -LiteralPath $log)) {
-                if ($line -match '^V993_WINDOWS_SHARED_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
-                  Write-Output $line
-                }
-              }
-            }
-          }
-          exit $rc
-      - name: Remove original inputs and generated code
-        if: always()
-        shell: pwsh
-        run: |
-          foreach ($folder in @('native-v993-originals','native-v993-nwii','native-v993-image')) {
-            $p = Join-Path $env:RUNNER_TEMP $folder
-            if (Test-Path $p) { Remove-Item -Recurse -Force $p }
-          }
-) {
+                $early[2] -notmatch '^V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=[1-9][0-9]{0,3} handler_instruction_executed=0 boot_verified=0$') {
               Write-Output "V990_MSVC_EARLY_TIME mode=$mode valid=0 original_execution=0"
               exit 1
             }
@@ -193,90 +108,7 @@ jobs:
             $twiceRc = $LASTEXITCODE
             if ($twiceRc -ne 126 -or $twice.Count -lt 3 -or
                 $twice[0] -ne $ack -or
-                $twice[-1] -notmatch '^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}
-            $rc = $LASTEXITCODE
-            if ($rc -ne 126 -or $lines.Count -ne 3 -or $lines[0] -ne $ack -or
-                $lines[1] -notmatch '^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=4 returns=4 msr=2 visits=[0-9]{1,4}$' -or
-                $lines[2] -notmatch '^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$') {
-              $category = 'other'
-              if ($lines.Count -ge 1 -and $lines[-1] -match '^V958_ACK_INVALID kind=([0-9]{1,2}) stage=([0-5]) reason=([0-5]) call_reason=([0-5]) visits=[0-9]{1,4}$') {
-                $category = "ack_kind=$($Matches[1]) ack_reason=$($Matches[3]) call_reason=$($Matches[4])"
-              } elseif ($lines.Count -ge 1 -and $lines[-1] -match '^V990_ASSERT line=[0-9]{1,4}$') {
-                $category = 'fixture_assert'
-              }
-              Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=0 rc=$rc rows=$($lines.Count) diagnostic=$category original_execution=0"
-              exit 1
-            }
-            Write-Output "V990_MSVC_REPEAT_LEAF mode=$mode refused=1 original_execution=0"
-          }
-          # The expected final negative case exits 126; successful test
-          # validation must not leak its child code into the workflow step.
-          exit 0
-  owner-original-windows:
-    # V993 run 46264980078 linked but refused at V989 phase 2.
-    # This explicit diagnostic retry permits only redacted call-edge and
-    # MSR-site ordinal masks; the original fail-closed guard is unchanged.
-    concurrency:
-      group: wii-v993-owner-${{ github.ref }}-${{ github.sha }}
-      cancel-in-progress: false
-    needs: source-gates
-    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v993-owner-run]')))
-    runs-on: windows-2022
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          ref: 59e8af244d1e8105a04029ec35b95baf34fc5084
-          path: owner-staging
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: python -m pip install --quiet 'gdown==5.2.0'
-      - name: Authenticate private DOL and ELF
-        env:
-          WII_ORIGINAL_DOL_ID: ${{ secrets.WII_ORIGINAL_DOL_ID }}
-          WII_ORIGINAL_ELF_ID: ${{ secrets.WII_ORIGINAL_ELF_ID }}
-        shell: pwsh
-        run: |
-          python owner-staging/research/cloud_ghidra/stage_owner_wii_gdown.py (Join-Path $env:RUNNER_TEMP 'native-v993-originals')
-          exit $LASTEXITCODE
-      - name: Fetch SHA-pinned original-free NWii translator
-        shell: pwsh
-        run: |
-          $root = Join-Path $env:RUNNER_TEMP 'native-v993-nwii'
-          git init -q $root
-          git -C $root remote add origin https://github.com/BlackLineInteractive/NWiiRecomp.git
-          git -C $root fetch -q --depth 1 origin 595f176f1d24cc54ff2e8389feed12d7fb553cc2
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          git -C $root checkout -q --detach FETCH_HEAD
-          exit $LASTEXITCODE
-      - name: Translate link execute and audit original Windows shared post-ACK time
-        shell: pwsh
-        run: |
-          $original = Join-Path $env:RUNNER_TEMP 'native-v993-originals'
-          python research/native_recomp/windows_shared_full_build_v993.py (Join-Path $env:RUNNER_TEMP 'native-v993-nwii') (Join-Path $env:RUNNER_TEMP 'native-v993-image') --owner-dol (Join-Path $original 'NfsMWRelease.dol') --owner-elf (Join-Path $original 'NfsMWRelease.elf')
-          $rc = $LASTEXITCODE
-          if ($rc -ne 0) {
-            $log = Join-Path $env:RUNNER_TEMP 'native-v993-image/post_ack_shared_observer.log'
-            if (Test-Path $log -PathType Leaf) {
-              foreach ($line in (Get-Content -LiteralPath $log)) {
-                if ($line -match '^V993_WINDOWS_SHARED_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
-                  Write-Output $line
-                }
-              }
-            }
-          }
-          exit $rc
-      - name: Remove original inputs and generated code
-        if: always()
-        shell: pwsh
-        run: |
-          foreach ($folder in @('native-v993-originals','native-v993-nwii','native-v993-image')) {
-            $p = Join-Path $env:RUNNER_TEMP $folder
-            if (Test-Path $p) { Remove-Item -Recurse -Force $p }
-          }
- -or
+                $twice[-1] -notmatch '^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]{1,4}$' -or
                 ($twice -join '') -match 'V989_SHARED_TIME_RESULT') {
               Write-Output "V990_MSVC_EARLY_TIME mode=$mode repeat_refused=0 original_execution=0"
               exit 1
