@@ -59,6 +59,20 @@ class WindowsSharedCompletionAudit(unittest.TestCase):
             with self.subTest(tail=log[-80:]):
                 self.assertFalse(inspect(log, 0)[1])
 
+    def test_future_queue_and_transfer_records_before_ack_are_not_laundered(self):
+        ack = b'V958_ACK_BEGIN original_handler=1 exclusive_device=1'
+        for marker in (
+            b'V1034_QUEUE_DETAIL mismatch_mask=0 slot_kind=1',
+            b'V1037_QUEUE_HISTORY initial_mismatch=0 current_mismatch=0',
+            b'V1040_TRANSFER_ABI admission=1 timing_only=0',
+        ):
+            with self.subTest(marker=marker[:16]):
+                prefix = v960_sample().replace(ack, marker + b'\n' + ack)
+                log = prefix + SHARED_LINE + b'\n' + POST_LINE + b'\n'
+                row, ok = inspect(log, 0)
+                self.assertFalse(ok, row)
+                self.assertIn('v960_prefix_valid=0', row)
+
     def test_exit_timeout_and_redacted_diagnostics(self):
         for rc in (1, 126, -1073741819):
             row, ok = inspect(sample(), rc)

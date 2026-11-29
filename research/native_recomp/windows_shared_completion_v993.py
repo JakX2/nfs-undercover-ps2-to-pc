@@ -33,7 +33,12 @@ DETAIL = re.compile(
     rb'entries=[0-9]{1,4} returns=[0-9]{1,4} '
     rb'msr=[0-9]{1,4} visits=[0-9]{1,4}'
 )
-BEFORE_ACK = (b'V989_', b'V993_', b'V967_', b'V970_', b'V975_', b'V981_', b'V960_')
+# The preceding V960 auditor does not know future SI admission namespaces.
+# Reject them before ACK here rather than laundering them through its prefix.
+BEFORE_ACK = (
+    b'V989_', b'V993_', b'V967_', b'V970_', b'V975_', b'V981_', b'V960_',
+    b'V1034_', b'V1037_', b'V1040_',
+)
 SCOPED = (
     b'V989_', b'V993_', b'V967_', b'V970_', b'V975_', b'V981_', b'V960_',
     b'V958_', b'V951_', b'V939_', b'V932_', b'V922_',
