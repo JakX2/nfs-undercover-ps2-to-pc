@@ -41,6 +41,7 @@ class WindowsSuccessCallback(unittest.TestCase):
             (SUCCESS,0,True,'timeout'),
             (PREFIX+CALLBACK.replace(b'writes=4',b'writes=5')+b'\n',0,False,'zero'),
             (SUCCESS+b'EXTRA\n',0,False,'zero'),
+            (PREFIX+b'V1095_EARLY\n'+CALLBACK+b'\n',0,False,'zero'),
             (PREFIX+CALLBACK+b'\n'+CALLBACK+b'\n',0,False,'zero'),
         ):
             with self.subTest(status=status,tail=raw[-90:]):
@@ -56,7 +57,6 @@ class WindowsSuccessCallback(unittest.TestCase):
             SUCCESS.replace(HANDOFF,HANDOFF.replace(b'first=1',b'first=0')),
             SUCCESS.replace(ALARM,ALARM.replace(b'token=3',b'token=2')),
             SUCCESS.replace(b'changed=0',b'changed=1'),
-            SUCCESS.replace(CALLBACK,b'V1095_EARLY\n'+CALLBACK),
             SUCCESS.replace(THIRD,CALLBACK+b'\n'+THIRD),
             SUCCESS.replace(ALARM,ALARM+b'\n'+ALARM),
             SUCCESS.replace(HANDOFF,ALARM+b'\n'+HANDOFF),
@@ -68,6 +68,23 @@ class WindowsSuccessCallback(unittest.TestCase):
                 row,ok=inspect(raw,0)
                 self.assertFalse(ok)
                 self.assertIn('v1401_alarm_prefix_valid=0 ',row)
+
+    def test_source_workflow_cannot_run_private_originals(self):
+        from pathlib import Path
+        flow=(Path(__file__).resolve().parents[2]/
+              '.github/workflows/wii-v1402-windows-callback-source.yml').read_text(encoding='utf-8')
+        for marker in ('os: [windows-2022, ubuntu-latest]',
+                       'test_windows_success_third_v1400.py',
+                       'test_windows_success_alarm_v1401.py',
+                       'test_windows_success_callback_v1402.py',
+                       'if ($LASTEXITCODE -ne 0) { exit 1 }'):
+            with self.subTest(required=marker):
+                self.assertIn(marker,flow)
+        for forbidden in ('owner-original','WII_ORIGINAL_DOL_ID',
+                          'WII_ORIGINAL_ELF_ID','owner-staging',
+                          'upload-artifact','download-artifact'):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden,flow)
 
     def test_argument_and_size_contract(self):
         for args in ((b'',0,'false'),('str',0,False),(b'',1.0,False),
