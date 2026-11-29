@@ -11,6 +11,9 @@ on:
       - 'research/native_recomp/test_prepare_windows_second_frontier_v981.py'
       - 'research/native_recomp/test_windows_second_frontier_build_v981.py'
       - 'research/native_recomp/windows_full_build_v426.py'
+concurrency:
+  group: wii-v981-source-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 permissions:
   contents: read
 jobs:

@@ -9,6 +9,9 @@ on:
       - 'research/native_recomp/test_windows_post_ack_v970.py'
       - 'research/native_recomp/test_windows_post_ack_build_v970.py'
       - 'research/native_recomp/windows_full_build_v426.py'
+concurrency:
+  group: wii-v970-source-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 permissions:
   contents: read
 jobs:

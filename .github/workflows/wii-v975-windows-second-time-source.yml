@@ -11,6 +11,9 @@ on:
       - 'research/native_recomp/test_prepare_windows_second_time_v975.py'
       - 'research/native_recomp/windows_full_build_v426.py'
       - 'research/native_recomp/test_windows_second_time_build_v975.py'
+concurrency:
+  group: wii-v975-source-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 permissions:
   contents: read
 jobs:

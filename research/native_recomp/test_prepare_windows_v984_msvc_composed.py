@@ -76,7 +76,10 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
     def test_source_only_ci_cancels_superseded_pushes_but_never_owner_original(self):
         workflows=HERE.parent.parent/'.github/workflows'
         for name in ('wii-v958-second-ack-integration.yml',
-                     'wii-v984-msvc-composed-second-frontier.yml'):
+                     'wii-v984-msvc-composed-second-frontier.yml',
+                     'wii-v970-windows-post-ack-source.yml',
+                     'wii-v975-windows-second-time-source.yml',
+                     'wii-v981-windows-frontier-source.yml'):
             content=(workflows/name).read_text(encoding='utf-8')
             with self.subTest(name=name):
                 self.assertIn('concurrency:',content)
@@ -85,9 +88,15 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
                 self.assertIn("cancel-in-progress: ${{ github.event_name == 'push' }}",content)
                 self.assertNotIn('WII_ORIGINAL_DOL_ID',content)
                 self.assertNotIn('WII_ORIGINAL_ELF_ID',content)
-        owner=(workflows/'wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
-        self.assertIn('cancel-in-progress: false',owner)
-        self.assertIn("contains(github.event.head_commit.message, '[v970-owner-run]')",owner)
+        for name,tag in (
+            ('wii-v970-windows-original-post-ack.yml','v970'),
+            ('wii-v975-windows-original-time.yml','v975'),
+            ('wii-v981-windows-original-frontier.yml','v981'),
+        ):
+            owner=(workflows/name).read_text(encoding='utf-8')
+            with self.subTest(owner=name):
+                self.assertIn('cancel-in-progress: false',owner)
+                self.assertIn(f"contains(github.event.head_commit.message, '[{tag}-owner-run]')",owner)
 
     def test_no_missing_host_nested_directory_or_modified_synthetic_sources(self):
         with tempfile.TemporaryDirectory() as td:
