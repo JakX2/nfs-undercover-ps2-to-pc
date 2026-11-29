@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: wii-v995-source-${{ github.ref }}-${{ github.event_name }}-${{ matrix.os }}
+  group: wii-v995-source-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   source-gates:
