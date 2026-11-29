@@ -1,6 +1,6 @@
 # V1400: first original Windows successful-response third SI transfer candidate
 
-**Status, 2026-11-29:** authenticated V995/V1040 successful-response original Windows predecessors verified. V1400 original Windows transfer execution is **not yet verified**; this change requests exactly one owner-gated attempt after cross-platform source and synthetic validation. A successful native Windows boot, main, frame, frontend and gameplay remain unverified.
+**Status, 2026-11-29:** authenticated original V1400 Windows third SI transfer **executed and returned successfully**, following genuine V995/V1040 successful-response queue admission. Original V1400 owner [run 46304651608](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608) completed successfully. It did **not** enter the fifth original alarm; full native Windows game boot, original `main()`, first frame, frontend and gameplay remain unverified.
 
 ## Authenticated predecessor
 
@@ -21,6 +21,6 @@ V1042 original-code static analysis previously proved tracked r9/r10 input regis
 - [Four-way native synthetic 46303956743](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46303956743): **passed** Linux GCC sanitizer and Windows MSVC in both guest-only and legacy dispatch modes. Covers genuine handoff in success exact/class-2 timing-tail modes and refusal on tamper, register mutation, wrong tick and default-off flag.
 - [Strict V1400 terminal audit 46304157611](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304157611): **passed** original-free Linux and Windows mutation tests; no original transfer launched.
 - [Private installer and owner-gate source 46304433619](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304433619): **passed** Linux and Windows; owner job correctly skipped without explicit opt-in.
-- This commit requests the first explicitly gated **owner-original V1400 Windows** test. Its result is pending and must never be promoted from source-only or synthetic results.
+- [Authenticated original Windows V1400 46304651608](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608): **passed**, SHA-pinned original Wii binary translated, fully linked as native Windows x64, and executed to bounded third-transfer return. Strict owner result: `V1400_WINDOWS_SUCCESS_THIRD exit=zero v1040_success_prefix_valid=1 mismatch_mask=192 original_transfer_return=1 visits=105 boot_verified=0`; independent original `V1028_THIRD_RETURN original_transfer=1 token=3 pending=0 visits=105 entries=5 returns=5 reads=2 writes=3 saved_fields=38 handler_instruction_executed=0 boot_verified=0`. Private images and generated code remained private. This proves an original native transfer function return, **not an alarm or complete boot**.
 
 The original game, generated translated functions, raw device traces and private image data are not committed or uploaded.
