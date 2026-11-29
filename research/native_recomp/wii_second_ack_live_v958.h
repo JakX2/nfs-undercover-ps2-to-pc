@@ -447,6 +447,11 @@ inline thread_local bool post_seen=false;
 #ifdef UNDERCOVER_V989_PRIVATE_SHARED
 inline thread_local unsigned shared_tick=0,shared_entries=0,shared_returns=0,shared_msr=0;
 inline thread_local bool shared_seen=false;
+// Record an earlier, authenticated completion->nested-time branch before
+// the second shared-time edge. This branch is exercised in original V993.
+inline thread_local unsigned shared_prior_time_calls=0;
+inline thread_local std::array<unsigned,3> shared_prior_leaf_visits{};
+inline thread_local std::array<unsigned,2> shared_prior_msr_visits{};
 #ifdef UNDERCOVER_V995_PRIVATE_SUCCESS_FRONTIER
 inline thread_local unsigned helper_return_visits=0;
 inline thread_local bool error_helper_seen=false;
@@ -1166,15 +1171,41 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
 #ifdef UNDERCOVER_V989_PRIVATE_SHARED
     if(shared_enabled()&&pc==completion_time_call){
         if(shared_tick||post_seen||ack.stage()!=4u||calls.depth()!=2u||!ack.postack_held())reject_shared(1);
+        // Edge 2 is the *earlier* completion->nested-time branch. In the
+        // real port-1-present path it ran once before edge 7. Refuse any
+        // duplicate, missing leaf or skipped MSR site even when the final
+        // cumulative bitmask contains all the authenticated edges.
+        const unsigned prior=calls.edge_visits(2u);
+        if(prior>1u||calls.edge_visits(3u)!=0u)reject_shared(1);
+        for(unsigned i=0;i<3u;++i){
+            const unsigned seen=calls.edge_visits(4u+i);
+            if(seen!=prior)reject_shared(1);
+            shared_prior_leaf_visits[i]=seen;
+        }
+        for(unsigned i=0;i<2u;++i){
+            const unsigned seen=calls.msr_visits(i);
+            if(seen!=prior)reject_shared(1);
+            shared_prior_msr_visits[i]=seen;
+        }
+        shared_prior_time_calls=prior;
         shared_tick=visits;shared_entries=calls.entries();shared_returns=calls.returns();shared_msr=calls.msr_writes();
     }
     if(shared_enabled()&&shared_tick&&pc==completion_time_call+4u){
-        // The successful shared edge is index 7; indices 0,1,4,5,6
-        // must also have executed. Do not accept duplicate MSR leaves or
-        // a repeated allowed call in place of another authenticated site.
+        // Cumulative mask 0xf7 additionally records an earlier edge-2
+        // call. Require exactly one earlier occurrence, and one *fresh*
+        // call to all three OS leaves and both unique MSR sites after
+        // the later edge-7 call. Never accept a duplicate or missing leaf.
+        bool fresh_leaves=true, fresh_msr=true;
+        for(unsigned i=0;i<3u;++i)
+            fresh_leaves&=calls.edge_visits(4u+i)==shared_prior_leaf_visits[i]+1u;
+        for(unsigned i=0;i<2u;++i)
+            fresh_msr&=calls.msr_visits(i)==shared_prior_msr_visits[i]+1u;
+        const unsigned expected_edges=shared_prior_time_calls?0xf7u:0xf3u;
         if(shared_seen||calls.depth()!=1u||calls.entries()-shared_entries!=4u||calls.returns()-shared_returns!=4u||
-           calls.msr_writes()-shared_msr!=2u||calls.edge_mask()!=0xf3u||calls.msr_mask()!=0x03u||
-           !ack.postack_held()||visits<=shared_tick)reject_shared(2);
+           calls.msr_writes()-shared_msr!=2u||calls.edge_mask()!=expected_edges||
+           calls.edge_visits(2u)!=shared_prior_time_calls||calls.edge_visits(3u)!=0u||
+           calls.edge_visits(7u)!=1u||!fresh_leaves||!fresh_msr||
+           calls.msr_mask()!=0x03u||!ack.postack_held()||visits<=shared_tick)reject_shared(2);
         shared_seen=true;
         std::cout<<std::dec<<"V989_SHARED_TIME_RESULT original_time=1 leaves=3 unchanged_msr=2 visits="<<visits-shared_tick
                  <<" token_preserved=1 saved_fields=38 boot_verified=0"<<std::endl;

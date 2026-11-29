@@ -77,7 +77,20 @@ Expected success markers, with private numerical values redacted:
     V967_POST_ACK_RESULT original_helper_return=1 ... boot_verified=0
 
 The public V958 call witness also checks the *distinct* original shared-call
-coverage mask 0xf3 and the two unique MSR sites (mask 0x03). A synthetic
+coverage mask 0xf3 for a minimal single-time-call path and 0xf7 for
+the genuine earlier-then-later nested-time path. Both require two
+unique MSR sites (mask 0x03). The V993 owner retry 46269669993
+demonstrated edge_bits=247 (0xf7), msr_bits=3, four call
+entries/returns and two MSR writes. Edge bit 2 is the earlier
+authenticated completion-to-nested-time call, while bit 7 is the
+later V989 shared-time call. The original failure was the cumulative
+mask expectation omitting this earlier legitimate edge.
+
+The corrected guard snapshots the prior edge-2 count, three OS-leaf
+visits and two distinct MSR-site visits before the second call. It
+requires at most one complete prior call and one new visit to every
+nested leaf and MSR site during the second interval, with the original
+call/return, depth, token and MSR totals unchanged. A synthetic
 negative case executes every authenticated call and return, but suppresses
 Disable's MSR instruction and executes Restore's MSR instruction twice.
 Its call and MSR *totals* match, while the distinct MSR-site witness

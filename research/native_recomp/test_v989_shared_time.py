@@ -16,7 +16,11 @@ class SharedTime(unittest.TestCase):
     def test_distinct_shared_call_and_msr_coverage(self):
         from pathlib import Path
         header=(Path(__file__).parent/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
-        self.assertIn('calls.edge_mask()!=0xf3u||calls.msr_mask()!=0x03u',header)
+        self.assertIn('calls.edge_mask()!=expected_edges',header)
+        self.assertIn('shared_prior_time_calls?0xf7u:0xf3u',header)
+        self.assertIn('calls.edge_visits(2u)!=shared_prior_time_calls',header)
+        self.assertIn('calls.msr_mask()!=0x03u',header)
+        self.assertIn('fresh_leaves||!fresh_msr',header)
         fixture=(Path(__file__).parent/'test_shared_completion_mmio_v990.cpp').read_text(encoding='utf-8')
         self.assertIn('v958::calls.edge_mask()==0xf3u&&v958::calls.msr_mask()==0x02u',fixture)
 
