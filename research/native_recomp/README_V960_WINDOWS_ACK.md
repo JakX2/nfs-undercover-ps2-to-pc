@@ -38,3 +38,28 @@ In authenticated private CI, after staging the pinned NWii translator and origin
 Original binaries, complete translated code, game-derived instruction words, and private fixtures stay in owner-only runner scratch space. CI deletes them after execution and does not upload those artifacts.
 
 **Boundary:** this is bounded interrupt/hardware initialization, not main, a first frame, frontend, world loading or gameplay.
+
+## V970 original Windows post-ACK scope (prepared, not yet authenticated)
+
+The Windows builder now supports `--owner-native-post-ack`. It requires
+`--owner-native-second-ack` and every preceding native RFI/vector/dispatcher
+mode. The same compiled Wii original code and V958 exclusive SI device are
+used; the V967 env opt-in executes the original helper-return instructions
+after the W1C successor. The V970 Windows auditor requires V960's fully
+authenticated prefix and the exact V967 terminal boundary in the same log.
+
+Original-free V970 audit and builder tests passed on Windows and Linux
+(workflow run 46206328651). The V971 MSVC composed SI/MMIO test passed
+in guest-only and legacy modes (run 46206715991); it does not substitute
+for a private original-code execution audit.
+
+**Owner gate:** .github/workflows/wii-v970-windows-original-post-ack.yml is
+source-only on normal research-branch pushes. Its owner-original job also
+requires the private input gate and an explicit push whose commit message
+contains the exact `[v970-owner-run]` opt-in tag. Because GitHub Actions
+requires a workflow_dispatch file on the default branch, first-time manual
+dispatch is not a usable trigger for a research-branch-only workflow. The
+push opt-in is the branch-local alternative and should be used only after
+V960's original Windows job has passed.
+
+No automatic original Windows V970 run and no game boot are asserted.
