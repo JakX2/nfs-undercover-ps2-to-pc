@@ -87,6 +87,13 @@ timed-out or nonzero-exit evidence and always reports
   the real V958 C++ `start` returned a refusal without retaining handler
   ownership when V981 was enabled but either V975 time or V967 post-ACK was
   disabled. Guest-only and legacy Windows native builds both passed.
+- [V984 complete composed MSVC](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46251514847):
+  the pre-existing V984 GCC synthetic second-handler fixture was compiled
+  and run under native Windows MSVC x64. Both guest-only and legacy modes
+  passed one admitted transfer, two nonadmitted classifications, three
+  corrupt-route refusals and a time-only continuation from the original-free
+  V958/V975/V981 public C++ source. Every result explicitly reports
+  `original_execution=0`.
 
 Reproduce the original-free Python checks:
 
