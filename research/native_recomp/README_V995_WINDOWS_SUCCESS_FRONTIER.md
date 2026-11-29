@@ -29,9 +29,12 @@ records, duplicate/forged results, invalid admission flags and timeouts.
     python3 -m unittest discover -s research/native_recomp -p test_windows_shared_completion_v993.py -v
     python3 -m unittest discover -s research/native_recomp -p test_windows_success_frontier_v995.py -v
 
-The separate source-only GitHub workflow runs on Ubuntu and Windows.
-It has no DOL/ELF access, owner secrets, original-code translation,
-private execution, or artifact publication.
+The separate source-only GitHub workflow runs the Python audit and
+mutation suites on Ubuntu and Windows. On Linux, it also compiles and
+executes the existing original-free V997 C++ SI binding and successful
+frontier fixture under GCC AddressSanitizer/UndefinedBehaviorSanitizer.
+The workflow has no DOL/ELF access, owner secrets, original-code
+translation, private execution, or artifact publication.
 
 This is not a V995 original execution milestone. First native boot,
 first frame and playable gameplay remain unverified.

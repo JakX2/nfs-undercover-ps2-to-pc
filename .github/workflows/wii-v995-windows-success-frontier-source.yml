@@ -11,6 +11,9 @@ on:
       - 'research/native_recomp/test_windows_shared_completion_v993.py'
       - 'research/native_recomp/windows_second_time_v975.py'
       - 'research/native_recomp/windows_second_frontier_v981.py'
+      - 'research/native_recomp/test_v997_composed_success_frontier.py'
+      - 'research/native_recomp/test_success_frontier_mmio_v997.cpp'
+      - 'research/native_recomp/wii_second_ack_live_v958.h'
 permissions:
   contents: read
 concurrency:
@@ -37,3 +40,9 @@ jobs:
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+      - name: Compile and run existing synthetic V997 SI binding under GCC ASan/UBSan
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s research/native_recomp -p test_v997_composed_success_frontier.py -v
