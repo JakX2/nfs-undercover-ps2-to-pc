@@ -9,12 +9,15 @@ four entries, four returns, two MSR writes, held token, then refused
 at visit 195 with kind=12. The next diagnostic run will classify
 redacted edge/MSR predicate outcomes, without changing guest execution.
 The highest verified original Windows milestone is
-**V981**, confirmed in authenticated run 46259897812: V960 second-ACK
-48 visits, V970 post-ACK helper 130 visits and the later V975 time-helper
-44 visits in one native process. The V975 result predates the newer
-distinct-MSR-site guard's independent original-code validation.
-V993's eighth-edge shared-time route remains a distinct unexecuted Windows
-candidate, not a replacement for verified V970.
+**V981**, confirmed in authenticated run 46264904581: the full native
+Windows image reached the fourth original SI transfer callsite after the
+48-visit V960 acknowledgement, 130-visit V970 helper and 44-visit V975
+time return. At its 15-visit frontier, type=1, idle=1 and callback_known=1,
+but queue_match=0 and admitted=0. The fourth call was **not executed**.
+The earlier V975 original milestone was run 46259897812.
+V993's eighth-edge shared-time route is a separate **attempted but not
+verified** original Windows continuation. Its fail-closed rejection
+does not invalidate the independently successful V981 seven-edge route.
 
 ## Why a separate eight-edge mode?
 

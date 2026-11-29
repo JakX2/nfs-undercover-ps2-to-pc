@@ -78,10 +78,9 @@ class ComposedShared(unittest.TestCase):
             got=subprocess.run([str(exe),'repeat-restore'],env=debug,capture_output=True,timeout=10)
             rows=got.stdout.splitlines()
             self.assertEqual(got.returncode,126,(got.stdout+got.stderr).decode(errors='replace'))
+            self.assertEqual(len(rows),4)
             self.assertEqual(rows[1],b'V989_SHARED_PREDICATES edge_ok=1 msr_ok=0 progress_ok=1')
-            self.assertRegex(rows[-2],rb'^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=4 returns=4 msr=2 visits=[0-9]+
-)
-            self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]+
-)
+            self.assertRegex(rows[-2],rb'^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=4 returns=4 msr=2 visits=[0-9]+$')
+            self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]+$')
             self.assertEqual(got.stderr,b'')
 if __name__=='__main__':unittest.main()
