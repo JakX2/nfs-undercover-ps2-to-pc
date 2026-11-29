@@ -57,13 +57,13 @@ class Audit(unittest.TestCase):
         here=Path(__file__).resolve().parent
         env={k:v for k,v in os.environ.items() if not k.startswith('UNDERCOVER_RUN_')}
         env['UNDERCOVER_RUN_V1040_SIX_ARGS']='1'
-        cmd=['bash',str(here/'run_v575_dsp_sc_launch.sh'),'--describe-mode','irq-si-handler-suffix']
-        self.assertEqual(subprocess.run(cmd,env=env,capture_output=True,timeout=5).returncode,2)
+        cmd=['bash','./run_v575_dsp_sc_launch.sh','--describe-mode','irq-si-handler-suffix']
+        self.assertEqual(subprocess.run(cmd,env=env,capture_output=True,timeout=5,cwd=here).returncode,2)
         for flag in ('V919_HANDLER_EPILOGUE','V920_HANDLER_RETURN','V921_CAPTURE_JOIN','V922_IRQ_RETURN','V932_PENDING_RFI','V939_SECOND_VECTOR','V951_SECOND_DISPATCH','V958_SECOND_ACK','V967_POST_ACK','V989_SHARED_COMPLETION','V975_SECOND_TIME','V981_SECOND_FRONTIER','V995_SUCCESS_FRONTIER','V1015_ERROR_COMPLETION','V1021_ERROR_FRONTIER'):
             env['UNDERCOVER_RUN_'+flag]='1'
-        self.assertEqual(subprocess.run(cmd,env=env,capture_output=True,timeout=5).returncode,2)
+        self.assertEqual(subprocess.run(cmd,env=env,capture_output=True,timeout=5,cwd=here).returncode,2)
         env['UNDERCOVER_RUN_V1034_QUEUE_DETAIL']='1'
-        p=subprocess.run(cmd,env=env,capture_output=True,text=True,timeout=5)
+        p=subprocess.run(cmd,env=env,capture_output=True,text=True,timeout=5,cwd=here)
         self.assertEqual(p.returncode,0,p.stderr)
         self.assertIn('audit=audit_v1041_transfer_abi.py',p.stdout)
         self.assertIn('UNDERCOVER_V1040_SIX_ARGS=1',p.stdout)
