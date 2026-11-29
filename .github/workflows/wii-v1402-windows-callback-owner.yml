@@ -1,0 +1,145 @@
+name: Wii V1402 Original Windows Successful Post-Alarm Callback
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v1402-windows-callback-owner.yml'
+      - 'research/native_recomp/README_V995_WINDOWS_SUCCESS_FRONTIER.md'
+      - 'research/native_recomp/README_V1400_WINDOWS_SUCCESS_THIRD.md'
+      - 'research/native_recomp/test_windows_success_transfer_abi.py'
+      - 'research/native_recomp/windows_success_third_v1400.py'
+      - 'research/native_recomp/test_windows_success_third_v1400.py'
+      - 'research/native_recomp/test_windows_success_third_build_v1400.py'
+      - 'research/native_recomp/prepare_windows_success_third_v1400.py'
+      - 'research/native_recomp/prepare_v1029_third_transfer.py'
+      - 'research/native_recomp/audit_transfer_abi_liveness_v1042.py'
+      - 'research/native_recomp/wii_second_ack_live_v958.h'
+      - 'research/native_recomp/windows_success_frontier_v995.py'
+      - 'research/native_recomp/windows_transfer_abi_v1040.py'
+      - 'research/native_recomp/windows_success_third_full_build_v1400.py'
+      - 'research/native_recomp/windows_success_alarm_full_build_v1401.py'
+      - 'research/native_recomp/windows_success_alarm_v1401.py'
+      - 'research/native_recomp/test_windows_success_alarm_v1401.py'
+      - 'research/native_recomp/test_windows_success_alarm_build_v1401.py'
+      - 'research/native_recomp/test_windows_success_alarm_owner_v1401.py'
+      - 'research/native_recomp/prepare_windows_success_alarm_v1401.py'
+      - 'research/native_recomp/prepare_v1048_third_alarm.py'
+      - 'research/native_recomp/prepare_v786_alarm_return.py'
+      - 'research/native_recomp/prepare_v789_alarm_suffix.py'
+()=>trigger+`
+      - 'research/native_recomp/README_V1402_WINDOWS_CALLBACK.md'
+      - 'research/native_recomp/windows_success_callback_v1402.py'
+      - 'research/native_recomp/test_windows_success_callback_v1402.py'
+      - 'research/native_recomp/prepare_windows_success_callback_v1402.py'
+      - 'research/native_recomp/test_windows_success_callback_build_v1402.py'
+      - 'research/native_recomp/windows_success_callback_full_build_v1402.py'
+      - 'research/native_recomp/test_windows_success_callback_owner_v1402.py'
+      - 'research/native_recomp/prepare_v1097_after_alarm.py'`
+      - 'research/native_recomp/test_windows_transfer_abi_build_v1040.py'
+      - 'research/native_recomp/test_windows_transfer_abi_owner_v1040.py'
+      - 'research/native_recomp/windows_full_build_v426.py'
+permissions:
+  contents: read
+concurrency:
+  group: v1402-original-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  source-gates:
+    concurrency:
+      group: v1402-source-${{ github.ref }}-${{ github.event_name }}-${{ matrix.os }}
+      cancel-in-progress: ${{ github.event_name == 'push' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate V995 successful direct branch and read-only ABI census
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_windows_second_time_v975.py',
+                              'test_windows_second_frontier_v981.py',
+                              'test_windows_transfer_abi_v1040.py',
+                              'test_windows_transfer_abi_build_v1040.py',
+                              'test_windows_transfer_abi_owner_v1040.py',
+                              'test_windows_success_transfer_abi.py',
+                              'test_windows_success_third_v1400.py',
+                              'test_windows_success_third_build_v1400.py',
+                              'test_windows_success_alarm_v1401.py',
+                              'test_windows_success_alarm_build_v1401.py',
+()=>testlist+`
+                              'test_windows_success_callback_v1402.py',
+                              'test_windows_success_callback_build_v1402.py',
+                              'test_windows_success_callback_owner_v1402.py',`
+                              'test_v1029_third_transfer.py',
+                              'test_v1042_transfer_abi_liveness.py')) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+  owner-original-windows:
+    concurrency:
+      group: v1402-private-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: false
+    needs: source-gates
+    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v1402-owner-run]')))
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 59e8af244d1e8105a04029ec35b95baf34fc5084
+          path: owner-staging
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --quiet 'gdown==5.2.0'
+      - name: Authenticate private DOL and ELF
+        env:
+          WII_ORIGINAL_DOL_ID: ${{ secrets.WII_ORIGINAL_DOL_ID }}
+          WII_ORIGINAL_ELF_ID: ${{ secrets.WII_ORIGINAL_ELF_ID }}
+        shell: pwsh
+        run: |
+          python owner-staging/research/cloud_ghidra/stage_owner_wii_gdown.py (Join-Path $env:RUNNER_TEMP 'native-v1402-originals')
+          exit $LASTEXITCODE
+      - name: Fetch SHA-pinned NWii native translator
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'native-v1402-nwii'
+          git init -q $root
+          git -C $root remote add origin https://github.com/BlackLineInteractive/NWiiRecomp.git
+          git -C $root fetch -q --depth 1 origin 595f176f1d24cc54ff2e8389feed12d7fb553cc2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git -C $root checkout -q --detach FETCH_HEAD
+          exit $LASTEXITCODE
+      - name: Translate link execute and audit original Windows successful post-alarm callback
+        shell: pwsh
+        run: |
+          $original = Join-Path $env:RUNNER_TEMP 'native-v1402-originals'
+          python research/native_recomp/windows_success_callback_full_build_v1402.py (Join-Path $env:RUNNER_TEMP 'native-v1402-nwii') (Join-Path $env:RUNNER_TEMP 'native-v1402-image') --owner-dol (Join-Path $original 'NfsMWRelease.dol') --owner-elf (Join-Path $original 'NfsMWRelease.elf')
+          $rc = $LASTEXITCODE
+          if ($rc -ne 0) {
+            $log = Join-Path $env:RUNNER_TEMP 'native-v1402-image/success_callback_observer.log'
+            if (Test-Path $log -PathType Leaf) {
+              foreach ($line in (Get-Content -LiteralPath $log)) {
+                if ($line -match '^V1402_WINDOWS_SUCCESS_CALLBACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
+                  Write-Output $line
+                }
+              }
+            }
+          }
+          exit $rc
+      - name: Remove original inputs and generated code
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($folder in @('native-v1402-originals','native-v1402-nwii','native-v1402-image')) {
+            $p = Join-Path $env:RUNNER_TEMP $folder
+            if (Test-Path $p) { Remove-Item -Recurse -Force $p }
+          }

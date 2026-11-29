@@ -28,3 +28,22 @@ source prerequisites and fail-closed private identity handling. **This
 installer alone cannot compile/link/execute the original game**. A separate
 Windows owner-original execution gate remains prohibited until V1401's
 authenticated owner-original fifth alarm return has been checked.
+
+## Separate Windows original execution mode (not activated)
+
+The internal `owner_native_success_callback` flag now selects V1402's
+authenticated owner-original installer instead of the V1401 alarm-only
+installer, requires every V1400/V1401 source prerequisite and activates
+`UNDERCOVER_V1095_AFTER_ALARM` only after the successful-response original
+third transfer and alarm gates. `windows_success_callback_full_build_v1402.py`
+is an isolated wrapper whose same-process native log must satisfy
+`windows_success_callback_v1402.inspect` before an original callback-prefix
+success can be reported.
+
+`.github/workflows/wii-v1402-windows-callback-owner.yml` uses SHA-pinned
+NWii translation, original image hashes, Windows/Linux source gates, bounded
+diagnostics and unconditional private scratch cleanup. The owner job requires
+explicit `[v1402-owner-run]` or an authorized manual dispatch; ordinary pushes
+run **source gates only**. No V1402 owner-original execution is enabled
+until the authenticated V1401 owner-original fifth alarm return has been
+verified separately. A verified callback prologue is not full boot or gameplay.
