@@ -57,6 +57,38 @@ class WindowsPostAckBuild(unittest.TestCase):
         self.assertFalse(verify(candidate.replace(b'original_w1c=1',b'original_w1c=0'),0)[1])
         self.assertFalse(verify(candidate.replace(b'token_preserved=1',b'token_preserved=0'),0)[1])
 
+    def test_v970_diagnostic_only_classifies_precheck_failures(self):
+        # The authenticated V970 image failed at ACK stage 4, visit 57:
+        # no ACK or call-route internal error was reported. Categorize
+        # only public booleans. Never bypass the original fail-closed guard.
+        h=(HERE/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
+        seam='    if(guard||!frame||!frame->saved_integer(c,context).ok()){'
+        start=h.index(seam)
+        end=h.index('    if(++visits>8192u||',start)
+        precheck=h[start:end]
+        self.assertIn('if(ack.stage()==4u&&post_enabled())',precheck)
+        self.assertIn('std::getenv("UNDERCOVER_V970_POST_ACK_SEAM")',precheck)
+        self.assertIn('<<"V970_POST_ACK_SEAM guard="',precheck)
+        self.assertIn('<<" saved_frame="',precheck)
+        self.assertIn('<<" depth="',precheck)
+        self.assertIn('<<" visits="',precheck)
+        self.assertIn('<<" boot_verified=0"',precheck)
+        self.assertIn('reject(1);',precheck)
+        self.assertNotIn('std::cout<<pc',precheck)
+        self.assertNotIn('std::cout<<w',precheck)
+        self.assertLess(precheck.index('V970_POST_ACK_SEAM guard='),
+                        precheck.index('reject(1);'))
+        src=inspect.getsource(build)
+        self.assertIn("env['UNDERCOVER_V970_POST_ACK_SEAM']='1'",src)
+        self.assertIn("if not owner_native_second_time:",src)
+        from windows_post_ack_v970 import diagnostic,inspect as verify
+        from test_windows_post_ack_v970 import sample
+        seamline=(b'V970_POST_ACK_SEAM guard=1 saved_frame=1 '
+                  b'depth=2 visits=57 boot_verified=0\n')
+        self.assertTrue(diagnostic(seamline.rstrip(b'\n')))
+        self.assertFalse(verify(sample().replace(b'V967_POST_ACK_RESULT',
+             seamline+b'V967_POST_ACK_RESULT'),0)[1])
+
     def test_owner_original_workflow_is_manual_and_private(self):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)

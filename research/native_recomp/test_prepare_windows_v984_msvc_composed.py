@@ -29,6 +29,22 @@ class WindowsSyntheticFullFrontier(unittest.TestCase):
             with self.assertRaises(ValueError):
                 stage(dest)
 
+    def test_v970_stage_four_refusal_cases_remain_bounded_and_syntactically_complete(self):
+        workflow=(HERE.parent.parent/'.github/workflows/wii-v984-msvc-composed-second-frontier.yml').read_text(encoding='utf-8')
+        cpp=(HERE/'test_second_frontier_mmio_v984.cpp').read_text(encoding='utf-8')
+        self.assertIn('mode=="guard-postack"',cpp)
+        self.assertIn('mode=="frame-postack"',cpp)
+        self.assertIn('if(mode=="frame-postack")c.mmu.words[v958::context+124]^=1u;',cpp)
+        self.assertIn('visit(H+8,Nop,mode=="guard-postack");',cpp)
+        self.assertEqual(workflow.count("foreach ($case in @('guard-postack','frame-postack'))"),1)
+        self.assertEqual(workflow.count('V970_POST_ACK_SEAM_SYNTH mode=$mode case=$case verified=0'),1)
+        self.assertEqual(workflow.count('V970_POST_ACK_SEAM_SYNTH mode=$mode case=$case verified=1'),1)
+        self.assertIn("saved_frame=1 depth=[0-8] visits=[0-9]{1,4} boot_verified=0$'",workflow)
+        self.assertIn("saved_frame=0 depth=[0-8] visits=[0-9]{1,4} boot_verified=0$'",workflow)
+        self.assertIn("call_reason=0 visits=[0-9]{1,4}$') {",workflow)
+        self.assertEqual(workflow.count('Remove-Item Env:UNDERCOVER_V970_POST_ACK_SEAM'),1)
+        self.assertTrue(workflow.rstrip().endswith('exit 0'))
+
     def test_no_missing_host_nested_directory_or_modified_synthetic_sources(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
