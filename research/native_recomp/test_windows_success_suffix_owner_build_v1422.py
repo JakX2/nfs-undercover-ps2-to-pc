@@ -106,13 +106,19 @@ class WindowsSuffixOwner(unittest.TestCase):
         self.assertEqual(a.public_reason(ValueError('guest PC 0x80000000')),'other')
         self.assertEqual(a.public_reason(ValueError('postalarm suffix identity')),'postalarm_suffix_identity')
         with TemporaryDirectory() as td:
-            root=Path(td);fixture(root);work=root/'new-work'
+            root=Path(td)/'owner-root';root.mkdir();fixture(root);work=Path(td)/'owner-work'
             with patch.object(driver.os,'name','nt'):
                 for value in (True,1):
                     with self.assertRaisesRegex(driver.BuildError,'success_suffix_scope'):
                         driver.build(root,work,b'not-game',b'fixture',scope='os-si-handler-time',
                                      owner_native_success_suffix=value)
             self.assertFalse(work.exists())
+            # A build under its upstream checkout must still be rejected first.
+            with patch.object(driver.os,'name','nt'):
+                with self.assertRaisesRegex(driver.BuildError,'fresh_work'):
+                    driver.build(root,root/'nested-work',b'not-game',b'elf',
+                                 scope='os-si-handler-time',owner_native_success_suffix=True)
+
             with self.assertRaisesRegex(ValueError,'Windows V1422 original input size'):
                 a.install('untrusted',b'elf',root,HERE)
 
