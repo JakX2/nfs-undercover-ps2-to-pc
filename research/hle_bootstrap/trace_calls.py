@@ -19,6 +19,7 @@ import sys
 MAX_LOG = 8 * 1024 * 1024
 MAX_SYMBOLS = 100_000
 MAX_UNIQUE = 4_096
+MAX_FIRST_SEEN = 128
 HEAD = 24
 TAIL = 24
 CALL = re.compile(rb'^\[CALL\] 0x([0-9a-fA-F]{1,8}) lr=0x([0-9a-fA-F]{1,8})(?:\s|$)')
@@ -41,6 +42,7 @@ class Trace:
     distinct: int
     unique_overflow: bool
     first: tuple[Entry, ...]
+    first_seen: tuple[Entry, ...]
     tail: tuple[Entry, ...]
     termination: str
     last_observer: str
@@ -59,6 +61,7 @@ class Trace:
         return ('# PRIVATE OWNER-ONLY. Do not publish, upload, or commit.\n'
                 + self.public_line() + '\n'
                 + 'last_observer=' + self.last_observer + '\n'
+                + 'first_seen:\n' + ''.join(line(e) + '\n' for e in self.first_seen)
                 + 'head:\n' + ''.join(line(e) + '\n' for e in self.first)
                 + 'tail:\n' + ''.join(line(e) + '\n' for e in self.tail)
                 + 'NOTE: entries are not proof of function returns; HLE hooks and '
@@ -102,6 +105,7 @@ def analyze(raw: bytes, csv_source: str, rc: int, timed_out: bool = False) -> Tr
         raise ValueError('trace_input')
     names = load_symbols(csv_source)
     first: list[Entry] = []
+    first_seen: list[Entry] = []
     tail: deque[Entry] = deque(maxlen=TAIL)
     unique: set[int] = set()
     total = mapped = 0
@@ -120,6 +124,8 @@ def analyze(raw: bytes, csv_source: str, rc: int, timed_out: bool = False) -> Tr
             if pc not in unique:
                 if len(unique) < MAX_UNIQUE:
                     unique.add(pc)
+                    if len(first_seen) < MAX_FIRST_SEEN:
+                        first_seen.append(Entry(pc, lr, name))
                 else:
                     overflow = True
             entry = Entry(pc, lr, name)
@@ -142,7 +148,7 @@ def analyze(raw: bytes, csv_source: str, rc: int, timed_out: bool = False) -> Tr
         termination = 'deliberate_exit'
     else:
         termination = 'zero_ambiguous'
-    return Trace(total, mapped, len(unique), overflow, tuple(first), tuple(tail),
+    return Trace(total, mapped, len(unique), overflow, tuple(first), tuple(first_seen), tuple(tail),
                  termination, last_observer, main_seen)
 
 

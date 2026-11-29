@@ -88,7 +88,8 @@ AX, PAD and DVD reads are deliberately later batches.
 The pinned NWiiRecomp runtime already logs function-entry [CALL] records when
 NWII_TRACE_CALLS=1; the private Windows builder already sets this flag.
 trace_calls.py inspects the existing owner-private log and symbols.csv.
-It holds up to 24 head entries, 24 tail entries and 4096 unique addresses,
+It holds up to 24 head entries, 24 tail entries, 128 first-seen function
+entries and 4096 unique addresses,
 rejects logs over 8 MiB, and prints **counts only** into public CI.
 Individual addresses, symbol names and observer labels remain in an optional
 owner-private report, under the ephemeral work directory.

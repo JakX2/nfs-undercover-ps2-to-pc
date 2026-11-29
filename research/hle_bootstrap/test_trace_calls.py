@@ -19,6 +19,7 @@ class CallTrace(unittest.TestCase):
         self.assertEqual((trace.total, trace.mapped, trace.distinct), (3, 3, 2))
         self.assertEqual([e.name for e in trace.first], ['__start', 'OSInit', '__start'])
         self.assertEqual([e.name for e in trace.tail], ['__start', 'OSInit', '__start'])
+        self.assertEqual([e.name for e in trace.first_seen], ['__start', 'OSInit'])
         self.assertEqual(trace.termination, 'zero_ambiguous')
         self.assertNotIn('8000', trace.public_line())
         self.assertNotIn('__start', trace.public_line())
