@@ -262,6 +262,29 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                         self.assertEqual(got.returncode,126,got.stdout)
                         self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=19 stage=5 reason=0 call_reason=0 visits=[0-9]+$')
                         self.assertFalse(any(x.startswith(b'V1048_THIRD_ALARM_RETURN') for x in rows))
+            # V1402 preparation: successful-response shared completion, live
+            # class-2 transfer and V1048 alarm feed the same production
+            # V1095 native post-alarm callback observer. No owner-original
+            # callback code is enabled by these synthetic fixtures.
+            success_callback_env=dict(success_alarm_env)
+            success_callback_env['UNDERCOVER_V1095_AFTER_ALARM']='1'
+            expected_callback=b'V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 save_return=1 suffix_visits=2 visits=9 writes=4 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0'
+            for fault in ('','-word','-frame','-target','-poll','-stack','-dispatch-tick'):
+                with self.subTest(successful_callback=fault):
+                    got=subprocess.run([str(exe),'success-abi-live-alarm-callback'+fault],
+                                       env=success_callback_env,capture_output=True,timeout=10)
+                    rows=got.stdout.splitlines()
+                    self.assertEqual(got.stderr,b'',got.stdout+got.stderr)
+                    self.assertEqual(rows.count(expected_third),1)
+                    self.assertIn(expected_alarm,rows)
+                    self.assertIn(b'V1087_ALARM_HANDOFF started=1 first=1 stage=1 reason=0',rows)
+                    if fault:
+                        self.assertEqual(got.returncode,126,got.stdout)
+                        self.assertRegex(rows[-1],rb'^V1095_AFTER_ALARM_FAULT route=[1-6] prefix=[0-4] stage=[0-2]$')
+                        self.assertNotIn(expected_callback,rows)
+                    else:
+                        self.assertEqual(got.returncode,0,got.stdout)
+                        self.assertEqual(rows[-1],expected_callback)
             env['UNDERCOVER_V1095_AFTER_ALARM']='1'
             for fault in ('','-word','-frame','-target','-poll','-stack','-dispatch-tick'):
                 with self.subTest(after_alarm=fault):

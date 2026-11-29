@@ -288,7 +288,8 @@ int main(int argc,char** argv){
             c.mmu.words[D]=Mtmsr;c.mmu.words[D+4]=Blr;c.mmu.words[Q]=Mtmsr;c.mmu.words[Q+4]=Blr;
             c.mmu.words[Head]=c.mmu.words[Tail]=0;for(unsigned i=0;i<10;++i)c.mmu.words[Node+4*i]=0;
 #ifdef UNDERCOVER_V1095_PRIVATE_AFTER_ALARM
-            if(mode.starts_with("error-abi-live-alarm-callback")){
+            if(mode.starts_with("error-abi-live-alarm-callback")||
+               mode.starts_with("success-abi-live-alarm-callback")){
                 c.mmu.words[Site+8]=0x4e800421u;
                 for(unsigned i=0;i<v958::third_postalarm_prefix.size();++i)c.mmu.words[v958::transfer_callback+4u*i]=v958::third_postalarm_prefix[i];
                 for(unsigned i=0;i<v958::third_postalarm_save.size();++i)c.mmu.words[v958::third_postalarm_save_root+4u*i]=v958::third_postalarm_save[i];
@@ -330,10 +331,11 @@ int main(int argc,char** argv){
             visit(A+12,Nop);c.lr=Site+4;visit(A+16,Blr);
             if(mode=="error-abi-live-alarm-queue"||mode=="success-abi-live-alarm-queue")c.mmu.words[Head]=Node;
 #ifdef UNDERCOVER_V1095_PRIVATE_AFTER_ALARM
-            const bool callback_mode=mode.starts_with("error-abi-live-alarm-callback");
+            const bool callback_mode=mode.starts_with("error-abi-live-alarm-callback")||
+                                     mode.starts_with("success-abi-live-alarm-callback");
             if(callback_mode){
                 need(c.gpr[1]==fixture_stack);c.gpr[3]=2u;c.ctr=v958::transfer_callback;
-                if(mode=="error-abi-live-alarm-callback-word")c.mmu.words[Site+8]^=1u;
+                if(mode=="error-abi-live-alarm-callback-word"||mode=="success-abi-live-alarm-callback-word")c.mmu.words[Site+8]^=1u;
             }
 #endif
             visit(Site+4,Nop); // production observer owns terminal result
@@ -341,8 +343,8 @@ int main(int argc,char** argv){
             if(callback_mode){
                 constexpr uint32_t Root=v958::transfer_callback,Leaf=v958::third_postalarm_save_root;
                 const uint32_t Stack=fixture_stack;
-                if(mode=="error-abi-live-alarm-callback-frame")c.mmu.words[v958::context+124]^=1u;
-                if(mode=="error-abi-live-alarm-callback-target")c.ctr=Leaf;
+                if(mode=="error-abi-live-alarm-callback-frame"||mode=="success-abi-live-alarm-callback-frame")c.mmu.words[v958::context+124]^=1u;
+                if(mode=="error-abi-live-alarm-callback-target"||mode=="success-abi-live-alarm-callback-target")c.ctr=Leaf;
 #ifdef UNDERCOVER_V1132_PRIVATE_POSTALARM_RETURN
                 // Synthetic save slots for the four extra compiler loads;
                 // the smaller existing prefix fixture saves only r30/r31.
@@ -353,10 +355,11 @@ int main(int argc,char** argv){
                 if(v958::third_postalarm_handler_enabled())c.gpr[20]=2u;
 #endif
                 visit(Site+8,0x4e800421u);c.pc=Root;c.lr=Site+12;
-                if(mode!="error-abi-live-alarm-callback-poll")need(!v958::poll(c));
-                dispatch_tick(mode=="error-abi-live-alarm-callback-dispatch-tick");v958::observe(Root,c);
+                if(mode!="error-abi-live-alarm-callback-poll"&&mode!="success-abi-live-alarm-callback-poll")need(!v958::poll(c));
+                dispatch_tick(mode=="error-abi-live-alarm-callback-dispatch-tick"||
+                              mode=="success-abi-live-alarm-callback-dispatch-tick");v958::observe(Root,c);
                 visit(Root,v958::third_postalarm_prefix[0]);c.gpr[1]=Stack-64;c.mmu.words[Stack-64]=Stack;
-                if(mode=="error-abi-live-alarm-callback-stack")c.mmu.words[Stack-64]^=1u;
+                if(mode=="error-abi-live-alarm-callback-stack"||mode=="success-abi-live-alarm-callback-stack")c.mmu.words[Stack-64]^=1u;
                 visit(Root+4,v958::third_postalarm_prefix[1]);c.gpr[0]=c.lr;
                 visit(Root+8,v958::third_postalarm_prefix[2]);c.mmu.words[Stack+4]=c.gpr[0];
                 visit(Root+12,v958::third_postalarm_prefix[3]);c.gpr[11]=Stack;

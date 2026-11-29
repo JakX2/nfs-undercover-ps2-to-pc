@@ -62,6 +62,17 @@ V1400 prerequisites and conflicting no-response flags. Independently, the
 passed Linux and Windows. It verifies only audit logic, not original alarm execution
 or a complete Windows boot.
 
+## Successful-response native post-alarm callback prefix
+
+The original-free native combined fixture now carries the positive successful
+shared-time/class-2 queue branch through its authenticated third SI transfer,
+V1048 alarm cancellation, and the actual production V1095 callback prefix
+observer. It checks the original-free callback return witness and rejects
+mutated indirect instruction, saved context, callback target, poll timing,
+stack slot and dispatch tick. The entire previous no-response route remains
+a separate regression path. These independently authored synthetic bytes
+do **not** establish original Wii Windows callback execution.
+
 ## Successful-response third-transfer alarm continuation
 
 The success-branch native fixture now runs **the entire existing V1048 fault
