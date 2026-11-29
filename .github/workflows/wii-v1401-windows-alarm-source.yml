@@ -7,6 +7,8 @@ on:
       - '.github/workflows/wii-v1401-windows-alarm-source.yml'
       - 'research/native_recomp/windows_success_alarm_v1401.py'
       - 'research/native_recomp/test_windows_success_alarm_v1401.py'
+      - 'research/native_recomp/prepare_windows_success_alarm_v1401.py'
+      - 'research/native_recomp/test_windows_success_alarm_build_v1401.py'
       - 'research/native_recomp/windows_success_third_v1400.py'
       - 'research/native_recomp/test_windows_success_third_v1400.py'
       - 'research/native_recomp/windows_transfer_abi_v1040.py'
@@ -33,7 +35,8 @@ jobs:
         shell: pwsh
         run: |
           foreach ($spec in @('test_windows_success_third_v1400.py',
-                              'test_windows_success_alarm_v1401.py')) {
+                              'test_windows_success_alarm_v1401.py',
+                              'test_windows_success_alarm_build_v1401.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
