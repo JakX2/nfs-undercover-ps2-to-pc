@@ -8,7 +8,7 @@ class ThirdAudit(unittest.TestCase):
         with patch.object(a.abi.old,'inspect',return_value=('verified=1 branch=4 admitted=0',True)):
             raw=prior+b'\n'+a.third.RESULT
             row,ok=a.inspect(raw,0);self.assertTrue(ok);self.assertIn('admission=2 transfer_return=1',row)
-            for data in (prior,raw+b'\n'+a.third.RESULT,raw+b'\nV958_ACK_INVALID',
+            for data in (prior,raw+b'\n'+a.third.RESULT,raw+b'\nV958_ACK_INVALID',raw+b'\nUNSCOPED_NATIVE_ACTIVITY',
                          raw.replace(b'visits=105',b'visits=21'),raw.replace(b'token=3',b'token=2'),
                          raw.replace(b'entries=5',b'entries=4'),raw.replace(b'pending=0',b'pending=1'),
                          raw.replace(b'admission=2',b'admission=0'),raw.replace(b'changed=0',b'changed=128'),
