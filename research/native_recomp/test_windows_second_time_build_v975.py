@@ -48,7 +48,8 @@ class WindowsSecondTimeBuild(unittest.TestCase):
         # route. The handler's separate time return must never hide an early
         # post-ACK return that skipped its three Wii OS leaves.
         header=(HERE/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
-        self.assertIn('if((post_helper_leaves_enabled()||time_enabled())&&',header)
+        self.assertIn('const bool verify_nested=post_helper_leaves_enabled()||time_enabled();',header)
+        self.assertIn('calls.edge_mask()!=0x77u||calls.msr_mask()!=0x03u',header)
         self.assertIn('calls.entries()!=6u||calls.returns()!=6u||calls.msr_writes()!=2u',header)
         self.assertIn('reject(9);',header)
         probe=(HERE/'test_second_frontier_mmio_v984.cpp').read_text(encoding='utf-8')

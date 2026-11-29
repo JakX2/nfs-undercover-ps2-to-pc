@@ -152,10 +152,12 @@ class WindowsPostAckBuild(unittest.TestCase):
         terminal=h.index('V967_POST_ACK_RESULT original_helper_return=1',
                          h.index('if(error_completion_enabled()&&ack.no_response_verified())',start))
         proof=h[start:terminal]
-        self.assertIn('if((post_helper_leaves_enabled()||time_enabled())&&',proof)
+        self.assertIn('const bool verify_nested=post_helper_leaves_enabled()||time_enabled();',proof)
         self.assertIn('calls.entries()!=6u',proof)
         self.assertIn('calls.returns()!=6u',proof)
         self.assertIn('calls.msr_writes()!=2u',proof)
+        self.assertIn('calls.edge_mask()!=0x77u',proof)
+        self.assertIn('calls.msr_mask()!=0x03u',proof)
         self.assertIn('reject(9);',proof)
         self.assertLess(proof.index('calls.entries()!=6u'),
                         proof.index('V967_POST_ACK_RESULT')

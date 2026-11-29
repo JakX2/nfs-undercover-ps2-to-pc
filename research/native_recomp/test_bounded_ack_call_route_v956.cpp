@@ -39,7 +39,8 @@ int main(){
         if(fault>=11&&fault<=13){need(!after);++bad;continue;}need(after&&r.depth()==1&&r.returns()==1);
         c.lr=H+4;need(r.before(c,S+8,BLR));need(r.before(c,H+4,NOP));
         if(fault==14){need(!r.before(c,H+8,BLR));++bad;continue;}
-        need(r.entries()==2&&r.returns()==2&&r.depth()==0&&r.can_poll());++valid;
+        need(r.entries()==2&&r.returns()==2&&r.depth()==0&&r.can_poll());
+        need(r.edge_mask()==0x3u&&r.msr_mask()==0u);++valid;
     }
     need(valid==1&&bad==14);
     std::cout<<"V956_ACK_CALL_ROUTE valid=1 refused=14 original_execution=0\n";

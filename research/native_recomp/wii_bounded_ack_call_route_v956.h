@@ -16,6 +16,10 @@ public:
     unsigned returns()const{return returns_;}
     unsigned depth()const{return depth_;}
     unsigned msr_writes()const{return msr_writes_;}
+    // Distinct authenticated call and MSR sites observed (up to 16/4 sites).
+    // Repeated visits cannot impersonate a missing original leaf.
+    unsigned edge_mask()const{return edge_mask_;}
+    unsigned msr_mask()const{return msr_mask_;}
     template<class C>bool begin(C& c,std::span<const AckCallSpan> spans,std::span<const AckCallEdge> edges,std::span<const AckMsrSite> msr_sites={},bool strict=false,uint32_t entry_site=0){
         if(cpu_||error_||spans.empty()||spans.size()>12||edges.empty()||edges.size()>16||msr_sites.size()>4||
            (!entry_site&&c.pc!=spans[0].root)||!safe(c))return fail(1);
@@ -66,15 +70,19 @@ public:
         next_=0;msr_pending_=false;
         const unsigned op=w>>26,xo=(w>>1)&1023u;
         const bool link=(w&1u)&&(op==16u||op==18u||(op==19u&&(xo==16u||xo==528u)));
-        for(const auto e:edges_)if(e.site==pc){
+        for(unsigned i=0;i<edges_.size();++i)if(const auto e=edges_[i];e.site==pc){
             const uint32_t d=((w&0x03fffffcu)^0x02000000u)-0x02000000u;
             if(op!=18u||(w&3u)!=1u||pc+d!=e.target||depth_==stack_.size())return fail(4);
             stack_[depth_++]={pc+4u,active_,c.gpr};
+            edge_mask_|=1u<<i;
             pending_entry_=e.target;return true;
         }
         if(op==31u&&xo==146u){
-            bool allowed=false;for(const auto m:msr_sites_)if(m.pc==pc&&m.word==w)allowed=true;
-            if(!allowed||c.gpr[(w>>21)&31u]!=msr_)return fail(4);
+            unsigned site=unsigned(msr_sites_.size());
+            for(unsigned i=0;i<msr_sites_.size();++i)
+                if(msr_sites_[i].pc==pc&&msr_sites_[i].word==w){site=i;break;}
+            if(site==msr_sites_.size()||c.gpr[(w>>21)&31u]!=msr_)return fail(4);
+            msr_mask_|=1u<<site;
             ++msr_writes_;next_=pc+4u;msr_pending_=true;return true;
         }
         if(link||op==17u||(op==19u&&(xo==50u||xo==528u||(xo==16u&&w!=0x4e800020u))))return fail(4);
@@ -123,7 +131,8 @@ private:
     std::array<Frame,8> stack_{};
     std::span<const AckCallSpan> spans_;std::span<const AckCallEdge> edges_;std::span<const AckMsrSite> msr_sites_;
     const void* cpu_=nullptr;unsigned active_=0,depth_=0,entries_=0,returns_=0,error_=0;
-    uint32_t pending_entry_=0,next_=0,msr_=0;bool pending_return_=false,msr_pending_=false,strict_=false;unsigned msr_writes_=0;
+    uint32_t pending_entry_=0,next_=0,msr_=0;bool pending_return_=false,msr_pending_=false,strict_=false;
+    unsigned msr_writes_=0,edge_mask_=0,msr_mask_=0;
     bool fail(unsigned e){if(!error_)error_=e;return false;}
     bool in_active(uint32_t pc)const{return active_<spans_.size()&&!(pc&3u)&&pc>=spans_[active_].root&&pc<spans_[active_].end;}
     template<class C>static bool branch_taken(C& c,uint32_t w){

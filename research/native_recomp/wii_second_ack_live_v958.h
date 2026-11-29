@@ -1214,8 +1214,20 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
         // leaves, observing both authenticated MSR sites. A later time
         // return cannot validate a skipped earlier helper. Legacy V967
         // without these seven edges remains unaffected.
-        if((post_helper_leaves_enabled()||time_enabled())&&
+        const bool verify_nested=post_helper_leaves_enabled()||time_enabled();
+        if(verify_nested&&
            (calls.entries()!=6u||calls.returns()!=6u||calls.msr_writes()!=2u))reject(9);
+        // Seven edges: save, completion, nested, later handler time, and
+        // the three OS leaves. At completion only 0,1,2,4,5,6 may occur.
+        // Both independently authenticated MSR sites must be witnessed.
+        // V989's separately authenticated shared edge has its own census.
+#ifdef UNDERCOVER_V989_PRIVATE_SHARED
+        if(verify_nested&&!shared_enabled()&&
+           (calls.edge_mask()!=0x77u||calls.msr_mask()!=0x03u))reject(9);
+#else
+        if(verify_nested&&
+           (calls.edge_mask()!=0x77u||calls.msr_mask()!=0x03u))reject(9);
+#endif
 #endif
         std::cout<<std::dec<<"V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits="
                  <<visits-post_visits<<" handler_instruction_executed=0 boot_verified=0"<<std::endl;
