@@ -368,8 +368,12 @@ int main(int argc,char** argv){
                 visit(Leaf+4,v958::third_postalarm_save[1]);c.mmu.words[Stack-4]=c.gpr[31];
                 visit(Leaf+8,Blr);
 #ifdef UNDERCOVER_V1103_PRIVATE_POSTALARM_TIME
-                if(mode.starts_with("error-abi-live-alarm-callback-time")){
-                    const auto fault=mode.substr(std::string_view("error-abi-live-alarm-callback-time").size());
+                const bool success_time=mode.starts_with("success-abi-live-alarm-callback-time");
+                if(mode.starts_with("error-abi-live-alarm-callback-time")||success_time){
+                    const auto prefix=success_time?
+                        std::string_view("success-abi-live-alarm-callback-time"):
+                        std::string_view("error-abi-live-alarm-callback-time");
+                    const auto fault=mode.substr(prefix.size());
                     auto put=[&](uint32_t base,const auto& words){for(auto word:words){c.mmu.words[base]=word;base+=4;}};
                     put(Root+20,v813::continuation);put(v813::T,v813::system_words);
                     put(v813::D,v813::disable);put(v813::U,v813::timebase);put(v813::R,v813::restore);

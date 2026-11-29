@@ -62,6 +62,16 @@ V1400 prerequisites and conflicting no-response flags. Independently, the
 passed Linux and Windows. It verifies only audit logic, not original alarm execution
 or a complete Windows boot.
 
+## Successful-response native post-alarm OS time
+
+The original-free native success-ABI sequence now advances through V1095's
+post-alarm callback prefix into the production V1103 OS-time helper and all
+three subordinate interrupt/timebase leaves. It verifies the normal
+time-return witness and refuses ten independent timing, frame, instruction,
+device, offset, poll and return-value mutations. The existing no-response
+Linux/Windows modes remain separately tested, and the original Wii callback
+and OS time-return remain **unverified** until authenticated owner execution.
+
 ## Successful-response native post-alarm callback prefix
 
 The original-free native combined fixture now carries the positive successful

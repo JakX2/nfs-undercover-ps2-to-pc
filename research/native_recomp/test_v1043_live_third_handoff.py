@@ -298,6 +298,25 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     else:
                         self.assertEqual(got.returncode,126,got.stdout)
                         self.assertRegex(rows[-1],rb'^V1095_AFTER_ALARM_FAULT route=[1-6] prefix=[0-4] stage=[0-2]$')
+            success_time_env=dict(success_callback_env)
+            success_time_env['UNDERCOVER_V1103_POSTALARM_TIME']='1'
+            expected_time=b'V1103_POSTALARM_TIME_RETURN original_return=1 leaves=3 system_visits=25 leaf_visits=18 polls=1 reads=3 offset=1 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0'
+            for fault in ('','-offset','-frame','-tick','-device','-word','-entry','-poll','-result','-changed-offset'):
+                with self.subTest(successful_postalarm_time=fault):
+                    got=subprocess.run([str(exe),'success-abi-live-alarm-callback-time'+fault],
+                                       env=success_time_env,capture_output=True,timeout=10)
+                    rows=got.stdout.splitlines()
+                    self.assertEqual(got.stderr,b'',got.stdout+got.stderr)
+                    self.assertEqual(rows.count(expected_third),1)
+                    self.assertIn(expected_alarm,rows)
+                    self.assertEqual(rows.count(expected_callback),1)
+                    if fault:
+                        self.assertEqual(got.returncode,126,got.stdout)
+                        self.assertRegex(rows[-1],rb'^V1103_POSTALARM_TIME_FAULT route=[7-9] witness=[0-7] stage=[34]$')
+                        self.assertNotIn(expected_time,rows)
+                    else:
+                        self.assertEqual(got.returncode,0,got.stdout)
+                        self.assertEqual(rows[-1],expected_time)
             env['UNDERCOVER_V1103_POSTALARM_TIME']='1'
             for fault in ('','-offset','-frame','-tick','-device','-word','-entry','-poll','-result','-changed-offset'):
                 with self.subTest(postalarm_time=fault):
