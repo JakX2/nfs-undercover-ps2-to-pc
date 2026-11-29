@@ -2,7 +2,11 @@
 """Original-free Windows V1420/V1421 private owner route source gates."""
 import inspect
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import unittest
+
+import windows_full_build_v426 as driver
 
 from windows_full_build_v426 import build
 import windows_success_wireless_frontier_full_build_v1420 as owner20
@@ -38,6 +42,39 @@ class WindowsWirelessOwner(unittest.TestCase):
                 self.assertIn(marker,src)
         self.assertFalse(audit20.inspect(b'',0)[1])
         self.assertFalse(audit21.inspect(b'',0)[1])
+
+    def test_owner_modes_fail_closed_before_preparing_private_inputs(self):
+        # Exercise the actual build guard, not just its source spelling.
+        # Patching os.name here affects only the early Windows platform check;
+        # use existing PosixPath/WindowsPath instances and sibling paths.
+        cases=(
+            ({'owner_native_success_wireless_frontier': True}, 'success_wireless_frontier_scope'),
+            ({'owner_native_success_wireless': True}, 'success_wireless_scope'),
+            ({'owner_native_success_wireless_frontier': 1}, 'success_wireless_frontier_scope'),
+            ({'owner_native_success_wireless': '1'}, 'success_wireless_scope'),
+            ({'owner_native_success_wireless_frontier': True,
+              'owner_native_success_wireless': True}, 'success_wireless_frontier_scope'),
+        )
+        with TemporaryDirectory() as td:
+            root=Path(td)/'upstream'
+            work=Path(td)/'unused-output'
+            for kwargs,reason in cases:
+                with self.subTest(kwargs=kwargs):
+                    with patch.object(driver.os,'name','nt'):
+                        with self.assertRaisesRegex(driver.BuildError,reason):
+                            driver.build(root,work,b'original-free-test',b'elf-test',
+                                         scope='os-si-handler-time',**kwargs)
+                    self.assertFalse(work.exists(), 'invalid flags prepared an output tree')
+            # The wireless stages cannot be silently enabled in synthetic
+            # startup mode or in the wrong owner-original scope.
+            with patch.object(driver.os,'name','nt'):
+                with self.assertRaisesRegex(driver.BuildError,'success_wireless_frontier_scope'):
+                    driver.build(root,work,scope='os-si-handler-time',
+                                 owner_native_success_wireless_frontier=True)
+                with self.assertRaisesRegex(driver.BuildError,'success_wireless_frontier_scope'):
+                    driver.build(root,work,b'original-free-test',b'elf-test',
+                                 scope='startup',owner_native_success_wireless_frontier=True)
+            self.assertFalse(work.exists())
 
     def test_wrappers_require_strict_predecessors(self):
         for version,fn in ((1420,owner20.main),(1421,owner21.main)):
