@@ -18,7 +18,7 @@ class WindowsSecondVectorBuild(unittest.TestCase):
         self.assertIn("raise BuildError('native_rfi_scope')",src)
         cli=(HERE/"windows_full_build_v426.py").read_text()
         self.assertIn("p.add_argument('--owner-native-second-vector'",cli)
-        self.assertIn("a.owner_native_rfi,a.owner_native_second_vector,a.owner_native_second_dispatch,a.owner_native_second_ack)",cli)
+        self.assertIn("a.owner_native_rfi,a.owner_native_second_vector,a.owner_native_second_dispatch,a.owner_native_second_ack,a.owner_native_post_ack)",cli)
 
     def test_real_v926_before_v949_and_same_native_image(self):
         src=inspect.getsource(build)

@@ -7,6 +7,8 @@ on:
       - '.github/workflows/wii-v970-windows-post-ack-source.yml'
       - 'research/native_recomp/windows_post_ack_v970.py'
       - 'research/native_recomp/test_windows_post_ack_v970.py'
+      - 'research/native_recomp/test_windows_post_ack_build_v970.py'
+      - 'research/native_recomp/windows_full_build_v426.py'
 permissions:
   contents: read
 jobs:
@@ -24,6 +26,7 @@ jobs:
           $specs = @(
             'test_windows_second_ack_v960.py',
             'test_windows_post_ack_v970.py',
+            'test_windows_post_ack_build_v970.py',
             'test_v967_post_ack.py'
           )
           foreach ($spec in $specs) {
@@ -39,4 +42,5 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s research/native_recomp -p test_windows_second_ack_v960.py -v
           python3 -m unittest discover -s research/native_recomp -p test_windows_post_ack_v970.py -v
+          python3 -m unittest discover -s research/native_recomp -p test_windows_post_ack_build_v970.py -v
           python3 -m unittest discover -s research/native_recomp -p test_v967_post_ack.py -v

@@ -28,6 +28,7 @@ from windows_native_rfi_v926 import inspect as inspect_native_rfi
 from windows_second_vector_v949 import inspect as inspect_second_vector
 from windows_second_dispatch_v954 import inspect as inspect_second_dispatch
 from windows_second_ack_v960 import inspect as inspect_second_ack
+from windows_post_ack_v970 import inspect as inspect_post_ack
 from windows_progression_matrix_v757 import run as run_progression, run_native_rfi as run_post_rfi, ProgressionFailure, full_image_environment, stage_environment, STAGES
 
 HOST=Path(__file__).resolve().parent
@@ -190,7 +191,7 @@ def progression_contract(env: dict[str, str]) -> dict[str, str]:
     return prepared
 
 
-def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False):
+def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False):
     if os.name!='nt':raise BuildError('windows_required')
     root=root.resolve();work=work.absolute()
     if work.exists() or work.is_symlink() or root==work or root in work.resolve().parents:raise BuildError('fresh_work')
@@ -224,6 +225,10 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             not owner_native_second_dispatch or owner_progression_matrix or
             synthetic or scope!='os-si-handler-time'):
         raise BuildError('second_ack_scope')
+    if owner_native_post_ack and (
+            not owner_native_second_ack or owner_progression_matrix or
+            synthetic or scope!='os-si-handler-time'):
+        raise BuildError('post_ack_scope')
     if owner_progression_matrix and (synthetic or scope!='os-si-handler-time' or any((owner_time_suffix,owner_transfer_prefix,owner_transfer_return,owner_transfer_suffix,owner_alarm_return,owner_alarm_suffix,owner_callback_prefix))):raise BuildError('progression_scope')
     try: suffix_env=launch_overlay(scope,synthetic,owner_time_suffix)
     except ValueError as e:raise BuildError('suffix_scope') from e
@@ -364,6 +369,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                 env['UNDERCOVER_V951_SECOND_DISPATCH']='1'
                 if owner_native_second_ack:
                     env['UNDERCOVER_V958_SECOND_ACK']='1'
+                    if owner_native_post_ack:
+                        # Reuse the same authenticated V958 original native
+                        # handler and preserve the second token through its
+                        # immediate original post-W1C helper return.
+                        env['UNDERCOVER_V967_POST_ACK']='1'
     if requires_exi_profile(scope):
         profile=launch/'exi-test-profile.txt'
         sram=sram_fixture() if requires_sram_profile(scope) else bytes(64)
@@ -397,7 +407,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         ok=(not launch_status['expired'] and rc==0 and
             markers==[b'V426_SYNTHETIC_SWAP verified=1'])
     else:
-        if owner_native_second_ack:
+        if owner_native_post_ack:
+            row,ok=inspect_post_ack(raw,rc,launch_status['expired'])
+        elif owner_native_second_ack:
             row,ok=inspect_second_ack(raw,rc,launch_status['expired'])
         elif owner_native_second_dispatch:
             row,ok=inspect_second_dispatch(raw,rc,launch_status['expired'])
@@ -453,7 +465,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             diag=diagnostic(raw,rc)
             if diag:print(diag,flush=True)
         if scope=='os-si-handler-time':
-            if owner_native_second_ack:
+            if owner_native_post_ack:
+                from windows_post_ack_v970 import diagnostic as handler_time_diagnostic
+            elif owner_native_second_ack:
                 from windows_second_ack_v960 import diagnostic as handler_time_diagnostic
             elif owner_native_second_dispatch:
                 from windows_second_dispatch_v954 import diagnostic as handler_time_diagnostic
@@ -513,8 +527,8 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
     print(f'V441_WINDOWS_TICKS corrected={int(not legacy_ticks)} launch_verified=1 boot_verified=0',flush=True)
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('upstream',type=Path);p.add_argument('work',type=Path);p.add_argument('--owner-dol',type=Path);p.add_argument('--owner-elf',type=Path);p.add_argument('--owner-scope',choices=tuple(SCOPES),default='startup');p.add_argument('--legacy-loader',action='store_true');p.add_argument('--legacy-ticks',action='store_true');p.add_argument('--owner-time-suffix',action='store_true',help='Opt-in first refused post-time original handler call; never a boot assertion');p.add_argument('--owner-transfer-prefix',action='store_true',help='Opt-in original fourth-call SI transfer prefix; stop before next unadmitted call or MMIO');p.add_argument('--owner-transfer-return',action='store_true',help='Opt-in original fourth SI transfer return with native device; stop before handler resume instruction');p.add_argument('--owner-transfer-suffix',action='store_true',help='Resume original SI handler after fourth transfer; stop before next unadmitted call or BLR');p.add_argument('--owner-alarm-return',action='store_true',help='Opt-in fifth original SI alarm cancellation return; not a handler return or game boot');p.add_argument('--owner-alarm-suffix',action='store_true',help='Opt-in bounded post-alarm SI handler until next refused call or BLR; no game boot');p.add_argument('--owner-callback-prefix',action='store_true',help='Opt-in first original SI callback prefix and compiler save; not callback return or boot');p.add_argument('--owner-progression-matrix',action='store_true',help='One full Windows image, separately launch successive authenticated SI service boundaries');p.add_argument('--owner-callback-time',action='store_true',help='Continue genuine callback from compiler save through original OS time helper return');p.add_argument('--owner-callback-frontier',action='store_true',help='Continue original callback through system-time helper to next genuine wireless service callsite');p.add_argument('--owner-wireless-wrapper',action='store_true',help='Continue original wireless wrapper to its return or authentic EXI-lock callsite');p.add_argument('--owner-wireless-write',action='store_true',help='Execute original wireless EXI lock, 44-byte SRAM write, unlock and setter return using host device model');p.add_argument('--owner-combined-callback',action='store_true',help='Continue original wireless setter into callback suffix and ABI restore/outer dispatch; never handler return');p.add_argument('--owner-handler-return',action='store_true',help='Opt-in genuine callback, handler suffix, original restore, and original dispatcher return; not RFI or boot');p.add_argument('--owner-native-rfi',action='store_true',help='Opt-in owner-original Windows scheduler, OSLoadContext, native RFI and pending SI second vector; never a boot claim');p.add_argument('--owner-native-second-vector',action='store_true',help='Opt-in post-RFI original vector and trampoline; requires --owner-native-rfi without progression matrix');p.add_argument('--owner-native-second-dispatch',action='store_true',help='Opt-in owner-original Windows second SI dispatcher through handler entry; requires native RFI and second vector');p.add_argument('--owner-native-second-ack',action='store_true',help='Opt-in owner-original Windows second SI W1C to first successor label; requires original second dispatcher');a=p.parse_args()
-    try:build(a.upstream,a.work,a.owner_dol.resolve() if a.owner_dol else None,a.owner_elf.resolve() if a.owner_elf else None,a.owner_scope,a.legacy_loader,a.legacy_ticks,a.owner_time_suffix,a.owner_transfer_prefix,a.owner_transfer_return,a.owner_transfer_suffix,a.owner_alarm_return,a.owner_alarm_suffix,a.owner_callback_prefix,a.owner_progression_matrix,a.owner_callback_time,a.owner_callback_frontier,a.owner_wireless_wrapper,a.owner_wireless_write,a.owner_combined_callback,a.owner_handler_return,a.owner_native_rfi,a.owner_native_second_vector,a.owner_native_second_dispatch,a.owner_native_second_ack)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('upstream',type=Path);p.add_argument('work',type=Path);p.add_argument('--owner-dol',type=Path);p.add_argument('--owner-elf',type=Path);p.add_argument('--owner-scope',choices=tuple(SCOPES),default='startup');p.add_argument('--legacy-loader',action='store_true');p.add_argument('--legacy-ticks',action='store_true');p.add_argument('--owner-time-suffix',action='store_true',help='Opt-in first refused post-time original handler call; never a boot assertion');p.add_argument('--owner-transfer-prefix',action='store_true',help='Opt-in original fourth-call SI transfer prefix; stop before next unadmitted call or MMIO');p.add_argument('--owner-transfer-return',action='store_true',help='Opt-in original fourth SI transfer return with native device; stop before handler resume instruction');p.add_argument('--owner-transfer-suffix',action='store_true',help='Resume original SI handler after fourth transfer; stop before next unadmitted call or BLR');p.add_argument('--owner-alarm-return',action='store_true',help='Opt-in fifth original SI alarm cancellation return; not a handler return or game boot');p.add_argument('--owner-alarm-suffix',action='store_true',help='Opt-in bounded post-alarm SI handler until next refused call or BLR; no game boot');p.add_argument('--owner-callback-prefix',action='store_true',help='Opt-in first original SI callback prefix and compiler save; not callback return or boot');p.add_argument('--owner-progression-matrix',action='store_true',help='One full Windows image, separately launch successive authenticated SI service boundaries');p.add_argument('--owner-callback-time',action='store_true',help='Continue genuine callback from compiler save through original OS time helper return');p.add_argument('--owner-callback-frontier',action='store_true',help='Continue original callback through system-time helper to next genuine wireless service callsite');p.add_argument('--owner-wireless-wrapper',action='store_true',help='Continue original wireless wrapper to its return or authentic EXI-lock callsite');p.add_argument('--owner-wireless-write',action='store_true',help='Execute original wireless EXI lock, 44-byte SRAM write, unlock and setter return using host device model');p.add_argument('--owner-combined-callback',action='store_true',help='Continue original wireless setter into callback suffix and ABI restore/outer dispatch; never handler return');p.add_argument('--owner-handler-return',action='store_true',help='Opt-in genuine callback, handler suffix, original restore, and original dispatcher return; not RFI or boot');p.add_argument('--owner-native-rfi',action='store_true',help='Opt-in owner-original Windows scheduler, OSLoadContext, native RFI and pending SI second vector; never a boot claim');p.add_argument('--owner-native-second-vector',action='store_true',help='Opt-in post-RFI original vector and trampoline; requires --owner-native-rfi without progression matrix');p.add_argument('--owner-native-second-dispatch',action='store_true',help='Opt-in owner-original Windows second SI dispatcher through handler entry; requires native RFI and second vector');p.add_argument('--owner-native-second-ack',action='store_true',help='Opt-in owner-original Windows second SI W1C to first successor label; requires original second dispatcher');p.add_argument('--owner-native-post-ack',action='store_true',help='Opt-in owner-original Windows second ACK helper return; requires native second SI ACK');a=p.parse_args()
+    try:build(a.upstream,a.work,a.owner_dol.resolve() if a.owner_dol else None,a.owner_elf.resolve() if a.owner_elf else None,a.owner_scope,a.legacy_loader,a.legacy_ticks,a.owner_time_suffix,a.owner_transfer_prefix,a.owner_transfer_return,a.owner_transfer_suffix,a.owner_alarm_return,a.owner_alarm_suffix,a.owner_callback_prefix,a.owner_progression_matrix,a.owner_callback_time,a.owner_callback_frontier,a.owner_wireless_wrapper,a.owner_wireless_write,a.owner_combined_callback,a.owner_handler_return,a.owner_native_rfi,a.owner_native_second_vector,a.owner_native_second_dispatch,a.owner_native_second_ack,a.owner_native_post_ack)
     except BuildError as e:
         print('V426_WINDOWS_FAILED reason='+str(e));return 1
     except (OSError,ValueError,struct.error,subprocess.SubprocessError):
