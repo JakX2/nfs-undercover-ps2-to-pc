@@ -11,6 +11,10 @@ from prepare_v524_si_sampling import patch_si as patch_sampling
 from prepare_v529_si_discovery import patch_si as patch_discovery
 from prepare_v672_si_ack_route import patch_si as patch_first_ack
 from prepare_v777_transfer_return import patch_si as patch_transfer
+from prepare_v939_second_vector import patch_binding as patch_vector_binding
+from prepare_v951_second_dispatch import patch_binding as patch_dispatch_binding
+from prepare_v958_second_ack import patch_binding as patch_second_ack_binding
+from prepare_v958_second_ack import patch_si as patch_second_ack_si
 
 class WindowsSecondAckInstaller(unittest.TestCase):
     def stage(self,root):
@@ -96,6 +100,43 @@ class WindowsSecondAckInstaller(unittest.TestCase):
                 si.write_text(changed,encoding='utf-8')
                 with self.assertRaises(ValueError):
                     preflight(root,HERE)
+
+    def test_exact_v939_v951_v958_binding_and_v672_v777_si_composition(self):
+        # Exercise the actual public RFI, vector, dispatcher, original ACK,
+        # and transfer MMIO patchers together. No proprietary executable,
+        # translated instruction shard or private owner fixture is involved.
+        base=(HERE/'wii_live_irq_return_binding_v922.h').read_text(encoding='utf-8')
+        raw=(HERE/'wii_si_binding_v512.h').read_text(encoding='utf-8')
+        v954=patch_dispatch_binding(patch_vector_binding(base))
+        v777=patch_transfer(patch_first_ack(patch_discovery(patch_sampling(raw))))
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);dest=self.stage(root)
+            binding=dest/'wii_live_irq_return_binding_v922.h'
+            si=dest/'wii_si_binding_v512.h'
+            binding.write_text(v954,encoding='utf-8')
+            si.write_text(v777,encoding='utf-8')
+            preflight(root,HERE)
+            v960=patch_second_ack_binding(v954)
+            v960_si=patch_second_ack_si(v777)
+            self.assertEqual(v960.count('SiBinding::handoff_second_ack('),1)
+            self.assertEqual(v960.count('if(v958::active())return v958::poll(c);'),1)
+            self.assertEqual(v960.count('if(v958::active()){v958::observe(pc,c);return;}'),1)
+            self.assertEqual(v960_si.count('v958::ack.read(active_->controller_,off,value)'),1)
+            self.assertEqual(v960_si.count('v958::ack.write(active_->controller_,*off,value)'),1)
+            self.assertEqual(v960_si.count('handoff_second_ack(v958::ack'),1)
+            binding.write_text(v960,encoding='utf-8')
+            si.write_text(v960_si,encoding='utf-8')
+            with self.assertRaises(ValueError):
+                preflight(root,HERE)
+            with self.assertRaises(ValueError):
+                patch_second_ack_binding(v960)
+            with self.assertRaises(ValueError):
+                patch_second_ack_si(v960_si)
+            binding.write_text(v954,encoding='utf-8')
+            with self.assertRaises(ValueError):
+                preflight(root,HERE)
+            si.write_text(v777,encoding='utf-8')
+            preflight(root,HERE)
 
     def test_public_failure_diagnostics_are_category_only(self):
         for name in ('Windows V960 predecessor ownership','second ACK tick',
