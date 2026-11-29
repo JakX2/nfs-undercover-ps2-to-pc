@@ -40,10 +40,14 @@ class WindowsSharedCompletionAudit(unittest.TestCase):
         row, verified = inspect(candidate, 0)
         self.assertTrue(verified, row)
         self.assertIn('v960_prefix_valid=1 original_shared_time=1', row)
+        # V960 permits bounded additional real SI writes (r+w<=128):
+        # its W1C proof is the original_w1c=1 field, not writes==1.
+        bounded = candidate.replace(real_ack, b'visits=48 reads=3 writes=2')
+        self.assertTrue(inspect(bounded, 0)[1])
         for tampered in (
             candidate.replace(real_ack, b'visits=48 reads=0 writes=1'),
             candidate.replace(real_ack, b'visits=48 reads=3 writes=0'),
-            candidate.replace(real_ack, b'visits=48 reads=3 writes=2'),
+            candidate.replace(real_ack, b'visits=48 reads=3 writes=126'),
             candidate.replace(SHARED_LINE, SHARED_LINE + b'\n' + SHARED_LINE),
             candidate.replace(POST_LINE, POST_LINE + b'\n' + POST_LINE),
         ):

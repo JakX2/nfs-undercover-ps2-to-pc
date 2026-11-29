@@ -81,6 +81,15 @@ is disabled during ordinary pushes. That job additionally requires the
 existing authenticated owner DOL/ELF gate and the explicit
 [v993-owner-run] research-branch push marker.
 
+## Windows predecessor source audit correction
+
+The first tagged source-run regression incorrectly treated a second bounded
+SI write as inherently invalid. The established V960 auditor authenticates
+`original_w1c=1` and bounds `reads+writes<=128`; it intentionally does
+not require `writes==1`. The V993 regression now accepts `reads=3 writes=2`
+while rejecting `reads=3 writes=126`. This preserves compatibility with the
+original read-only V960 audit and does not change game execution.
+
 ## Next original Windows execution decision
 
 - The older V970 seven-edge original Windows recovery has already passed,
