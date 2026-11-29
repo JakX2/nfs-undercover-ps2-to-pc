@@ -57,6 +57,12 @@ correctly rejects the substitution.
     python3 -m unittest discover -s research/native_recomp -p test_v990_composed_shared.py -v
     python3 -m unittest discover -s research/native_recomp -p test_v989_shared_time.py -v
 
+The [V993 original-free source workflow run 46263442787](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46263442787)
+**PASSED** on Linux and Windows. GCC sanitizers covered the synthetic
+shared-time path and native MSVC x64 compiled and executed both guest-only
+and legacy modes, including the repeated-MSR-site refusal. All tests had
+`original_execution=0`.
+
 The GitHub workflow wii-v993-windows-original-shared-completion.yml executes
 source checks on Windows and Linux. Its private owner-original Windows job
 is disabled during ordinary pushes. That job additionally requires the
@@ -65,9 +71,13 @@ existing authenticated owner DOL/ELF gate and the explicit
 
 ## Next original Windows execution decision
 
-- Inspect the in-progress, older seven-edge V970 authenticated recovery.
-- Verify V993 source, GCC sanitizer and Windows MSVC checks.
-- Only then authorize a separate explicitly gated V993 owner-original run.
+- The older V970 seven-edge original Windows recovery has already passed,
+  independently of this successful-path V993 shared-time experiment.
+- V993's Linux GCC sanitizer and Windows MSVC original-free checks have
+  passed in run 46263442787.
+- A separate explicit owner-original V993 Windows attempt may now be
+  triggered using the gated `[v993-owner-run]` marker; no result is yet
+  claimed before its authenticated original Windows execution finishes.
 - Promote the milestone only if the owner runner builds and launches the
   full original Windows executable and its one-process strict audit reports
   V993_WINDOWS_SHARED exit=zero, v960_prefix_valid=1,

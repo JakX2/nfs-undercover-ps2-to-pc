@@ -28,6 +28,28 @@ class WindowsSharedCompletionAudit(unittest.TestCase):
         self.assertIn('unchanged_msr=2 saved_fields=38 token_preserved=1', row)
         self.assertIn('boot_verified=0', row)
 
+    def test_authenticated_v960_windows_counts_as_shared_predecessor(self):
+        # Actual public V960/V970 Windows owner evidence from run 46255546507.
+        # The shared/time suffix remains synthetic until the V993 owner job.
+        prefix = v960_sample()
+        original_ack = b'visits=152 reads=2 writes=1'
+        real_ack = b'visits=48 reads=3 writes=1'
+        self.assertEqual(prefix.count(original_ack), 1)
+        prefix = prefix.replace(original_ack, real_ack)
+        candidate = prefix + SHARED_LINE + b'\n' + POST_LINE + b'\n'
+        row, verified = inspect(candidate, 0)
+        self.assertTrue(verified, row)
+        self.assertIn('v960_prefix_valid=1 original_shared_time=1', row)
+        for tampered in (
+            candidate.replace(real_ack, b'visits=48 reads=0 writes=1'),
+            candidate.replace(real_ack, b'visits=48 reads=3 writes=0'),
+            candidate.replace(real_ack, b'visits=48 reads=3 writes=2'),
+            candidate.replace(SHARED_LINE, SHARED_LINE + b'\n' + SHARED_LINE),
+            candidate.replace(POST_LINE, POST_LINE + b'\n' + POST_LINE),
+        ):
+            with self.subTest(tail=tampered[-100:]):
+                self.assertFalse(inspect(tampered, 0)[1])
+
     def test_missing_duplicate_reordered_and_forged_records_fail(self):
         good = sample()
         bad = [
