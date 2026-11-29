@@ -28,7 +28,10 @@ class WindowsSecondAckInstaller(unittest.TestCase):
             '\n'.join(REQUIRED_HANDLER)+'\n',encoding='utf-8')
         (dest/'wii_si_binding_v512.h').write_text(
             '\n'.join(REQUIRED_SI)+
-            '\nsi_transfer_device.stage()\nsi_transfer_device.stage()\n',encoding='utf-8')
+            '\nsi_transfer_device.stage()\nsi_transfer_device.stage()\n'
+            'si_completion_ack_trace.phase()\n'
+            'si_completion_ack_trace.phase()\n'
+            'si_completion_ack_trace.phase()\n',encoding='utf-8')
         return dest
 
     def test_authenticated_source_and_owner_installer_delegation(self):
@@ -78,6 +81,7 @@ class WindowsSecondAckInstaller(unittest.TestCase):
         raw=(HERE/'wii_si_binding_v512.h').read_text(encoding='utf-8')
         full=patch_transfer(patch_first_ack(patch_discovery(patch_sampling(raw))))
         self.assertEqual(full.count('si_transfer_device.stage()'),2)
+        self.assertEqual(full.count('si_completion_ack_trace.phase()'),3)
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);dest=self.stage(root)
             si=dest/'wii_si_binding_v512.h'
@@ -86,6 +90,8 @@ class WindowsSecondAckInstaller(unittest.TestCase):
             for changed in (
                 full.replace('si_transfer_device.stage()','broken.stage()',1),
                 full.replace('si_transfer_device.stage()','si_transfer_device.stage() or si_transfer_device.stage()',1),
+                full.replace('si_completion_ack_trace.phase()','forged_phase()',1),
+                full.replace('si_completion_ack_trace.phase()','si_completion_ack_trace.phase() or si_completion_ack_trace.phase()',1),
             ):
                 si.write_text(changed,encoding='utf-8')
                 with self.assertRaises(ValueError):

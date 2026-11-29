@@ -28,7 +28,6 @@ REQUIRED_HANDLER=(
 REQUIRED_SI=(
     '#include "wii_postack_transfer_device_v771.h"',
     'static bool active()noexcept{return active_!=nullptr;}',
-    'si_completion_ack_trace.phase()',
 )
 
 def preflight(root:Path,host:Path)->None:
@@ -60,7 +59,10 @@ def preflight(root:Path,host:Path)->None:
             # The authentic V777 transfer binding checks the MMIO state
             # separately for 32-bit reads and writes. Requiring exactly one
             # wrongly refuses the actual already-authenticated Windows image.
-            si.count('si_transfer_device.stage()')!=2):
+            si.count('si_transfer_device.stage()')!=2 or
+            # V672 separately checks completion state in write, invalid
+            # access and checked read paths. V958 reuses those three sites.
+            si.count('si_completion_ack_trace.phase()')!=3):
         raise ValueError('Windows V960 predecessor ownership')
     generated=('wii_second_completion_ack_v950.h',
                'wii_bounded_ack_call_route_v956.h',
