@@ -31,7 +31,7 @@ class ComposedFrontier(unittest.TestCase):
             env=os.environ.copy();env['UNDERCOVER_V958_SECOND_ACK']='1'
             result=b'V975_TIME_RESULT original_time=1 original_leaves=3 unchanged_msr=2 saved_fields=38 token_preserved=1 visits=12 handler_instruction_executed=0 boot_verified=0'
             post_with_leaves=b'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=16 handler_instruction_executed=0 boot_verified=0'
-            for mode in ('valid','queue-mismatch','busy','changed-frame','changed-msr-frontier','unguarded','time-only','post-helper-leaves','post-then-time'):
+            for mode in ('valid','queue-mismatch','busy','changed-frame','changed-msr-frontier','unguarded','time-only','post-helper-leaves','post-then-time','post-then-time-frontier'):
                 with self.subTest(mode=mode):
                     runenv=env.copy()
                     runenv['UNDERCOVER_V967_POST_ACK']='1';runenv['UNDERCOVER_V975_SECOND_TIME']='1'
@@ -51,6 +51,11 @@ class ComposedFrontier(unittest.TestCase):
                     if mode=='post-then-time':
                         self.assertEqual(got.returncode,0,(got.stdout+got.stderr).decode(errors='replace'))
                         self.assertEqual(rows,[RESULT,post_with_leaves,result])
+                        continue
+                    if mode=='post-then-time-frontier':
+                        self.assertEqual(got.returncode,0,(got.stdout+got.stderr).decode(errors='replace'))
+                        frontier=b'V981_TRANSFER_FRONTIER type=1 idle=1 queue_match=1 callback_known=1 admitted=1 visits=1 token_preserved=1 saved_fields=38 call_executed=0 boot_verified=0'
+                        self.assertEqual(rows,[RESULT,post_with_leaves,result,frontier])
                         continue
                     self.assertEqual(rows[:3],[RESULT,POST,result])
                     if mode=='time-only':
