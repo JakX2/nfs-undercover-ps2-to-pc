@@ -142,6 +142,46 @@ class WindowsSuccessFrontierAudit(unittest.TestCase):
                 self.assertFalse(inspect(between, 0)[1])
                 self.assertFalse(inspect(after, 0)[1])
 
+    def test_public_original_count_envelope_not_boot_or_transfer_execution(self):
+        # A shape regression based only on previously published V981 Windows
+        # audit counts. The V989 successful-return suffix is deliberately
+        # synthetic because original Windows V993 has not passed.
+        from test_windows_second_ack_v960 import RESULT as ACK
+        self.assertIn(ACK, v993_sample())
+        prior = (v993_sample()
+                 .replace(ACK, ACK.replace(
+                     b'visits=152 reads=2 writes=1',
+                     b'visits=48 reads=3 writes=1'))
+                 .replace(SHARED_LINE, SHARED_LINE.replace(
+                     b'visits=12', b'visits=44'))
+                 .replace(POST_LINE, POST_LINE.replace(
+                     b'visits=15', b'visits=167')))
+        self.assertNotIn(ACK, prior)
+        self.assertIn(b'visits=48 reads=3 writes=1', prior)
+        self.assertIn(b'visits=44 token_preserved=1 saved_fields=38', prior)
+        callback = prior + CALLBACK + b'\n'
+        # The actual V981 transfer reached the original callsite but its
+        # queue did not match; the V995 success branch must still distinguish
+        # a witnessed callsite from an admitted or executed transfer.
+        transfer = (FRONTIER.replace(b'queue_match=1', b'queue_match=0')
+                    .replace(b'admitted=1', b'admitted=0')
+                    .replace(b'visits=13', b'visits=15'))
+        after_time = TIME.replace(b'visits=31', b'visits=44')
+        direct = prior + after_time + b'\n' + transfer + b'\n'
+        row, ok = inspect(callback, 0)
+        self.assertTrue(ok, row)
+        self.assertIn('original_branch=6 admitted=1', row)
+        row, ok = inspect(direct, 0)
+        self.assertTrue(ok, row)
+        self.assertIn('original_branch=4', row)
+        self.assertIn('admitted=0', row)
+        self.assertIn('call_executed=0 boot_verified=0', row)
+        self.assertFalse(inspect(direct.replace(b'admitted=0', b'admitted=1'), 0)[1])
+        self.assertFalse(inspect(
+            prior + b'UNSCOPED_LOG_ACTIVITY\n' + after_time + b'\n' + transfer + b'\n',
+            0,
+        )[1])
+
     def test_exits_and_redacted_diagnostics(self):
         for rc in (1, 126, -1073741819):
             for log in (callback_sample(), transfer_sample()):
