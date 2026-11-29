@@ -11,7 +11,9 @@ import re
 from windows_startup_scope_v434 import MAX_LOG
 from windows_shared_completion_v993 import (
     inspect as inspect_shared, diagnostic as shared_diagnostic,
+    SHARED as SHARED_RESULT,
 )
+from windows_second_ack_v960 import RESULT as ACK_RESULT
 from windows_post_ack_v970 import RESULT as POST_RESULT
 from windows_second_time_v975 import RESULT as TIME_RESULT
 from windows_second_frontier_v981 import RESULT as TRANSFER_RESULT
@@ -46,10 +48,19 @@ def inspect(raw: bytes, rc: int, timed_out: bool = False) -> tuple[str, bool]:
     original_time = transfer = callback = 0
     if len(hits) == 1 and not timed_out:
         i = hits[0]
-        if not any(row.startswith(BEFORE_POST) for row in rows[:i + 1]):
-            _, prefix_valid = inspect_shared(
-                b'\n'.join(rows[:i + 1]) + b'\n', 0, False
-            )
+        prefix = rows[:i + 1]
+        if not any(row.startswith(BEFORE_POST) for row in prefix):
+            # The V993 predecessor accepts exactly two *scoped* records
+            # after ACK, but may filter out unscoped host/guest chatter.
+            # V995 must prohibit all intervening records in this native
+            # successful-response interval, not just versioned markers.
+            ack_hits = [j for j, line in enumerate(prefix)
+                        if ACK_RESULT.fullmatch(line)]
+            if (len(ack_hits) == 1 and len(prefix) == ack_hits[0] + 3 and
+                    SHARED_RESULT.fullmatch(prefix[ack_hits[0] + 1])):
+                _, prefix_valid = inspect_shared(
+                    b'\n'.join(prefix) + b'\n', 0, False
+                )
             tail = rows[i + 1:]
             scoped = [line for line in tail if line.startswith(SUFFIX_SCOPED)]
             # The post-ACK success branch is terminal. Unlike the long

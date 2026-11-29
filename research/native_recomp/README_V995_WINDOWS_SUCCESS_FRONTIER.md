@@ -21,7 +21,8 @@ same-process Windows prefix auditor, then accepts exactly one terminal:
   admission using V981's four-predicate rule, without executing the call.
 
 The read-only auditor requires zero process exit, bounded visits, exactly
-one ordered branch with no intervening host/guest log records, preserved
+one ordered branch with no intervening host/guest log records, including
+the V960 ACK to V989 shared-time to V967 return interval, preserved
 SI token, 38 saved CPU fields and explicit
 `call_executed=0 boot_verified=0`. It rejects extra versioned-stage
 records, duplicate/forged results, invalid admission flags and timeouts.

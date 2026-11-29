@@ -102,6 +102,24 @@ class WindowsSuccessFrontierAudit(unittest.TestCase):
             with self.subTest(tail=log[-100:]):
                 self.assertFalse(inspect(log, 0)[1])
 
+    def test_strict_ack_shared_post_interval_rejects_unscoped_activity(self):
+        # The older V993 checker may ignore unscoped records here. V995
+        # deliberately applies an additional, stronger interval contract.
+        for marker in (b'EXTRA_NATIVE_ACTIVITY', b'GUEST_NATIVE_EVENT',
+                       b'host diagnostic not part of SI', b' ', b''):
+            for needle in (SHARED_LINE, POST_LINE):
+                with self.subTest(marker=marker, before=needle[:9]):
+                    modified = v993_sample().replace(
+                        needle, marker + b'\n' + needle
+                    )
+                    self.assertFalse(inspect(modified + CALLBACK + b'\n', 0)[1])
+                    self.assertFalse(inspect(
+                        modified + TIME + b'\n' + FRONTIER + b'\n', 0
+                    )[1])
+        # Exact two-record successful completion remains accepted.
+        self.assertTrue(inspect(callback_sample(), 0)[1])
+        self.assertTrue(inspect(transfer_sample(), 0)[1])
+
     def test_early_intervening_and_later_stages_cannot_be_laundered(self):
         foreign = (
             b'V975_TIME_RESULT forged=1',
