@@ -29,6 +29,10 @@ class WindowsSyntheticSecondFrontier(unittest.TestCase):
                 (HERE/'wii_si_transfer_arguments_v981.h').read_bytes())
             self.assertNotIn('NfsMWRelease',h)
             self.assertNotIn('V981_TRANSFER_FRONTIER type=',h)
+            probe=(dest/'probe.cpp').read_text(encoding='utf-8')
+            self.assertEqual(probe.count('uint8_t read8(uint32_t a)'),1)
+            self.assertIn('3u-(a&3u)',probe)
+            self.assertEqual(probe.count('uint32_t read32(uint32_t a)'),1)
             with self.assertRaises(ValueError):
                 stage(dest)
 

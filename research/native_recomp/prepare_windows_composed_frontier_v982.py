@@ -34,6 +34,21 @@ def stage(dest:Path,host:Path=HERE)->int:
             old.count('inline constexpr std::array<AckCallEdge,7> time_edges')!=1):
         raise ValueError('V982 V975 predecessor source')
     p.write_text(old.replace(SWITCH,SWITCH+FRONTIER,1)+GEOMETRY,encoding='utf-8')
+    # The synthetic V964 Mmu predates the V981 guest byte-load. Provide
+    # only the missing interface in the test CPU, preserving big-endian Wii
+    # byte ordering. Never patch the production NWii runtime or the V981
+    # transfer-argument implementation to accommodate a synthetic fixture.
+    probe=dest/'probe.cpp'
+    if probe.is_symlink() or not probe.is_file():
+        raise ValueError('V982 synthetic guest memory fixture')
+    code=probe.read_text(encoding='utf-8')
+    anchor='    uint32_t read32(uint32_t a){return words.at(a);}\n'
+    if code.count(anchor)!=1 or 'uint8_t read8(' in code:
+        raise ValueError('V982 synthetic guest memory fixture')
+    code=code.replace(anchor,anchor+
+        '    uint8_t read8(uint32_t a){const uint32_t w=read32(a&~3u);'
+        'return uint8_t(w>>((3u-(a&3u))*8u));}\n')
+    probe.write_text(code,encoding='utf-8')
     return count
 
 def main()->int:
