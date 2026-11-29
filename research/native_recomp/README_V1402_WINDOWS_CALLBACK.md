@@ -1,0 +1,11 @@
+# V1402 original-free Windows successful post-alarm callback witness
+
+**Status, 2026-11-29:** The [authenticated Windows V1400 owner run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608) passed an original third SI transfer return. The [V1401 owner run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46311753834) is testing the next original fifth-alarm return. **No V1401 or V1402 original alarm/callback success is claimed before its authenticated result is checked.**
+
+`windows_success_callback_v1402.py` is read-only and original-free. It accepts a potential original native Windows callback-prefix return only after authenticating the entire same-process successful queue branch, V1400 third SI transfer return, exactly one positive V1087 alarm handoff and V1048 original fifth-alarm return. It then requires the exact V1095 callback prologue and compiler save-return terminal, followed by no additional events.
+
+The required V1095 marker is the existing native runtime's independently bounded result: original indirect callback and prologue executed, saved compiler return, two suffix visits, nine callback visits, four writes, held SI token 3, 38 saved context fields and no subsequent instruction. This remains a **bounded partial-init checkpoint**, not an original callback full return, complete game boot, frame, frontend or gameplay.
+
+As with V1401, a later failed callback or timeout cannot erase an independently verified earlier original alarm-return prefix; `v1401_alarm_prefix_valid=1` may coexist with `original_callback_prefix=0`. Any missing/duplicate/altered original-return witness, malicious guest-address diagnostic, spurious out-of-order callback record, extra record or forged success marker must fail closed.
+
+The new workflow `.github/workflows/wii-v1402-windows-callback-source.yml` runs original-free Python mutation tests on Windows and Linux. It does **not** download private binaries, translate original functions, enable private V1095 routes or launch an owner-original test. V1402 original continuation cannot be enabled until the V1401 owner run proves its genuine fifth-alarm return and the original-code V1097 installer identity is independently verified.
