@@ -42,12 +42,16 @@ def stage_callback_identity(root: Path, host: Path = HERE) -> Path | None:
     if target.exists():
         return None
     # Exclusive creation also refuses a concurrent replacement or symlink.
-    with target.open('xb') as f:
-        try:
+    # Close the handle before cleanup: Windows cannot unlink an open file.
+    created = False
+    try:
+        with target.open('xb') as f:
+            created = True
             f.write(data)
-        except Exception:
+    except Exception:
+        if created:
             target.unlink(missing_ok=True)
-            raise
+        raise
     return target
 
 

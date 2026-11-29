@@ -121,6 +121,25 @@ class WindowsSuccessBuild(unittest.TestCase):
             self.assertEqual(existing.read_bytes(), header.read_bytes())
             self.assertIsNone(stage_callback_identity(base / 'image', host))
 
+    def test_separate_owner_original_workflow_is_gated_private_and_bounded(self):
+        path = (HERE.parent.parent / '.github/workflows' /
+                'wii-v995-windows-original-success.yml')
+        flow = path.read_text(encoding='utf-8')
+        self.assertIn('needs: source-gates', flow)
+        self.assertIn("vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'", flow)
+        self.assertIn("contains(github.event.head_commit.message, '[v995-owner-run]')", flow)
+        self.assertIn("group: wii-v995-original-${{ github.ref }}-${{ github.sha }}", flow)
+        self.assertIn('cancel-in-progress: false', flow)
+        self.assertIn('WII_ORIGINAL_DOL_ID', flow)
+        self.assertIn('WII_ORIGINAL_ELF_ID', flow)
+        self.assertIn('windows_success_full_build_v995.py', flow)
+        self.assertIn('595f176f1d24cc54ff2e8389feed12d7fb553cc2', flow)
+        self.assertIn('V995_WINDOWS_SUCCESS_ROUTE installed=0 reason=', flow)
+        self.assertIn('Remove original inputs and generated code', flow)
+        self.assertIn('if: always()', flow)
+        self.assertNotIn('upload-artifact', flow)
+        self.assertNotIn('print(private', flow)
+
     def test_private_wrapper_does_not_change_older_workflows(self):
         wrapper = inspect.getsource(owner_main)
         for flag in (

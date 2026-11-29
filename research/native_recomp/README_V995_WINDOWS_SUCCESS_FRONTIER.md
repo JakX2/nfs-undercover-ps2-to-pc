@@ -42,8 +42,12 @@ installer additionally stages the exact, publicly authored V796 callback
 identity header when it is absent from the private generated runtime
 tree; existing mismatched or symlinked headers are refused. On a
 failed install, it removes only a header that it staged itself.
-The owner wrapper remains opt-in and is not connected to a private
-GitHub Actions execution job.
+The owner wrapper is connected only to the independently gated
+`wii-v995-windows-original-success.yml` workflow. Its private job
+requires `vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'` and an explicit
+`[v995-owner-run]` research-branch push marker (or authorized dispatch);
+ordinary source-only pushes skip private execution. No V995 private
+original execution has been requested in this change.
 
 This is not a V995 original execution milestone. First native boot,
 first frame and playable gameplay remain unverified.
