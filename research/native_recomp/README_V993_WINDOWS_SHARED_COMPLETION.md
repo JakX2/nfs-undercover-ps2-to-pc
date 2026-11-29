@@ -1,0 +1,79 @@
+# V993 Windows native shared completion: original-execution candidate
+
+**Status, 2026-11-29:** original-free source, auditor, Windows builder, and
+private owner-only CI are staged. **No V993 original Windows execution has
+been verified.** The highest verified original Windows milestone remains
+V960 (original second SI acknowledgement).
+
+## Why a separate eight-edge mode?
+
+The Wii V988 research authenticated a *second* original successful-response
+completion call into the already verified system-time helper. The earlier
+V970 experiment admitted seven original edges and the known three Wii OS
+time leaves, but it is a separate, still-running private Windows experiment.
+
+V993 uses the existing V989 shared-time route to admit the additional
+authenticated direct call. It does not modify the seven-edge V970 option
+and does not bypass the original PowerPC call, the exclusive SI token,
+the preserved CPU context or the native translated game instruction.
+
+## Windows implementation
+
+- prepare_windows_shared_completion_v993.py validates the unchanged Windows
+  V960 predecessor and delegates once to the existing privately authenticating
+  prepare_v975_second_time installer with shared=True.
+- windows_full_build_v426.py has a distinct, default-disabled
+  owner_native_shared_post_ack option requiring the earlier original RFI,
+  second vector, dispatcher, acknowledgement and post-ACK stages.
+  Synthetic inputs, progression mode and the later V975/V981 paths are refused.
+- windows_shared_full_build_v993.py reuses the established NWii translator,
+  MSVC x64 native executable, original Windows memory/runtime and headless
+  execution path. It provides no alternate interpreter or scripted return.
+- windows_shared_completion_v993.py verifies three ordered markers in one
+  native process: original V958 acknowledgement, V989 shared-time return,
+  and original V967 completion-helper return. It rejects duplicated,
+  reordered or forged markers, extra scoped events and nonzero/timeout exits.
+
+Expected success markers, with private numerical values redacted:
+
+    V958_ACK_RESULT original_w1c=1 next_label=1 ...
+    V989_SHARED_TIME_RESULT original_time=1 leaves=3 unchanged_msr=2 ...
+    V967_POST_ACK_RESULT original_helper_return=1 ... boot_verified=0
+
+The public V958 call witness also checks the *distinct* original shared-call
+coverage mask 0xf3 and the two unique MSR sites (mask 0x03). A synthetic
+negative case skips the Disable leaf and repeats Restore, obtaining matching
+numeric call and MSR totals but still failing the distinct-site check.
+
+## Reproducible, original-free checks
+
+    python3 -m unittest discover -s research/native_recomp -p test_windows_shared_completion_v993.py -v
+    python3 -m unittest discover -s research/native_recomp -p test_prepare_windows_shared_completion_v993.py -v
+    python3 -m unittest discover -s research/native_recomp -p test_windows_shared_build_v993.py -v
+    python3 -m unittest discover -s research/native_recomp -p test_v990_composed_shared.py -v
+    python3 -m unittest discover -s research/native_recomp -p test_v989_shared_time.py -v
+
+The GitHub workflow wii-v993-windows-original-shared-completion.yml executes
+source checks on Windows and Linux. Its private owner-original Windows job
+is disabled during ordinary pushes. That job additionally requires the
+existing authenticated owner DOL/ELF gate and the explicit
+[v993-owner-run] research-branch push marker.
+
+## Next original Windows execution decision
+
+- Inspect the in-progress, older seven-edge V970 authenticated recovery.
+- Verify V993 source, GCC sanitizer and Windows MSVC checks.
+- Only then authorize a separate explicitly gated V993 owner-original run.
+- Promote the milestone only if the owner runner builds and launches the
+  full original Windows executable and its one-process strict audit reports
+  V993_WINDOWS_SHARED exit=zero, v960_prefix_valid=1,
+  original_shared_time=1 and original_helper_return=1.
+
+V993 stops after the original completion helper. The separately gated
+V975 handler time return and the V981 fourth SI transfer-call frontier
+remain later steps. No original main, frontend, frame, world load or
+playable game is established by this milestone.
+
+Original Wii binaries, game assets, generated translated code and raw
+private compiler traces remain in private runner scratch and are removed
+during unconditional cleanup. No proprietary artifacts are uploaded.
