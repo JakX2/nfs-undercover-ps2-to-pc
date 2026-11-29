@@ -20,9 +20,17 @@ def inspect(raw,rc):
             if len(tail)>=3:
                 d=re.fullmatch(old.DETAIL,tail[-3]);h=re.fullmatch(old.HISTORY,tail[-2]);t=re.fullmatch(old.transfer.RESULT,tail[-1])
                 if d and h and t:
-                    mask,slot,_,_=map(int,d.groups());initial,current,changed,initial_slot,samples=map(int,h.groups())
+                    mask,slot,arg_time_zero,queue_time_zero=map(int,d.groups());initial,current,changed,initial_slot,samples=map(int,h.groups())
                     typ,idle,match,callback,legacy,_=map(int,t.groups())
-                    valid=0<=mask<=255 and 0<=initial<=255 and 0<=current<=255 and 0<=changed<=255 and 1<=samples<=8192 and current==mask and not ((initial^current)&~changed) and match==int(mask==0) and legacy==int(typ and idle and match and callback)
+                    valid=(0<=mask<=255 and 0<=initial<=255 and 0<=current<=255 and
+                           0<=changed<=255 and 1<=samples<=8192 and current==mask and
+                           not ((initial^current)&~changed) and match==int(mask==0) and
+                           legacy==int(typ and idle and match and callback) and
+                           # The two time words cannot be different when
+                           # both complete tails are zero. When there is no
+                           # timing mismatch their zero summaries must agree.
+                           (bool(mask&192) or arg_time_zero==queue_time_zero) and
+                           not (arg_time_zero and queue_time_zero and mask&192))
                     if valid:
                         unchanged=int(changed==0 and initial_slot==1)
                         expected=1 if legacy else 2 if (typ and idle and callback and slot==1 and mask in (64,128,192) and unchanged and initial==current) else 0
