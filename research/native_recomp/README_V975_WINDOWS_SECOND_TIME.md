@@ -13,10 +13,18 @@ Owner-original native Windows V960 then passed in
 context fields, one preserved exclusive SI token, and the next original
 instruction label.
 
-V970's separate original Windows post-ACK helper return is still under
-verification. V975 **must not** be marked original-executed until a
-separate authentic private Windows full-image run passes V970 and V975
-in the same process. V975 source tests do not establish original execution.
+The original Windows V970 post-ACK completion-helper return **passed**
+in authenticated [run 46255546507](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46255546507)
+at commit `956c8988922c8816799765dd815ffe020583936b`: V967 helper return
+130 native visits after the acknowledged SI event, 38 saved CPU fields,
+and one preserved exclusive SI token. The original Windows executable
+linked and launched with `synthetic=0 verified=1 boot_verified=0`.
+
+**V975 itself remains unverified.** Its later handler time return must
+pass a *separate* authentic Windows owner-original run, after V970's
+prefix is observed within the same process. Newer stricter V970/V975
+call-site and MSR guards were not part of the earlier V970 owner run and
+need independent compiler and original-code validation.
 
 ## Native implementation
 
@@ -56,8 +64,9 @@ before reporting V975/V981 success. A separate `post-time-skip-leaves` route
 returns early from the completion, and must fail with stage-4 `kind=9`
 before any V967 or V975 success marker. GCC sanitizer and native MSVC
 checks are submitted to CI. Their outcome does not establish original
-game-code execution; the V970 recovery and V975 original run remain
-separately authenticated milestones.
+game-code execution; the **V970 original recovery passed at an earlier
+runtime commit**, while V975 original execution remains a separately
+authenticated milestone.
 
 ## Automated source validation
 
@@ -75,8 +84,9 @@ There is exactly **one** canonical V975 private owner workflow:
 \`.github/workflows/wii-v975-windows-original-time.yml\`. It runs only source
 gates for ordinary pushes. A private full-original run additionally requires
 the repository's existing authenticated DOL/ELF gate and the explicit
-\`[v975-owner-run]\` research-branch push marker. It must not be used until
-the authentic Windows V970 milestone is independently verified.
+\`[v975-owner-run]\` research-branch push marker. Its prerequisite V970 original Windows execution
+is now independently verified at the earlier seven-edge recovery commit;
+V975 source checks and newer runtime guards still require validation.
 
 All original Wii executables, generated translated source, game-derived
 instruction words and game assets remain private. Cleanup executes even on

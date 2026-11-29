@@ -2,15 +2,17 @@
 
 **Status, 2026-11-29:** original-free source, auditor, Windows builder, and
 private owner-only CI are staged. **No V993 original Windows execution has
-been verified.** The highest verified original Windows milestone remains
-V960 (original second SI acknowledgement).
+been verified.** The highest verified original Windows milestone is now
+**V970**, which passed at the separate seven-edge recovery commit.
+V993's eighth-edge shared-time route remains a distinct unexecuted Windows
+candidate, not a replacement for verified V970.
 
 ## Why a separate eight-edge mode?
 
 The Wii V988 research authenticated a *second* original successful-response
 completion call into the already verified system-time helper. The earlier
-V970 experiment admitted seven original edges and the known three Wii OS
-time leaves, but it is a separate, still-running private Windows experiment.
+V970 seven-edge experiment now has independently verified native Windows
+post-ACK execution, while V993 is an additional separate candidate.
 
 V993 uses the existing V989 shared-time route to admit the additional
 authenticated direct call. It does not modify the seven-edge V970 option

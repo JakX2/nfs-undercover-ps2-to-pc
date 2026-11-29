@@ -17,10 +17,14 @@ transfer call, not the call's execution, a full game boot or gameplay.
   The continuous V954 prefix passed and the original handler reached the next
   label after W1C: 48 visits, three reads, one write, 38 saved fields and the
   same held SI token. `boot_verified=0`.
-- V970 original Windows post-ACK helper return and V975 original Windows time
-  helper each require separate authenticated, same-process Windows evidence
-  before V981 can be attempted. Their prepared source tests do not count as
-  original execution.
+- V970 original Windows post-ACK completion helper **passed** in authenticated
+  [run 46255546507](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46255546507)
+  at commit `956c898`: 130 native post-ACK visits, 38 preserved saved
+  fields and an unchanged exclusive SI token, with `boot_verified=0`.
+  Newer runtime guards still need original validation.
+- V975 original Windows handler time return is **not yet verified**.
+  V981 requires a separate authenticated V975 pass in the same native process
+  before its original callsite can be promoted.
 
 ## Explicit full-image Windows opt-in
 

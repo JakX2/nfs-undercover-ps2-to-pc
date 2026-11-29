@@ -1,9 +1,14 @@
 # V970 native Windows second SI post-ACK nested time leaves
 
-**Status, 2026-11-29:** authenticated Windows full-image V970 **failed**
-after independently verified original V960 W1C; a fail-closed, original-free
-continuation fix is staged. No original Windows V970, V975 or V981 execution
-is claimed until a new completed authenticated run passes its exact audit.
+**Status, 2026-11-29:** authenticated owner-original Windows recovery
+[run 46255546507](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46255546507)
+**PASSED**, using commit `956c8988922c8816799765dd815ffe020583936b`.
+The original SI acknowledgement and post-ACK completion helper both executed
+natively on Windows, preserving all 38 saved CPU fields and the exclusive
+SI token. **V970 is original-execution verified**, not a game boot.
+Later six-entry/six-return/two-MSR and distinct-edge guards postdate this
+original run; their original-code validation remains outstanding.
+V975/V981 original Windows execution has not yet been verified.
 
 ## Original Windows evidence
 
@@ -25,6 +30,26 @@ a post-ACK helper return or a game boot. `kind=1` is the V958 pre-instruction
 guard/saved-context refusal; the two underlying state-machine witnesses
 reported no internal error. That log alone does not distinguish the original
 instruction guard from an altered saved CPU frame.
+
+## Authenticated successful Windows V970 recovery
+
+The separate owner-original [run 46255546507](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46255546507)
+finished **successfully** (both source gates and private owner Windows job).
+Public allowlisted markers from its one-process native Windows execution:
+
+```text
+V426_WINDOWS_LINK linked=1 platform=windows-x64 synthetic=0 boot_verified=0
+V958_ACK_RESULT original_w1c=1 next_label=1 saved_fields=38 token_preserved=1 visits=48 reads=3 writes=1 boot_verified=0
+V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=130 handler_instruction_executed=0 boot_verified=0
+V970_WINDOWS_POST_ACK exit=zero v960_prefix_valid=1 original_helper_return=1 saved_fields=38 token_preserved=1 visits=130 handler_instruction_executed=0 boot_verified=0
+V426_WINDOWS_START synthetic=0 verified=1 boot_verified=0
+```
+
+The previous stage-four failure at visit 57 was resolved by authenticating
+the nested Wii OS time leaves. The recovery uses the seven-edge original
+route with the separate V975 handler time mode disabled. It establishes
+the V970 helper return, not that every newer runtime guard has been
+verified against the original executable.
 
 ## Private original DOL/ELF provenance, no proprietary bytes
 
@@ -103,10 +128,11 @@ full boot and gameplay remain later milestones.
   also **passed** after preserving the original shared-path `else`
   ownership across the new V970 branch. None of these synthetic passes
   proves actual original Windows V970 execution.
-- A [gated owner-original V970 recovery run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46255546507)
-  was triggered using commit `956c8988922c8816799765dd815ffe020583936b`.
-  It remains unverified until the owner-original Windows job and strict
-  same-process terminal audit both succeed.
+- The [authenticated owner-original V970 recovery](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46255546507)
+  **passed** using commit `956c8988922c8816799765dd815ffe020583936b`.
+  The builder reported `synthetic=0 verified=1 boot_verified=0` and the
+  strict original-native same-process audit observed the V967 return
+  (`visits=130`). Stronger later source guards remain separately unverified.
 - The V970 source-gates include the existing exact V975 preflight and its
   shared-leaf composition regression, and owner-side preparation refuses
   duplicated, altered or missing source hooks.
@@ -117,15 +143,15 @@ game-derived binary or code artifact is uploaded or committed.
 
 ## Exact verification gates
 
-1. Original-free Linux/Windows source and native MSVC tests pass, including
-   the new nested completion-without-V975 mode.
-2. One separately tagged, authenticated owner-original V970 run translates,
-   links, and executes the original Windows full PE; its strict chained
-   `windows_post_ack_v970.inspect` must report
-   `exit=zero v960_prefix_valid=1 original_helper_return=1` and the builder
-   `synthetic=0 verified=1 boot_verified=0`.
-3. Only after V970 passes can a distinct V975 owner-original Windows run be
-   started. V981 remains a later, separately gated original callsite witness.
+1. **Passed:** original-free source gates and the separately authenticated
+   owner-original Windows full-image build and native launch, with the
+   strict chained V960 to V970 audit at recovery commit `956c898`.
+2. **Pending:** independent compiler, synthetic skip-leaves/distinct-edge
+   regression and authenticated original-code verification of the newer
+   guards that postdate that owner run.
+3. **Next:** independent original Windows V975 handler time-helper return,
+   preserving the V970 prefix in the same native process. V981 remains a
+   later separately gated callsite witness.
 
 No stage is promoted solely because a source-only audit or synthetic runtime
 test passed.
