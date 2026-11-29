@@ -423,6 +423,7 @@ jobs:
           python3 research/native_recomp/test_sc_nonempty_classifier_v109.py
           python3 research/native_recomp/diagnose_sc_status_v100.py 460
           python3 research/native_recomp/test_startup_tail_metadata_v90.py
+          python3 -m unittest discover -s research/native_recomp -p test_trace_calls.py -v
       - name: Test original-free native dcbz memory effects
         run: |
           python3 research/native_recomp/test_dcbz_patch_v67.py

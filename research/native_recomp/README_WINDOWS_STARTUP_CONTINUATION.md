@@ -169,3 +169,19 @@ Python test module before expensive C++ admission tests. This prevents a
 malformed assertion from wasting native compile cycles and ensures the
 owner-original runner is not conflated with a synthetic test-source error.
 This preflight does not certify game execution or guest behavior.
+
+## Optional bounded Windows native call trace
+
+The existing NWiiRecomp function-entry logging is parsed by trace_calls.py,
+using the private symbol CSV already generated in the owner work directory.
+Set UNDERCOVER_NATIVE_TRACE_SUMMARY=1 for the owner Windows build to add a
+sanitized numeric summary and an owner-private head/tail/first-seen report.
+The private report remains inside ephemeral scratch and is removed by the
+existing unconditional cleanup. No guest code or hardware semantics change.
+Linux/Windows source test: python3 -m unittest discover -s research/native_recomp -p test_trace_calls.py -v
+Traces have bounded retention (24 head, 24 tail, 128 first-seen functions,
+4096 unique entries). A post-alarm entry count is useful for diagnosing
+continuation, but zero cannot rule out instructions executed within one
+function. Anonymized owner CSV names cannot reliably indicate main() entry.
+An exit-zero without an explicit trace stop marker is ambiguous. No
+instrumentation result claims complete boot, frame, frontend or gameplay.
