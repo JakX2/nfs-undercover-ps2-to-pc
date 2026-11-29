@@ -81,7 +81,11 @@ This later guard is staged in
 [commit c3bbfda](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/c3bbfda3191de8bc481d468d84ea5e135f90a374).
 It postdates the independently verified V970 run and the previously
 queued owner-original V975 attempt; neither can certify the newer guard.
-Its GCC and MSVC synthetic validations are pending CI results.
+Its GCC and MSVC synthetic validations **passed** in
+[MSVC run 46263206619](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46263206619)
+and [GCC integration run 46263442867](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46263442867).
+The latest phase-local gate has still not been independently executed
+against the original Wii game on Windows.
 
 ## Automated source validation
 

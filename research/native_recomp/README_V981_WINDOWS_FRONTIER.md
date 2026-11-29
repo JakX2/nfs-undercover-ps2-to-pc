@@ -122,9 +122,15 @@ to each of its three original OS leaves and to both unchanged MSR-write
 sites, relative to a snapshot taken at the *later* handler time call. An
 original-free repeated-Restore-MSR/missing-Disable-MSR path must fail with
 `kind=10` before the V981 transfer frontier can be reported.
-The new GCC/MSVC regression and original-code validation are pending; the
-previously submitted V975 owner attempt predates this phase-local guard.
-None of this advances V981 original execution.
+The [V984 native Windows MSVC run 46263206619](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46263206619)
+**passed** in both guest-only and legacy modes, including the complete
+synthetic V975 to V981 frontier and the new repeated-MSR-site refusals.
+The [V958 GCC sanitizer integration run 46263442867](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46263442867)
+also **passed**, exercising both composed time paths and the independent
+MSR-site census. All of these report `original_execution=0`; actual
+original V975/V981 execution and the newer phase-local original-code
+validation remain pending. The previously submitted original V975 owner
+run predates the new phase-local guard.
 
 ## Owner-original execution control
 

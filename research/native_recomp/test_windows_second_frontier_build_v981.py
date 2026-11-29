@@ -44,6 +44,46 @@ class WindowsSecondFrontierBuild(unittest.TestCase):
             with self.subTest(file=file):
                 self.assertNotIn('--owner-native-second-frontier',content)
 
+    def test_authentic_v970_windows_counts_are_admitted_as_v981_prefix(self):
+        # The V958 ACK and V967 helper values below are from authenticated
+        # original Windows run 46255546507. The V975/V981 tail is purely
+        # synthetic and does not establish a game-code callsite.
+        from test_windows_second_frontier_v981 import sample as frontier_sample
+        from test_windows_second_ack_v960 import RESULT as ack_fixture
+        from test_windows_post_ack_v970 import RESULT as post_fixture
+        from windows_second_frontier_v981 import inspect as verify
+        actual_ack=ack_fixture.replace(
+            b'visits=152 reads=2 writes=1',
+            b'visits=48 reads=3 writes=1',
+        )
+        actual_post=post_fixture.replace(
+            b'visits=11 handler_instruction_executed=0',
+            b'visits=130 handler_instruction_executed=0',
+        )
+        self.assertNotEqual(actual_ack,ack_fixture)
+        self.assertNotEqual(actual_post,post_fixture)
+        baseline=frontier_sample()
+        self.assertEqual(baseline.count(ack_fixture),1)
+        self.assertEqual(baseline.count(post_fixture),1)
+        continuous=baseline.replace(ack_fixture,actual_ack).replace(
+            post_fixture,actual_post)
+        row,ok=verify(continuous,0)
+        self.assertTrue(ok,row)
+        self.assertIn('v975_prefix_valid=1 original_transfer_callsite=1',row)
+        self.assertIn('call_executed=0 boot_verified=0',row)
+        for forged in (
+            continuous.replace(actual_ack,b'V958_ACK_RESULT forged=1'),
+            continuous.replace(actual_post,b'V967_POST_ACK_RESULT forged=1'),
+            continuous.replace(
+                b'visits=48 reads=3 writes=1',
+                b'visits=48 reads=0 writes=1'),
+            continuous.replace(
+                b'visits=130 handler_instruction_executed=0',
+                b'visits=0 handler_instruction_executed=0'),
+        ):
+            with self.subTest(tail=forged[-95:]):
+                self.assertFalse(verify(forged,0)[1])
+
     def test_owner_original_workflow_is_gated_private_and_stops_before_call(self):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v981-windows-original-frontier.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)
