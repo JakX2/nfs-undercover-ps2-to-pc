@@ -36,6 +36,7 @@ from windows_second_frontier_v981 import inspect as inspect_second_frontier
 from windows_success_frontier_v995 import inspect as inspect_success_frontier
 from windows_transfer_abi_v1040 import inspect as inspect_transfer_abi, inspect_success as inspect_success_transfer_abi
 from windows_success_third_v1400 import inspect as inspect_success_third
+from windows_success_alarm_v1401 import inspect as inspect_success_alarm
 from windows_progression_matrix_v757 import run as run_progression, run_native_rfi as run_post_rfi, ProgressionFailure, full_image_environment, stage_environment, STAGES
 
 HOST=Path(__file__).resolve().parent
@@ -252,7 +253,7 @@ def progression_contract(env: dict[str, str]) -> dict[str, str]:
     return prepared
 
 
-def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False,owner_native_transfer_abi=False,owner_native_success_third=False):
+def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False,owner_native_transfer_abi=False,owner_native_success_third=False,owner_native_success_alarm=False):
     if os.name!='nt':raise BuildError('windows_required')
     root=root.resolve();work=work.absolute()
     if work.exists() or work.is_symlink() or root==work or root in work.resolve().parents:raise BuildError('fresh_work')
@@ -320,6 +321,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
          not owner_native_shared_post_ack or owner_progression_matrix or synthetic or
          scope!='os-si-handler-time')):
         raise BuildError('success_third_scope')
+    if type(owner_native_success_alarm) is not bool or (owner_native_success_alarm and (
+            not owner_native_success_third or not owner_native_transfer_abi or
+            not owner_native_success_frontier or not owner_native_shared_post_ack or
+            owner_progression_matrix or synthetic or scope!='os-si-handler-time')):
+        raise BuildError('success_alarm_scope')
     transfer_abi_scope(
         owner_native_transfer_abi,
         frontier=owner_native_second_frontier, time=owner_native_second_time,
@@ -440,7 +446,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                         # not attempt a second V975 installation.
                         if owner_native_success_frontier:
                             # Reuse one private V960 source, not a second installer.
-                            if owner_native_success_third:
+                            if owner_native_success_alarm:
+                                run_stage('success_alarm_observer',
+                                          [sys.executable,HOST/'prepare_windows_success_alarm_v1401.py',
+                                           dol,elf,generated],work,600)
+                            elif owner_native_success_third:
                                 run_stage('success_third_observer',
                                           [sys.executable,HOST/'prepare_windows_success_third_v1400.py',
                                            dol,elf,generated],work,600)
@@ -530,6 +540,8 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                                     if owner_native_success_third:
                                         env.update(UNDERCOVER_V1028_THIRD_TRANSFER='1',
                                                    UNDERCOVER_V1400_SUCCESS_THIRD='1')
+                                        if owner_native_success_alarm:
+                                            env['UNDERCOVER_V1048_THIRD_ALARM']='1'
     if requires_exi_profile(scope):
         profile=launch/'exi-test-profile.txt'
         sram=sram_fixture() if requires_sram_profile(scope) else bytes(64)
@@ -575,7 +587,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         ok=(not launch_status['expired'] and rc==0 and
             markers==[b'V426_SYNTHETIC_SWAP verified=1'])
     else:
-        if owner_native_success_third:
+        if owner_native_success_alarm:
+            row,ok=inspect_success_alarm(raw,rc,launch_status['expired'])
+        elif owner_native_success_third:
             row,ok=inspect_success_third(raw,rc,launch_status['expired'])
         elif owner_native_transfer_abi:
             if owner_native_success_frontier:
@@ -648,7 +662,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             diag=diagnostic(raw,rc)
             if diag:print(diag,flush=True)
         if scope=='os-si-handler-time':
-            if owner_native_success_third:
+            if owner_native_success_alarm:
+                from windows_success_alarm_v1401 import diagnostic as handler_time_diagnostic
+            elif owner_native_success_third:
                 from windows_success_third_v1400 import diagnostic as handler_time_diagnostic
             elif owner_native_transfer_abi:
                 if owner_native_success_frontier:
