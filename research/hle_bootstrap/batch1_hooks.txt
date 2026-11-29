@@ -1,0 +1,36 @@
+# Lane B, batch 1: the hardware boundary only.
+#
+# Format: GuestSymbol HostHandler. Symbols are matched by name against the
+# privately held symbol CSV; no address appears in this repository.
+#
+# Why here: the faithful lane's frontier is hardware (IPC/IOS, EXI, SI), not the
+# OS's own software. The original scheduler, interrupt masking, thread and
+# message-queue code stays translated and executes natively, so its register,
+# memory-layout and callback semantics are preserved. We replace only the leaf
+# routines that talk to hardware this runtime does not yet model.
+#
+# Deliberately NOT in batch 1: GX*, VI*, AX*, DVDRead*, PAD*. Upstream reports
+# that auto-binding DVDReadAsyncPrio produced zeros and a black screen, and its
+# VIInit only prints. Those need their own verified batch.
+#
+# Every handler named here is unimplemented until it appears in implemented.txt.
+
+# IPC / IOS transport
+IPCInit            HLE_IPCInit
+IPCCltInit         HLE_IPCCltInit
+IOS_Open           HLE_IOS_Open
+IOS_OpenAsync      HLE_IOS_OpenAsync
+IOS_Close          HLE_IOS_Close
+IOS_Read           HLE_IOS_Read
+IOS_Write          HLE_IOS_Write
+IOS_Ioctl          HLE_IOS_Ioctl
+IOS_IoctlAsync     HLE_IOS_IoctlAsync
+IOS_Ioctlv         HLE_IOS_Ioctlv
+IOS_IoctlvAsync    HLE_IOS_IoctlvAsync
+__OSInitSTM        HLE___OSInitSTM
+
+# Bus and device init
+EXIInit            HLE_EXIInit
+__OSInitSram       HLE___OSInitSram
+SIInit             HLE_SIInit
+DVDInit            HLE_DVDInit

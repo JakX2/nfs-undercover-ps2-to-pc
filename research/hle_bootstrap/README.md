@@ -1,0 +1,84 @@
+# Lane B: HLE bootstrap (experimental)
+
+**Status: scaffold only.** No handler is implemented, nothing here has been run
+against the game, and no milestone is claimed. This lane exists to find out how
+far the original game gets when the hardware boundary is replaced, and what
+Undercover itself needs once it starts.
+
+Lane A (`research/native_recomp`, branch `research/wii-native-recomp-preflight`)
+stays the primary, faithful lane. Lane B never merges shortcuts into it
+without proof (rule 4 below).
+
+## What a Lane B result means
+
+Reaching `main` with SDK functions replaced proves an **HLE-assisted startup**.
+It is not a faithful boot and must be reported as such, with the list of
+overridden functions next to it.
+
+## Rules
+
+1. **Hook the hardware boundary first, not the OS core.** The original
+   scheduler, interrupt masking, threads and message queues stay translated and
+   run natively, so register, memory-layout and callback semantics are kept.
+   Only leaf routines that talk to hardware the runtime does not model are
+   replaced. A handler may not simply return success; it must produce the state
+   the original code's callers read.
+2. **Real resources only.** A temporary disc stub may identify startup
+   dependencies, but a missing asset read must stay a visible failure, never a
+   silent zero fill. (Upstream's DVDReadAsyncPrio auto-binding gave a black
+   screen by loading a DLL as zeros.)
+3. **Measure continuous execution** from the original entry point. For each run
+   record: farthest guest PC reached, the exact list of overridden functions,
+   and whether `main` was entered by natural control flow.
+4. **Keep the lanes independent.** Nothing moves into Lane A until the handler's
+   behavior is checked against the faithful implementation.
+
+## How binding works
+
+Upstream NWiiRecomp (pinned `595f176`) turns a function into a call to a host
+`void Name(CPUContext& ctx)` in two ways: a built-in name table (19 entries,
+deliberately conservative) and a per-game `[hle_hooks]` TOML section that maps a
+guest address to a handler name. The generated code then sets `ctx.pc = ctx.lr`.
+Lane B uses the TOML route, so upstream's table is left alone.
+
+Guest addresses come from the private original, so they never enter this
+repository:
+
+- `batch1_hooks.txt`: `GuestSymbol HostHandler` pairs (names only).
+- `implemented.txt`: handlers that exist and have been checked. **Empty.**
+- `make_hle_toml.py`: joins a batch file with the privately held symbol CSV and
+  writes the `[hle_hooks]` TOML **outside** any git checkout. It fails closed on
+  a missing symbol, an ambiguous symbol, or a handler not in `implemented.txt`.
+  It refuses to write inside a git work tree. Reports hold names and counts only.
+
+```sh
+python3 research/hle_bootstrap/make_hle_toml.py \
+  --symbols /private/symbols.csv \
+  --batch research/hle_bootstrap/batch1_hooks.txt \
+  --implemented research/hle_bootstrap/implemented.txt \
+  --out /private/hle_hooks.toml --report /private/hle_report.json
+```
+
+Tests (synthetic, no game files):
+
+```sh
+python3 -m unittest discover -s research/hle_bootstrap -p "test_make_hle_toml.py" -v
+```
+
+## Batch 1
+
+The hardware boundary the faithful lane is currently stuck behind: IPC/IOS
+(`IPCInit`, `IPCCltInit`, `IOS_*`), `__OSInitSTM`, and bus/device init
+(`EXIInit`, `__OSInitSram`, `SIInit`, `DVDInit`). All 16 names were checked to
+resolve to exactly one function in the owner's original symbol table. GX, VI,
+AX, PAD and DVD reads are deliberately later batches.
+
+## Open items before any handler can run
+
+- Generated `functions.h` in split mode declares a fixed list of handlers, so
+  each new `HLE_*` symbol needs a declaration (a small patch on the pinned
+  upstream, in the style of the existing V4-V6 patches).
+- Each handler needs a spec taken from the original callers' reads, not from the
+  function's name.
+- Licensing: upstream NWiiRecomp's license is non-commercial only and covers
+  derivative works. Resolve this before distributing anything built on it.
