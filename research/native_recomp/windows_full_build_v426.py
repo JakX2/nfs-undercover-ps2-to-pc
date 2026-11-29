@@ -42,6 +42,7 @@ from windows_success_time_v1403 import inspect as inspect_success_time
 from windows_success_wireless_frontier_v1420 import inspect as inspect_success_wireless_frontier
 from windows_success_wireless_return_v1421 import inspect as inspect_success_wireless
 from windows_success_suffix_v1422 import inspect as inspect_success_suffix
+from windows_success_handler_return_v1430 import inspect as inspect_success_handler_return
 from windows_progression_matrix_v757 import run as run_progression, run_native_rfi as run_post_rfi, ProgressionFailure, full_image_environment, stage_environment, STAGES
 
 HOST=Path(__file__).resolve().parent
@@ -258,7 +259,7 @@ def progression_contract(env: dict[str, str]) -> dict[str, str]:
     return prepared
 
 
-def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False,owner_native_transfer_abi=False,owner_native_success_third=False,owner_native_success_alarm=False,owner_native_success_callback=False,owner_native_success_time=False,owner_native_success_wireless_frontier=False,owner_native_success_wireless=False,owner_native_success_suffix=False):
+def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False,owner_native_transfer_abi=False,owner_native_success_third=False,owner_native_success_alarm=False,owner_native_success_callback=False,owner_native_success_time=False,owner_native_success_wireless_frontier=False,owner_native_success_wireless=False,owner_native_success_suffix=False,owner_native_success_handler_return=False):
     if os.name!='nt':raise BuildError('windows_required')
     root=root.resolve();work=work.absolute()
     if work.exists() or work.is_symlink() or root==work or root in work.resolve().parents:raise BuildError('fresh_work')
@@ -356,6 +357,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             not owner_native_success_time or owner_progression_matrix or synthetic or
             scope!='os-si-handler-time')):
         raise BuildError('success_suffix_scope')
+    if type(owner_native_success_handler_return) is not bool or (owner_native_success_handler_return and (
+            not owner_native_success_suffix or not owner_native_success_wireless or
+            not owner_native_success_wireless_frontier or not owner_native_success_time or
+            owner_progression_matrix or synthetic or scope!='os-si-handler-time')):
+        raise BuildError('success_handler_return_scope')
     transfer_abi_scope(
         owner_native_transfer_abi,
         frontier=owner_native_second_frontier, time=owner_native_second_time,
@@ -476,7 +482,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                         # not attempt a second V975 installation.
                         if owner_native_success_frontier:
                             # Reuse one private V960 source, not a second installer.
-                            if owner_native_success_suffix:
+                            if owner_native_success_handler_return:
+                                run_stage('success_handler_return_observer',
+                                          [sys.executable,HOST/'prepare_windows_success_handler_return_v1430.py',
+                                           dol,elf,generated],work,600)
+                            elif owner_native_success_suffix:
                                 run_stage('success_suffix_observer',
                                           [sys.executable,HOST/'prepare_windows_success_suffix_v1422.py',
                                            dol,elf,generated],work,600)
@@ -602,6 +612,10 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                                                             env['UNDERCOVER_V1118_POSTALARM_WIRELESS']='1'
                                                             if owner_native_success_suffix:
                                                                 env['UNDERCOVER_V1123_POSTALARM_SUFFIX']='1'
+                                                                if owner_native_success_handler_return:
+                                                                    env.update(UNDERCOVER_V1132_POSTALARM_RETURN='1',
+                                                                               UNDERCOVER_V1139_POSTALARM_HANDLER='1',
+                                                                               UNDERCOVER_V1145_POSTALARM_HANDLER_RETURN='1')
     if requires_exi_profile(scope):
         profile=launch/'exi-test-profile.txt'
         sram=sram_fixture() if requires_sram_profile(scope) else bytes(64)
@@ -647,7 +661,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         ok=(not launch_status['expired'] and rc==0 and
             markers==[b'V426_SYNTHETIC_SWAP verified=1'])
     else:
-        if owner_native_success_suffix:
+        if owner_native_success_handler_return:
+            row,ok=inspect_success_handler_return(raw,rc,launch_status['expired'])
+        elif owner_native_success_suffix:
             row,ok=inspect_success_suffix(raw,rc,launch_status['expired'])
         elif owner_native_success_wireless:
             row,ok=inspect_success_wireless(raw,rc,launch_status['expired'])
@@ -732,7 +748,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             diag=diagnostic(raw,rc)
             if diag:print(diag,flush=True)
         if scope=='os-si-handler-time':
-            if owner_native_success_suffix:
+            if owner_native_success_handler_return:
+                from windows_success_handler_return_v1430 import diagnostic as handler_time_diagnostic
+            elif owner_native_success_suffix:
                 from windows_success_suffix_v1422 import diagnostic as handler_time_diagnostic
             elif owner_native_success_wireless:
                 from windows_success_wireless_return_v1421 import diagnostic as handler_time_diagnostic
