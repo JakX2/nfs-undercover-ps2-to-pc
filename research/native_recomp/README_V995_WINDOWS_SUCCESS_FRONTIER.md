@@ -1,9 +1,10 @@
 # V995 Windows successful-response frontier: original-free audit preparation
 
-**Status, 2026-11-29:** Read-only V995 Windows evidence audit and Linux/Windows
-source tests only. No private V995 runner or translated-game-code changes
-are enabled. The last confirmed original-game Windows milestone is **V975**
-(run 46259897812), pending completion of the independent V981/V993 jobs.
+**Status, 2026-11-29:** Read-only V995 Windows evidence audit, a separate
+default-disabled private Windows builder wrapper, and original-free
+Linux/Windows source tests. No V995 owner-original execution has been
+launched or verified. The last confirmed original-game Windows milestone
+is **V975** (run 46259897812), pending the V981/V993 owner jobs.
 
 ## Future native evidence requirements
 
@@ -29,12 +30,18 @@ records, duplicate/forged results, invalid admission flags and timeouts.
     python3 -m unittest discover -s research/native_recomp -p test_windows_shared_completion_v993.py -v
     python3 -m unittest discover -s research/native_recomp -p test_windows_success_frontier_v995.py -v
 
-The separate source-only GitHub workflow runs the Python audit and
-mutation suites on Ubuntu and Windows. On Linux, it also compiles and
+The separate source-only GitHub workflow runs the Python audit,
+builder-isolation and mutation suites on Ubuntu and Windows. On Linux, it also compiles and
 executes the existing original-free V997 C++ SI binding and successful
 frontier fixture under GCC AddressSanitizer/UndefinedBehaviorSanitizer.
 The workflow has no DOL/ELF access, owner secrets, original-code
-translation, private execution, or artifact publication.
+translation, private execution, or artifact publication. The V995
+installer additionally stages the exact, publicly authored V796 callback
+identity header when it is absent from the private generated runtime
+tree; existing mismatched or symlinked headers are refused. On a
+failed install, it removes only a header that it staged itself.
+The owner wrapper remains opt-in and is not connected to a private
+GitHub Actions execution job.
 
 This is not a V995 original execution milestone. First native boot,
 first frame and playable gameplay remain unverified.

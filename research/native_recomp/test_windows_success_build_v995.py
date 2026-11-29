@@ -2,12 +2,14 @@
 """Original-free Windows V995 builder scope, composition and isolation checks."""
 import inspect
 import unittest
+import tempfile
 from pathlib import Path
 from unittest.mock import patch
 from windows_full_build_v426 import build
 from windows_success_full_build_v995 import main as owner_main
 from prepare_windows_success_frontier_v995 import (
-    install as prepare_success, PUBLIC_REFUSALS, public_reason,
+    install as prepare_success, callback_identity, stage_callback_identity,
+    PUBLIC_REFUSALS, public_reason,
 )
 from windows_success_frontier_v995 import inspect as inspect_success
 from test_windows_success_frontier_v995 import callback_sample, transfer_sample
@@ -55,13 +57,69 @@ class WindowsSuccessBuild(unittest.TestCase):
         # Only private owner preflight may authorize translated game output.
         root = Path('/synthetic-only')
         with patch('prepare_windows_success_frontier_v995.preflight') as verify, \
+             patch('prepare_windows_success_frontier_v995.stage_callback_identity') as stage, \
              patch('prepare_windows_success_frontier_v995.linux_install') as native:
             prepare_success(b'\x00' * 16, b'\x00' * 32, root, HERE)
             verify.assert_called_once_with(root, HERE)
+            stage.assert_called_once_with(root, HERE)
             native.assert_called_once_with(b'\x00' * 16, b'\x00' * 32,
                                            root, True, True, True)
         for log in (callback_sample(), transfer_sample()):
             self.assertTrue(inspect_success(log, 0)[1])
+
+    def test_public_callback_header_staged_exactly_once_and_fail_closed(self):
+        # The private generated image is represented by original-free temp
+        # folders only. No DOL, ELF or translated source is needed.
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            host = base / 'host'
+            dest = base / 'image/nWiiRuntime/include/undercover'
+            host.mkdir()
+            dest.mkdir(parents=True)
+            source = host / 'wii_callback_identity_v796.h'
+            public = (HERE / source.name).read_bytes()
+            source.write_bytes(public)
+            target, original = callback_identity(base / 'image', host)
+            self.assertEqual(original, public)
+            self.assertEqual(target, dest / source.name)
+            self.assertEqual(stage_callback_identity(base / 'image', host), target)
+            self.assertEqual(target.read_bytes(), public)
+            self.assertIsNone(stage_callback_identity(base / 'image', host))
+            target.write_bytes(b'wrong public identity')
+            with self.assertRaisesRegex(ValueError, 'Windows V995 callback identity'):
+                callback_identity(base / 'image', host)
+            with self.assertRaisesRegex(ValueError, 'Windows V995 callback identity'):
+                stage_callback_identity(base / 'image', host)
+            target.unlink()
+            source.write_bytes(b'')
+            with self.assertRaises(ValueError):
+                stage_callback_identity(base / 'image', host)
+            source.write_bytes(public)
+
+    def test_failed_install_restores_only_owned_public_header(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            host = base / 'host'
+            dest = base / 'image/nWiiRuntime/include/undercover'
+            host.mkdir()
+            dest.mkdir(parents=True)
+            header = host / 'wii_callback_identity_v796.h'
+            header.write_bytes((HERE / header.name).read_bytes())
+            with patch('prepare_windows_success_frontier_v995.preflight'), \
+                 patch('prepare_windows_success_frontier_v995.linux_install',
+                       side_effect=ValueError('private geometry refused')):
+                with self.assertRaisesRegex(ValueError, 'private geometry refused'):
+                    prepare_success(b'\x00' * 16, b'\x00' * 32, base / 'image', host)
+            self.assertFalse((dest / header.name).exists())
+            existing = stage_callback_identity(base / 'image', host)
+            self.assertIsNotNone(existing)
+            with patch('prepare_windows_success_frontier_v995.preflight'), \
+                 patch('prepare_windows_success_frontier_v995.linux_install',
+                       side_effect=ValueError('private geometry refused')):
+                with self.assertRaises(ValueError):
+                    prepare_success(b'\x00' * 16, b'\x00' * 32, base / 'image', host)
+            self.assertEqual(existing.read_bytes(), header.read_bytes())
+            self.assertIsNone(stage_callback_identity(base / 'image', host))
 
     def test_private_wrapper_does_not_change_older_workflows(self):
         wrapper = inspect.getsource(owner_main)
