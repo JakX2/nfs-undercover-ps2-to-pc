@@ -237,7 +237,13 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     if fault:
                         self.assertEqual(got.returncode,126,got.stdout)
                         self.assertFalse(any(row.startswith(b'V1048_THIRD_ALARM_RETURN') for row in rows))
-                        self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=19 stage=5 reason=0 call_reason=0 visits=[0-9]+
+                        self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=19 stage=5 reason=0 call_reason=0 visits=[0-9]+$')
+                    else:
+                        self.assertEqual(got.returncode,0,got.stdout)
+                        self.assertIn(b'V1087_ALARM_HANDOFF started=1 first=1 stage=1 reason=0',rows)
+                        self.assertEqual(rows[-1],expected_alarm)
+            env['UNDERCOVER_V1048_THIRD_ALARM']='1'
+            for fault in ('','-label','-skip','-frame','-missing','-value','-queue'):
                 with self.subTest(alarm=fault):
                     got=subprocess.run([str(exe),'error-abi-live-alarm'+fault],env=env,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
