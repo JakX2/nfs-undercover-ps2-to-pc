@@ -18,7 +18,15 @@ def patch_label(body,pc,w,root,guard):
     hits=list(pat.finditer(body))
     if len(hits)!=1:raise ValueError('second dispatcher label')
     m=hits[0];tail=body[m.end():]
-    tick=re.match(r'(?:    if \(nwii::runtime::g_trace_calls\) nwii::runtime::trace_call\(0x[0-9A-F]+, ctx\); // V[0-9]+ [^\n]+\n)?    \+\+ctx\.inst_count;\n',tail)
+    # The V926 Windows installer retains an exact pre-tick trace at each
+    # OSDisable/OSRestore entry. V952 Linux does not have this observer.
+    # Admit it only at the two shared original entry labels, never elsewhere.
+    pre=f'    (void)undercover::wii::v868::scheduler_return_trace(0x{pc:08x}u,ctx);\n'
+    windows_pre=tail.startswith(pre)
+    if windows_pre and (root not in (DISABLE,RESTORE) or pc!=root):
+        raise ValueError('second dispatcher pre-tick')
+    prefix=re.escape(pre) if windows_pre else ''
+    tick=re.match(prefix+r'(?:    if \(nwii::runtime::g_trace_calls\) nwii::runtime::trace_call\(0x[0-9A-F]+, ctx\); // V[0-9]+ [^\n]+\n)?    \+\+ctx\.inst_count;\n',tail)
     if not tick:raise ValueError('second dispatcher tick')
     pos=m.end()+tick.end();end=BLOCK_END.search(body,pos);stop=end.start() if end else len(body)
     block=body[pos:stop]
