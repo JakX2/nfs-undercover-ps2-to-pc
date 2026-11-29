@@ -34,6 +34,7 @@ from windows_shared_completion_v993 import inspect as inspect_shared_post_ack
 from windows_second_time_v975 import inspect as inspect_second_time
 from windows_second_frontier_v981 import inspect as inspect_second_frontier
 from windows_success_frontier_v995 import inspect as inspect_success_frontier
+from windows_transfer_abi_v1040 import inspect as inspect_transfer_abi
 from windows_progression_matrix_v757 import run as run_progression, run_native_rfi as run_post_rfi, ProgressionFailure, full_image_environment, stage_environment, STAGES
 
 HOST=Path(__file__).resolve().parent
@@ -217,6 +218,24 @@ def audit_owner_start(raw,rc,scope):
     owner_scope(scope,False)
     return audit(raw,rc,scope)
 
+def transfer_abi_scope(enabled: bool, *, frontier: bool, time: bool,
+                       post_ack: bool, second_ack: bool, native_rfi: bool,
+                       second_vector: bool, second_dispatch: bool,
+                       shared: bool, success: bool, progression: bool,
+                       synthetic: bool, scope: str) -> None:
+    """Reject unverified V1040 modes before touching private game inputs."""
+    if type(enabled) is not bool:
+        raise BuildError('transfer_abi_scope')
+    if not enabled:
+        return
+    flags=(frontier,time,post_ack,second_ack,native_rfi,second_vector,
+           second_dispatch,shared,success,progression,synthetic)
+    if (any(type(x) is not bool for x in flags) or
+            not all(flags[:7]) or any(flags[7:]) or
+            scope!='os-si-handler-time'):
+        raise BuildError('transfer_abi_scope')
+
+
 def progression_contract(env: dict[str, str]) -> dict[str, str]:
     """Fail before any expensive private translation when native flags drift.
 
@@ -232,7 +251,7 @@ def progression_contract(env: dict[str, str]) -> dict[str, str]:
     return prepared
 
 
-def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False):
+def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False,owner_native_transfer_abi=False):
     if os.name!='nt':raise BuildError('windows_required')
     root=root.resolve();work=work.absolute()
     if work.exists() or work.is_symlink() or root==work or root in work.resolve().parents:raise BuildError('fresh_work')
@@ -295,6 +314,14 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         # V995 composes only the separately authenticated V993 and V981
         # predecessors; default and other private scopes stay unchanged.
         raise BuildError('success_frontier_scope')
+    transfer_abi_scope(
+        owner_native_transfer_abi,
+        frontier=owner_native_second_frontier, time=owner_native_second_time,
+        post_ack=owner_native_post_ack, second_ack=owner_native_second_ack,
+        native_rfi=owner_native_rfi, second_vector=owner_native_second_vector,
+        second_dispatch=owner_native_second_dispatch,
+        shared=owner_native_shared_post_ack, success=owner_native_success_frontier,
+        progression=owner_progression_matrix, synthetic=synthetic, scope=scope)
     if owner_progression_matrix and (synthetic or scope!='os-si-handler-time' or any((owner_time_suffix,owner_transfer_prefix,owner_transfer_return,owner_transfer_suffix,owner_alarm_return,owner_alarm_suffix,owner_callback_prefix))):raise BuildError('progression_scope')
     try: suffix_env=launch_overlay(scope,synthetic,owner_time_suffix)
     except ValueError as e:raise BuildError('suffix_scope') from e
@@ -483,6 +510,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                             env['UNDERCOVER_V975_SECOND_TIME']='1'
                             if owner_native_second_frontier:
                                 env['UNDERCOVER_V981_SECOND_FRONTIER']='1'
+                                if owner_native_transfer_abi:
+                                    env.update(UNDERCOVER_V1034_QUEUE_DETAIL='1',
+                                               UNDERCOVER_V1040_SIX_ARGS='1')
                                 if owner_native_success_frontier:
                                     env.update(UNDERCOVER_V989_SHARED_COMPLETION='1',
                                                UNDERCOVER_V995_SUCCESS_FRONTIER='1')
@@ -531,7 +561,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         ok=(not launch_status['expired'] and rc==0 and
             markers==[b'V426_SYNTHETIC_SWAP verified=1'])
     else:
-        if owner_native_success_frontier:
+        if owner_native_transfer_abi:
+            row,ok=inspect_transfer_abi(raw,rc,launch_status['expired'])
+        elif owner_native_success_frontier:
             row,ok=inspect_success_frontier(raw,rc,launch_status['expired'])
         elif owner_native_second_frontier:
             row,ok=inspect_second_frontier(raw,rc,launch_status['expired'])
@@ -597,7 +629,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             diag=diagnostic(raw,rc)
             if diag:print(diag,flush=True)
         if scope=='os-si-handler-time':
-            if owner_native_success_frontier:
+            if owner_native_transfer_abi:
+                from windows_transfer_abi_v1040 import diagnostic as handler_time_diagnostic
+            elif owner_native_success_frontier:
                 from windows_success_frontier_v995 import diagnostic as handler_time_diagnostic
             elif owner_native_second_frontier:
                 from windows_second_frontier_v981 import diagnostic as handler_time_diagnostic
