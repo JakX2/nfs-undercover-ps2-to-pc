@@ -146,6 +146,21 @@ class WindowsPostAckBuild(unittest.TestCase):
         self.assertIn("'test_prepare_windows_second_time_v975.py'",workflow)
         self.assertIn("'test_v975_second_time.py'",workflow)
 
+    def test_v970_leaves_and_later_v975_time_mode_are_mutually_exclusive(self):
+        src=inspect.getsource(build)
+        marker="if not owner_native_second_time:"
+        self.assertIn(marker,src)
+        branch=src.split(marker,1)[1].split("if owner_native_second_time:",1)[0]
+        self.assertIn("env['UNDERCOVER_V970_POST_HELPER_LEAVES']='1'",branch)
+        self.assertIn("env['UNDERCOVER_V970_POST_ACK_SEAM']='1'",branch)
+        self.assertNotIn("UNDERCOVER_V975_SECOND_TIME",branch)
+        # Later time and transfer-call modes have distinct opt-in flags,
+        # source installers, and original execution audits.
+        self.assertIn("env['UNDERCOVER_V975_SECOND_TIME']='1'",src)
+        self.assertIn("env['UNDERCOVER_V981_SECOND_FRONTIER']='1'",src)
+        self.assertIn("run_stage('second_time_observer',",src)
+        self.assertIn("run_stage('second_frontier_observer',",src)
+
     def test_owner_original_workflow_is_manual_and_private(self):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v970-windows-original-post-ack.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)
