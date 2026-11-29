@@ -57,6 +57,37 @@ class WindowsSecondTimeBuild(unittest.TestCase):
         flow=(HERE.parent.parent/'.github/workflows/wii-v984-msvc-composed-second-frontier.yml').read_text(encoding='utf-8')
         self.assertIn('V975_MSVC_SKIP_NESTED mode=$mode refused=1',flow)
 
+    def test_authentic_v970_windows_public_counts_are_valid_v975_predecessor(self):
+        # Original Windows owner run 46255546507 passed at V970 with the
+        # exact public numbers below. The V975 suffix is synthetic here:
+        # only a separately authenticated owner run can establish V975.
+        from test_windows_second_time_v975 import sample as time_sample
+        from test_windows_second_ack_v960 import RESULT as ack_fixture
+        from test_windows_post_ack_v970 import RESULT as post_fixture
+        from windows_second_time_v975 import inspect as verify_time
+        ack_actual=ack_fixture.replace(
+            b'visits=152 reads=2 writes=1',
+            b'visits=48 reads=3 writes=1',
+        )
+        post_actual=post_fixture.replace(
+            b'visits=11 handler_instruction_executed=0',
+            b'visits=130 handler_instruction_executed=0',
+        )
+        self.assertNotEqual(ack_fixture,ack_actual)
+        self.assertNotEqual(post_fixture,post_actual)
+        candidate=time_sample().replace(
+            ack_fixture,ack_actual).replace(post_fixture,post_actual)
+        row,ok=verify_time(candidate,0)
+        self.assertTrue(ok,row)
+        self.assertIn('v970_prefix_valid=1 original_time_return=1',row)
+        self.assertIn('original_leaves=3 unchanged_msr=2',row)
+        self.assertFalse(verify_time(candidate.replace(
+            b'visits=130 handler_instruction_executed=0',
+            b'visits=0 handler_instruction_executed=0'),0)[1])
+        self.assertFalse(verify_time(candidate.replace(
+            b'visits=48 reads=3 writes=1',
+            b'visits=48 reads=0 writes=1'),0)[1])
+
     def test_owner_original_workflow_is_private_and_strictly_opt_in(self):
         workflow=(HERE.parent.parent/'.github/workflows/wii-v975-windows-original-time.yml').read_text(encoding='utf-8')
         self.assertIn('  workflow_dispatch:',workflow)
