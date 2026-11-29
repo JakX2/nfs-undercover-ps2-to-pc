@@ -474,8 +474,20 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         print('V505_EXI_TEST_PROFILE created=1 synthetic=1 bytes=64',flush=True)
     if requires_si_profile(scope):
         profile=launch/'si-test-profile.txt'
-        with profile.open('xb') as f:f.write(b'UNDERCOVER_SI_PROFILE_V1\nlatency=00000008\nport0=absent\nport1=absent\nport2=absent\nport3=absent\n')
+        if owner_native_shared_post_ack:
+            # Successful-response shared completion is a separate original
+            # branch: preserve the first cold port-0 no-response witness,
+            # while admitting a deterministic synthetic type on port 1.
+            # Reuse the pre-existing V1012 tested profile, never synthesize
+            # a guest SI transfer or change the seven-edge V970/V975 path.
+            from write_si_profile_v1012 import render as render_si_profile
+            si_bytes=render_si_profile('port1-present').encode('ascii')
+        else:
+            si_bytes=b'UNDERCOVER_SI_PROFILE_V1\nlatency=00000008\nport0=absent\nport1=absent\nport2=absent\nport3=absent\n'
+        with profile.open('xb') as f:f.write(si_bytes)
         env['UNDERCOVER_V518_SI_PROFILE']=str(profile)
+        if owner_native_shared_post_ack:
+            print('V993_WINDOWS_SI_PROFILE cold_port0_absent=1 port1_present=1 synthetic=1 boot_verified=0',flush=True)
     if owner_progression_matrix:
         try:
             env=progression_contract(env)

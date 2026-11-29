@@ -32,6 +32,26 @@ class WindowsSharedCompletionBuild(unittest.TestCase):
                         src.index('elif owner_native_post_ack:\n                from windows_post_ack_v970'))
         self.assertEqual(src.count("env['UNDERCOVER_V989_SHARED_COMPLETION']='1'"), 1)
 
+    def test_shared_time_uses_only_v1012_mixed_si_host_profile(self):
+        # The original V970 no-response route used all four absent ports.
+        # V993 must not make the successful shared-time branch unreachable
+        # by accidentally reusing that host-only profile.
+        from write_si_profile_v1012 import render
+        source = (HERE / 'windows_full_build_v426.py').read_text(encoding='utf-8')
+        absent = render('absent')
+        mixed = render('port1-present')
+        self.assertEqual(mixed, absent.replace('port1=absent', 'port1=090000'))
+        self.assertEqual(mixed.count('port0=absent'), 1)
+        self.assertEqual(mixed.count('port2=absent'), 1)
+        self.assertEqual(mixed.count('port3=absent'), 1)
+        self.assertIn("if owner_native_shared_post_ack:\n            # Successful-response shared completion", source)
+        self.assertIn("from write_si_profile_v1012 import render as render_si_profile", source)
+        self.assertIn("si_bytes=render_si_profile('port1-present').encode('ascii')", source)
+        self.assertIn("else:\n            si_bytes=b'UNDERCOVER_SI_PROFILE_V1", source)
+        self.assertIn('with profile.open(\'xb\') as f:f.write(si_bytes)', source)
+        self.assertIn('V993_WINDOWS_SI_PROFILE cold_port0_absent=1 port1_present=1 synthetic=1 boot_verified=0', source)
+        self.assertNotIn("UNDERCOVER_RUN_V1012_SI_PROFILE", source)
+
     def test_legacy_windows_cli_and_predecessors_remain_unchanged(self):
         src = (HERE / 'windows_full_build_v426.py').read_text(encoding='utf-8')
         self.assertIn(

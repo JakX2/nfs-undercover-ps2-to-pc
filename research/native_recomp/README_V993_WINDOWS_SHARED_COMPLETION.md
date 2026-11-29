@@ -21,6 +21,18 @@ the preserved CPU context or the native translated game instruction.
 
 ## Windows implementation
 
+**Original-code response-path prerequisite:** The base Windows SI test
+profile has all four ports absent, which reproduces the bounded
+no-response branch observed in the V970 recovery. That is not an
+appropriate witness for V993's *successful-response* shared-time call.
+V993 alone now selects the existing original-free V1012
+`port1-present` host profile: port 0 remains absent (preserving the
+cold discovery), port 1 gives the synthetic type response `090000`,
+ports 2/3 remain absent, and the original source program must still
+issue every SI request. No Wii game instruction, queue item, result,
+callback or original device state is injected. All seven-edge V970/V975
+runs retain their previous all-absent default and exact data.
+
 - prepare_windows_shared_completion_v993.py validates the unchanged Windows
   V960 predecessor and delegates once to the existing privately authenticating
   prepare_v975_second_time installer with shared=True.
