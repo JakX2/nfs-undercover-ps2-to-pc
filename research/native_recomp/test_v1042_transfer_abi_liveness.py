@@ -28,6 +28,22 @@ class Liveness(unittest.TestCase):
         self.assertEqual(analyze(roots,R,[(R,L)])[-1],1)
         roots[L]=[d(36,10,1),BLR]
         self.assertEqual(analyze(roots,R,[(R,L)])[-1],2)
+    def test_indirect_control_and_recursive_calls_refuse_liveness_proof(self):
+        # A computed branch with live timing registers is not a return.
+        bctr = 0x4e800420
+        direct = analyze({R: [bctr, BLR]}, R, [])
+        self.assertFalse(direct[0])
+        self.assertGreater(direct[4], 0)
+        # A branch into a different owner without an authenticated call
+        # edge cannot be followed as if it were local linear control flow.
+        foreign = analyze({R: [0x48000100, BLR], L: [BLR]}, R, [])
+        self.assertFalse(foreign[0])
+        self.assertGreater(foreign[4], 0)
+        # Recursive links must hit the bounded call-depth guard instead
+        # of silently assuming that a callee overwrites r9 or r10.
+        with self.assertRaisesRegex(ValueError, 'bound'):
+            analyze({R: [bl(R, R), BLR]}, R, [(R, R)])
+
     def test_unknown_and_return(self):
         self.assertFalse(analyze({R:[0,BLR]},R,[])[0])
         self.assertTrue(analyze({R:[BLR]},R,[])[0])
