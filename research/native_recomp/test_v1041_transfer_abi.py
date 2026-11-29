@@ -24,6 +24,35 @@ class Audit(unittest.TestCase):
             self.assertFalse(inspect(D,H,T,A,rc=126)[1])
             rejected=A.replace(b'admission=2 timing_only=1 unchanged_slot=1',b'admission=0 timing_only=0 unchanged_slot=0')
             self.assertTrue(inspect(D,H.replace(b'changed=0',b'changed=128'),T,rejected)[1])
+    def test_timing_zero_census_consistency(self):
+        with patch.object(a.old, 'inspect',
+                          return_value=('verified=1 branch=4 admitted=0', True)):
+            def inspect(detail, history, transfer, admission):
+                return a.inspect(b'\n'.join((detail, history, transfer, admission)), 0)
+            # Both tails genuinely all-zero cannot disagree at bits 6/7.
+            for mask in (64, 128, 192):
+                detail = D.replace(b'128', str(mask).encode())
+                history = H.replace(b'128', str(mask).encode())
+                forged = detail.replace(b'queue_time_zero=0', b'queue_time_zero=1')
+                with self.subTest(mask=mask):
+                    self.assertFalse(inspect(forged, history, T, A)[1])
+                    self.assertTrue(inspect(detail, history, T, A)[1])
+                    # Two distinct nonzero timing tails remain possible.
+                    nonzero = detail.replace(b'arg_time_zero=1', b'arg_time_zero=0')
+                    self.assertTrue(inspect(nonzero, history, T, A)[1])
+            # An identical packet cannot have different time-zero
+            # summaries, even if its queue and callback are admitted.
+            exact_d = D.replace(b'128', b'0')
+            exact_h = H.replace(b'128', b'0')
+            exact_t = (T.replace(b'queue_match=0', b'queue_match=1')
+                       .replace(b'admitted=0', b'admitted=1'))
+            exact_a = A.replace(b'admission=2 timing_only=1',
+                                b'admission=1 timing_only=0')
+            self.assertFalse(inspect(exact_d, exact_h, exact_t, exact_a)[1])
+            self.assertTrue(inspect(
+                exact_d.replace(b'queue_time_zero=0', b'queue_time_zero=1'),
+                exact_h, exact_t, exact_a)[1])
+
     def test_launch_contract(self):
         here=Path(__file__).resolve().parent
         env={k:v for k,v in os.environ.items() if not k.startswith('UNDERCOVER_RUN_')}
