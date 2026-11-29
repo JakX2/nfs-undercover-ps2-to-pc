@@ -1,0 +1,39 @@
+name: Wii V1421 Original-Free Windows Wireless Installer Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v1421-windows-wireless-installer-source.yml'
+      - 'research/native_recomp/prepare_windows_success_wireless_v1421.py'
+      - 'research/native_recomp/test_windows_success_wireless_build_v1421.py'
+      - 'research/native_recomp/prepare_windows_success_frontier_v1420.py'
+      - 'research/native_recomp/test_windows_success_frontier_build_v1420.py'
+      - 'research/native_recomp/prepare_v1119_postalarm_wireless.py'
+      - 'research/native_recomp/V1421_WIRELESS_OWNER_STAGING.md'
+permissions:
+  contents: read
+concurrency:
+  group: v1421-wireless-installer-source-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  source-audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify default-off V1420 and V1421 original wireless installer contracts
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_windows_success_frontier_build_v1420.py',
+                              'test_windows_success_wireless_build_v1421.py')) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
