@@ -30,14 +30,28 @@ class ComposedFrontier(unittest.TestCase):
             self.assertEqual(build.returncode,0,build.stderr.decode(errors='replace'))
             env=os.environ.copy();env['UNDERCOVER_V958_SECOND_ACK']='1'
             result=b'V975_TIME_RESULT original_time=1 original_leaves=3 unchanged_msr=2 saved_fields=38 token_preserved=1 visits=12 handler_instruction_executed=0 boot_verified=0'
-            for mode in ('valid','queue-mismatch','busy','changed-frame','changed-msr-frontier','unguarded','time-only'):
+            post_with_leaves=b'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=16 handler_instruction_executed=0 boot_verified=0'
+            for mode in ('valid','queue-mismatch','busy','changed-frame','changed-msr-frontier','unguarded','time-only','post-helper-leaves','post-then-time'):
                 with self.subTest(mode=mode):
                     runenv=env.copy()
                     runenv['UNDERCOVER_V967_POST_ACK']='1';runenv['UNDERCOVER_V975_SECOND_TIME']='1'
                     runenv.pop('UNDERCOVER_V981_SECOND_FRONTIER',None)
-                    if mode!='time-only':runenv['UNDERCOVER_V981_SECOND_FRONTIER']='1'
+                    runenv.pop('UNDERCOVER_V970_POST_HELPER_LEAVES',None)
+                    if mode=='post-helper-leaves':
+                        runenv.pop('UNDERCOVER_V975_SECOND_TIME',None)
+                        runenv['UNDERCOVER_V970_POST_HELPER_LEAVES']='1'
+                    if mode not in ('time-only','post-helper-leaves','post-then-time'):
+                        runenv['UNDERCOVER_V981_SECOND_FRONTIER']='1'
                     got=subprocess.run([str(exe),mode],env=runenv,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
+                    if mode=='post-helper-leaves':
+                        self.assertEqual(got.returncode,0,(got.stdout+got.stderr).decode(errors='replace'))
+                        self.assertEqual(rows,[RESULT,post_with_leaves])
+                        continue
+                    if mode=='post-then-time':
+                        self.assertEqual(got.returncode,0,(got.stdout+got.stderr).decode(errors='replace'))
+                        self.assertEqual(rows,[RESULT,post_with_leaves,result])
+                        continue
                     self.assertEqual(rows[:3],[RESULT,POST,result])
                     if mode=='time-only':
                         self.assertEqual(got.returncode,0);self.assertEqual(len(rows),3)
