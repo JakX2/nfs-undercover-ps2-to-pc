@@ -1,9 +1,15 @@
 # V981 native Windows second SI transfer-call frontier
 
-**Status, 2026-11-29:** original-free source, auditor, builder and guarded
-MSVC integration prepared. **Original Windows V981 execution is not verified.**
-This is a bounded stopping point immediately *before* the original next SI
-transfer call, not the call's execution, a full game boot or gameplay.
+**Status, 2026-11-29:** **V981 original Windows execution verified** in
+[authenticated run 46264904581](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46264904581).
+The full native Windows image compiled, linked and reached the original
+fourth SI transfer callsite with the uninterrupted original V960/V970/V975
+prefix. The strict result was `exit=zero`, `v975_prefix_valid=1`,
+`original_transfer_callsite=1`, `type=1`, `idle=1`,
+`queue_match=0`, `callback_known=1`, `admitted=0`,
+`visits=15`, `call_executed=0 boot_verified=0`.
+The original callsite was reached; the next SI transfer was **not**
+admitted or executed. This is not a full game boot or gameplay.
 
 ## Native original-code prerequisites
 
@@ -137,27 +143,26 @@ The [V984 native Windows MSVC run 46263206619](https://github.com/JakX2/nfs-unde
 synthetic V975 to V981 frontier and the new repeated-MSR-site refusals.
 The [V958 GCC sanitizer integration run 46263442867](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46263442867)
 also **passed**, exercising both composed time paths and the independent
-MSR-site census. All of these report `original_execution=0`; actual
-original V981 execution and the newer phase-local original-code validation
-remain pending. An independently authenticated original V975 Windows run
-has now passed using the older runtime; that earlier owner run predates
-the new phase-local guard.
+MSR-site census. These original-free fixtures report `original_execution=0`. The
+independent authenticated V981 run 46264904581 has since passed the
+strict native Windows V975-prefix and V981-frontier audit. V975's earlier
+owner run used the older runtime and predated its additional phase-local guard.
 
 ## Owner-original execution control
 
 `.github/workflows/wii-v981-windows-original-frontier.yml` is source-only
 on ordinary branch pushes. The owner-original job also requires the existing
 private-input repository gate and an explicit `[v981-owner-run]` marker on
-a research-branch push. Both original Windows V970 and V975 prerequisites have now passed
-independent authenticated, same-process audits. The explicit owner-original
-V981 attempt is therefore permitted, but must stop before the original
-fourth SI call and cannot be called a boot.
+a research-branch push. The owner-original V981 attempt has completed successfully in run
+46264904581, stopping at the original fourth SI callsite before executing it.
+The next transfer, original `main`, frontend and first frame remain separate
+milestones.
 
 Owner-original DOL/ELF, generated translated source and all private compiler
 logs stay in runner scratch space. CI reports only bounded public stage
 categories, removes private files with unconditional cleanup and uploads no
 proprietary artifacts.
 
-Only the original-code run itself, if and when verified, may advance this
-milestone. Even then the next SI transfer call, original `main`, frontend,
-first frame, world loading and gameplay remain separate execution gates.
+The original-code V981 run has advanced this specific callsite milestone.
+It does not establish a successful SI transfer, an original `main` entry,
+frontend, first frame, world loading or playable gameplay.

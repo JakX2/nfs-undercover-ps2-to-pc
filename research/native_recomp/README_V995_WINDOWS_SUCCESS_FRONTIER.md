@@ -4,7 +4,10 @@
 default-disabled private Windows builder wrapper, and original-free
 Linux/Windows source tests. No V995 owner-original execution has been
 launched or verified. The last confirmed original-game Windows milestone
-is **V975** (run 46259897812), pending the V981/V993 owner jobs.
+is **V981** (run 46264904581), at the original fourth SI callsite with
+`queue_match=0 admitted=0 call_executed=0`. The independently attempted
+V993 successful-response shared completion (run 46264980078) built and
+linked but refused at V989 phase 2; its shared-time return is not verified.
 
 ## Future native evidence requirements
 
