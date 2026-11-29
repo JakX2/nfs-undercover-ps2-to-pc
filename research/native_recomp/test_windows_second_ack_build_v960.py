@@ -43,6 +43,12 @@ class WindowsSecondAckBuild(unittest.TestCase):
         self.assertIn('Remove original inputs and generated code',new)
         self.assertNotIn('upload-artifact',new)
         self.assertIn('cancel-in-progress: false',new)
+        self.assertIn('needs: source-gates',new)
+        self.assertIn("contains(github.event.head_commit.message, '[v960-owner-run]')",new)
+        self.assertIn("vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",new)
+        self.assertIn("github.event_name == 'push'",new)
+        self.assertIn('if: always()',new)
+        self.assertIn('V960_WINDOWS_ACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}',new)
 
 if __name__=='__main__':
     unittest.main()

@@ -88,3 +88,9 @@ toolchain was unavailable. Reproduce with:
 
 This reporting fix does not establish a new original-code execution
 milestone and does not affect an already-running workflow's checked-out code.
+
+## Verified native Windows V954 milestone, 2026-11-29
+
+The authenticated owner-original Windows job [46244891263](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46244891263) has now **passed** with `V954_WINDOWS_DISPATCH exit=zero v949_prefix_valid=1 original_dispatcher=1 handler_entry=1 visits=152 handler_instruction_executed=0 boot_verified=0`. The compiled original x64 image linked and the complete native V949/V954 audit succeeded. Its original handler instruction was not executed, so this is not V960, main or game boot.
+
+V960 second-token W1C and V970 post-ACK helper return require distinct authenticated Windows runs. The V960 workflow has an explicit, source-tested `[v960-owner-run]` research-branch push marker and the existing owner-private input gate. Once V954 was verified, one tagged V960 owner-original attempt was authorized. The stage failure counters from adb8b61f and the numeric-only native compiler error diagnostics from 4d69adda preserve private game-code confidentiality during the run.

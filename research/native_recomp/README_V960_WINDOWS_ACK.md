@@ -8,7 +8,9 @@
 - V953: original Wii second SI dispatcher executed on Linux to handler entry, 152 visits, handler first instruction unexecuted, boot_verified=0. Run 46203938365 passed.
 - V955/V962: focused original Wii handler ACK and its immediate helper return passed in Linux split and non-split modes: eight valid original W1C/token-preserved runs per mode, two negative cases per mode, no interpreter fallback or continuous boot. Run 46175555403 passed.
 
-Windows V954 dispatcher and Windows V960 second-ACK owner-original execution have independent audit gates. Do not mark either passed until its native-original workflow completes successfully.
+- V954: **verified original Wii second SI dispatcher execution on native Windows**. The private full-image owner-original run [46244891263](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46244891263) passed: `V954_WINDOWS_DISPATCH exit=zero v949_prefix_valid=1 original_dispatcher=1 handler_entry=1 visits=152 handler_instruction_executed=0 boot_verified=0`. The real Windows executable linked and the exact original dispatcher and four OS leaves ran to the handler entry, without executing the handler instruction.
+
+**V960 Windows original second SI W1C is not yet verified.** Its independently gated owner-original run must authenticate the same V954 prefix and prove the original W1C/token continuation. A successful source-only or MSVC synthetic test cannot satisfy that gate.
 
 ## Windows mode and installer
 
