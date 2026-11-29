@@ -108,34 +108,36 @@ int main(int argc,char** argv){
         visit(Completion+12,Nop);
         visit(Completion+16,bl(Completion+16,Nested));
         c.pc=Nested;c.lr=Completion+20;v958::observe(c.pc,c);
+        visit(Nested,bl(Nested,Disable));
+        c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
+        c.gpr[3]=c.msr;
         if(mode=="post-helper-repeat-restore"){
-            // Corrupt synthetic flow: skip Disable, duplicate Restore.
-            // Six returns and two MSR writes still match the old census,
-            // but distinct call/MSR coverage must refuse the completion.
-            c.mmu.words[Nested]=Nop;visit(Nested,Nop);
-        }else{
-            visit(Nested,bl(Nested,Disable));
-            c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
-            c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
-        }
+            // Keep every authenticated BL/BLR. Omit Disable's MSR
+            // instruction, then execute Restore's MSR instruction twice.
+            // Six calls/returns and two writes still match the old census.
+            c.mmu.words[Disable]=Nop;visit(Disable,Nop);
+        }else visit(Disable,Mtmsr);
+        visit(Disable+4,Blr);
         visit(Nested+4,bl(Nested+4,Time));
         c.pc=Time;c.lr=Nested+8;v958::observe(c.pc,c);
         visit(Time,Nop);visit(Time+4,Blr);
         visit(Nested+8,bl(Nested+8,Restore));
         c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
-        c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
+        c.gpr[3]=c.msr;visit(Restore,Mtmsr);
+        if(mode=="post-helper-repeat-restore"){
+            c.mmu.words[Restore+4]=Nop;visit(Restore+4,Nop);
+            visit(Restore,Mtmsr);
+            c.mmu.words[Restore+4]=Blr;
+        }
+        visit(Restore+4,Blr);
         visit(Nested+12,Nop);
         if(mode=="post-helper-repeat-restore"){
-            visit(Nested+8,bl(Nested+8,Restore));
-            c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
-            c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
-            visit(Nested+12,Nop);
-            // Four returns are complete inside Nested: Save, Time,
-            // Restore and repeated Restore. The Nested and Completion
-            // returns are still pending, so do not assert six yet.
+            // Save and all three leaf calls have returned. Nested
+            // and Completion remain pending; their authenticated calls
+            // are intact, but only Restore wrote MSR.
             need(v958::calls.entries()==6u&&v958::calls.returns()==4u&&
                  v958::calls.msr_writes()==2u);
-            need(v958::calls.edge_mask()==0x67u&&v958::calls.msr_mask()==0x02u);
+            need(v958::calls.edge_mask()==0x77u&&v958::calls.msr_mask()==0x02u);
         }
         c.lr=Completion+20;visit(Nested+16,Blr);
         visit(Completion+20,Nop);
@@ -148,28 +150,34 @@ int main(int argc,char** argv){
             need(v958::time_enabled()&&v958::post_seen&&v958::ack.postack_held());
             visit(H+12,bl(H+12,Nested));
             c.pc=Nested;c.lr=H+16;v958::observe(c.pc,c);
+            visit(Nested,bl(Nested,Disable));
+            c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
+            c.gpr[3]=c.msr;
             if(mode=="post-time-repeat-restore"){
-                c.mmu.words[Nested]=Nop;visit(Nested,Nop);
-            }else{
-                visit(Nested,bl(Nested,Disable));
-                c.pc=Disable;c.lr=Nested+4;v958::observe(c.pc,c);
-                c.gpr[3]=c.msr;visit(Disable,Mtmsr);visit(Disable+4,Blr);
-            }
+                // Authenticated calls are intact; suppress only this
+                // phase's Disable MSR write.
+                c.mmu.words[Disable]=Nop;visit(Disable,Nop);
+            }else visit(Disable,Mtmsr);
+            visit(Disable+4,Blr);
             visit(Nested+4,bl(Nested+4,Time));
             c.pc=Time;c.lr=Nested+8;v958::observe(c.pc,c);
             visit(Time,Nop);visit(Time+4,Blr);
             visit(Nested+8,bl(Nested+8,Restore));
             c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
-            c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
+            c.gpr[3]=c.msr;visit(Restore,Mtmsr);
+            if(mode=="post-time-repeat-restore"){
+                c.mmu.words[Restore+4]=Nop;visit(Restore+4,Nop);
+                visit(Restore,Mtmsr);
+                c.mmu.words[Restore+4]=Blr;
+            }
+            visit(Restore+4,Blr);
             visit(Nested+12,Nop);
             if(mode=="post-time-repeat-restore"){
-                visit(Nested+8,bl(Nested+8,Restore));
-                c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
-                c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);
-                visit(Nested+12,Nop);
-                need(v958::calls.edge_visits(4u)==1u&&
+                // All seven distinct sites and the old four-call/two-MSR
+                // totals pass. Only the phase-local MSR census can reject.
+                need(v958::calls.edge_visits(4u)==2u&&
                      v958::calls.edge_visits(5u)==2u&&
-                     v958::calls.edge_visits(6u)==3u);
+                     v958::calls.edge_visits(6u)==2u);
                 need(v958::calls.msr_visits(0u)==1u&&
                      v958::calls.msr_visits(1u)==3u);
             }

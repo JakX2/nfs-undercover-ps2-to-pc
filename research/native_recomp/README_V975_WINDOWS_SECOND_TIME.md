@@ -72,9 +72,9 @@ The later V975 time return now also has a **phase-local per-site census**:
 the public bounded call tracker records visits to each authenticated
 PowerPC call and MSR instruction, and the second time call snapshots these
 counts. V975 requires *one additional visit* to each of its three OS leaves
-and each of the two MSR sites. This catches a later helper that skips
-Disable and repeats Restore, even though its four-call/two-MSR totals
-appear correct. The original-free `post-time-repeat-restore` case must
+and each of the two MSR sites. This catches a later helper that retains
+all four original calls and returns, but omits Disable's MSR write and
+executes Restore's MSR write twice, preserving the old numeric totals. The original-free `post-time-repeat-restore` case must
 fail at stage four with `kind=10`, without a V975 success marker.
 
 This later guard is staged in

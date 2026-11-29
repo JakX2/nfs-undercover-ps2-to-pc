@@ -120,7 +120,7 @@ refused even if a later time result is otherwise structurally valid.
 The newer V975 time-return gate also requires one new authenticated visit
 to each of its three original OS leaves and to both unchanged MSR-write
 sites, relative to a snapshot taken at the *later* handler time call. An
-original-free repeated-Restore/missing-Disable path must fail with
+original-free repeated-Restore-MSR/missing-Disable-MSR path must fail with
 `kind=10` before the V981 transfer frontier can be reported.
 The new GCC/MSVC regression and original-code validation are pending; the
 previously submitted V975 owner attempt predates this phase-local guard.

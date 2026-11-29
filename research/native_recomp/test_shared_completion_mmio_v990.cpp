@@ -104,25 +104,29 @@ int main(int argc,char** argv){
     if(mode=="frame-after-ack")c.mmu.words[v958::context+124]^=1u;
     visit(Completion+12,bl(Completion+12,Nested),mode=="guard-shared");
     c.pc=Nested;c.lr=Completion+16;v958::observe(c.pc,c);
+    visit(Nested,bl(Nested,Disable));
+    c.pc=mode=="wrong-leaf"?Time:Disable;c.lr=Nested+4;v958::observe(c.pc,c);
+    c.gpr[3]=c.msr|(mode=="changed-msr"?0x8000u:0u);
     if(mode=="repeat-restore"){
-        // Synthetic corrupt flow with legitimate call totals: skip Disable
-        // and repeat Restore instead. The distinct-site witness must refuse.
-        c.mmu.words[Nested]=Nop;visit(Nested,Nop);
-    }else{
-        visit(Nested,bl(Nested,Disable));c.pc=mode=="wrong-leaf"?Time:Disable;c.lr=Nested+4;v958::observe(c.pc,c);
-        c.gpr[3]=c.msr|(mode=="changed-msr"?0x8000u:0u);
-        visit(Disable,Mtmsr);visit(Disable+4,Blr);
-    }
+        // Preserve the complete six-call/return original-free path while
+        // skipping the Disable MSR instruction, then executing Restore's
+        // MSR instruction twice. The two-write total is unchanged.
+        c.mmu.words[Disable]=Nop;visit(Disable,Nop);
+    }else visit(Disable,Mtmsr);
+    visit(Disable+4,Blr);
     visit(Nested+4,bl(Nested+4,Time));c.pc=Time;c.lr=Nested+8;v958::observe(c.pc,c);
     visit(Time,Nop);visit(Time+4,Blr);
     visit(Nested+8,bl(Nested+8,Restore));c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
     c.gpr[3]=c.msr;visit(Restore,Mtmsr);
+    if(mode=="repeat-restore"){
+        c.mmu.words[Restore+4]=Nop;visit(Restore+4,Nop);
+        visit(Restore,Mtmsr);
+        c.mmu.words[Restore+4]=Blr;
+    }
     visit(Restore+4,Blr);visit(Nested+12,Nop);
     if(mode=="repeat-restore"){
-        visit(Nested+8,bl(Nested+8,Restore));c.pc=Restore;c.lr=Nested+12;v958::observe(c.pc,c);
-        c.gpr[3]=c.msr;visit(Restore,Mtmsr);visit(Restore+4,Blr);visit(Nested+12,Nop);
         need(v958::calls.entries()==6u&&v958::calls.returns()==4u&&v958::calls.msr_writes()==2u);
-        need(v958::calls.edge_mask()==0xe3u&&v958::calls.msr_mask()==0x02u);
+        need(v958::calls.edge_mask()==0xf3u&&v958::calls.msr_mask()==0x02u);
     }
     if(mode=="extra-shared"){
         // The synthetic call witness is not strict about intra-root flow;

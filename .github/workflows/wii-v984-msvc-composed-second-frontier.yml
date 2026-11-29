@@ -98,8 +98,8 @@ jobs:
               exit 1
             }
             Write-Output "V975_MSVC_SKIP_NESTED mode=$mode refused=1 preserved=1 original_execution=0"
-            # A duplicate Restore leaf must not substitute for Disable.
-            # Totals alone match the former six-call/two-MSR gate.
+            # Keep all authenticated calls but skip Disable's MSR write,
+            # then execute Restore's MSR twice. Totals match the old gate.
             $lines = @(& $exe post-helper-repeat-restore 2>&1)
             $rc = $LASTEXITCODE
             if ($rc -ne 126 -or $lines.Count -ne 2 -or $lines[0] -ne $ack -or
@@ -172,8 +172,8 @@ jobs:
               exit 1
             }
             Write-Output "V975_MSVC_CONTINUOUS mode=$mode verified=1 post_leaves=3 later_time=1 time_leaves=3 original_execution=0"
-            # Later helper must independently visit all three OS leaves.
-            # Four calls/two MSR writes alone can hide a repeated Restore.
+            # Later helper must independently verify both distinct MSR sites.
+            # Four authenticated calls/two MSR writes can hide a repeated write.
             $lines = @(& $exe post-time-repeat-restore 2>&1)
             $rc = $LASTEXITCODE
             if ($rc -ne 126 -or $lines.Count -ne 3 -or

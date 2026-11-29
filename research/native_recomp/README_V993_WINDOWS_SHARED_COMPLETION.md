@@ -44,8 +44,10 @@ Expected success markers, with private numerical values redacted:
 
 The public V958 call witness also checks the *distinct* original shared-call
 coverage mask 0xf3 and the two unique MSR sites (mask 0x03). A synthetic
-negative case skips the Disable leaf and repeats Restore, obtaining matching
-numeric call and MSR totals but still failing the distinct-site check.
+negative case executes every authenticated call and return, but suppresses
+Disable's MSR instruction and executes Restore's MSR instruction twice.
+Its call and MSR *totals* match, while the distinct MSR-site witness
+correctly rejects the substitution.
 
 ## Reproducible, original-free checks
 

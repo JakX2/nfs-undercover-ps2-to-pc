@@ -18,7 +18,7 @@ class SharedTime(unittest.TestCase):
         header=(Path(__file__).parent/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
         self.assertIn('calls.edge_mask()!=0xf3u||calls.msr_mask()!=0x03u',header)
         fixture=(Path(__file__).parent/'test_shared_completion_mmio_v990.cpp').read_text(encoding='utf-8')
-        self.assertIn('v958::calls.edge_mask()==0xe3u&&v958::calls.msr_mask()==0x02u',fixture)
+        self.assertIn('v958::calls.edge_mask()==0xf3u&&v958::calls.msr_mask()==0x02u',fixture)
 
     def test_detail_allowlist(self):
         row=b'V989_SHARED_DETAIL phase=3 depth=0 started=0 seen=0 post=0 held=1 entries=2 returns=2 msr=0 visits=178'
