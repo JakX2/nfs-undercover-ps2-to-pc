@@ -1,0 +1,71 @@
+name: Wii V971 MSVC Composed SI Second ACK and Post-ACK
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v971-msvc-composed-second-ack.yml'
+      - 'research/native_recomp/prepare_windows_composed_ack_v971.py'
+      - 'research/native_recomp/test_prepare_windows_composed_ack_v971.py'
+      - 'research/native_recomp/test_second_ack_mmio_v964.cpp'
+      - 'research/native_recomp/prepare_v958_second_ack.py'
+      - 'research/native_recomp/wii_si_binding_v512.h'
+      - 'research/native_recomp/wii_second_ack_live_v958.h'
+permissions:
+  contents: read
+jobs:
+  original-free-windows-msvc:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check synthetic composition and absence of original inputs
+        shell: pwsh
+        run: |
+          python -m unittest discover -s research/native_recomp -p test_prepare_windows_composed_ack_v971.py -v
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Compose SI binding and build native C++20 MSVC executables
+        shell: pwsh
+        run: |
+          $scratch = Join-Path $env:RUNNER_TEMP 'v971-composed'
+          python research/native_recomp/prepare_windows_composed_ack_v971.py $scratch
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake -S $scratch -B (Join-Path $scratch 'build') -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake --build (Join-Path $scratch 'build') --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($mode in @('guest_only','legacy')) {
+            $exe = Join-Path $scratch "build/Release/v971_mmio_$mode.exe"
+            if (-not (Test-Path $exe -PathType Leaf)) { exit 1 }
+            Remove-Item Env:UNDERCOVER_V958_SECOND_ACK -ErrorAction SilentlyContinue
+            Remove-Item Env:UNDERCOVER_V967_POST_ACK -ErrorAction SilentlyContinue
+            $default = & $exe default 2>&1
+            if ($LASTEXITCODE -ne 0 -or ($default -join [Environment]::NewLine) -notmatch 'V964_DEFAULT inactive=1') { exit 1 }
+            $env:UNDERCOVER_V958_SECOND_ACK = '1'
+            $ack = 'V958_ACK_RESULT original_w1c=1 next_label=1 saved_fields=38 token_preserved=1 visits=6 reads=1 writes=1 boot_verified=0'
+            foreach ($trial in @('valid','mirror')) {
+              $got = & $exe $trial 2>&1
+              if ($LASTEXITCODE -ne 0 -or ($got -join [Environment]::NewLine) -notmatch [regex]::Escape($ack)) { exit 1 }
+            }
+            $env:UNDERCOVER_V967_POST_ACK = '1'
+            $post = & $exe post 2>&1
+            if ($LASTEXITCODE -ne 0 -or $post.Count -ne 2 -or
+                $post[0] -ne $ack -or
+                $post[1] -ne 'V967_POST_ACK_RESULT original_helper_return=1 saved_fields=38 token_preserved=1 visits=2 handler_instruction_executed=0 boot_verified=0') { exit 1 }
+            $badPost = & $exe post-return 2>&1
+            if ($LASTEXITCODE -ne 126 -or $badPost.Count -ne 2 -or
+                $badPost[0] -ne $ack -or
+                $badPost[1] -notmatch '^V958_ACK_INVALID kind=1 stage=4 reason=0 call_reason=3 visits=[0-9]+$') { exit 1 }
+            Remove-Item Env:UNDERCOVER_V967_POST_ACK -ErrorAction SilentlyContinue
+            foreach ($trial in @('frame','guard','entry','return','read','write','width','offset')) {
+              $bad = & $exe $trial 2>&1
+              if ($LASTEXITCODE -ne 126 -or $bad.Count -ne 1 -or
+                  $bad[0] -notmatch '^V958_ACK_INVALID kind=[1-8] stage=[0-3] reason=[0-5] call_reason=[0-5] visits=[0-9]{1,4}$') { exit 1 }
+            }
+            Remove-Item Env:UNDERCOVER_V958_SECOND_ACK -ErrorAction SilentlyContinue
+            Write-Output "V971_MSVC_COMPOSED mode=$mode ack=2 post=1 post_refusal=1 mmio_refused=8 disabled=1 original_execution=0"
+          }
+          exit 0
