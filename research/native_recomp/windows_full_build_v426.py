@@ -33,6 +33,7 @@ from windows_post_ack_v970 import inspect as inspect_post_ack
 from windows_shared_completion_v993 import inspect as inspect_shared_post_ack
 from windows_second_time_v975 import inspect as inspect_second_time
 from windows_second_frontier_v981 import inspect as inspect_second_frontier
+from windows_success_frontier_v995 import inspect as inspect_success_frontier
 from windows_progression_matrix_v757 import run as run_progression, run_native_rfi as run_post_rfi, ProgressionFailure, full_image_environment, stage_environment, STAGES
 
 HOST=Path(__file__).resolve().parent
@@ -231,7 +232,7 @@ def progression_contract(env: dict[str, str]) -> dict[str, str]:
     return prepared
 
 
-def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False):
+def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False):
     if os.name!='nt':raise BuildError('windows_required')
     root=root.resolve();work=work.absolute()
     if work.exists() or work.is_symlink() or root==work or root in work.resolve().parents:raise BuildError('fresh_work')
@@ -269,7 +270,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             not owner_native_second_ack or owner_progression_matrix or
             synthetic or scope!='os-si-handler-time'):
         raise BuildError('post_ack_scope')
-    if owner_native_shared_post_ack and (
+    if owner_native_shared_post_ack and not owner_native_success_frontier and (
             not owner_native_post_ack or owner_native_second_time or
             owner_native_second_frontier or owner_progression_matrix or
             synthetic or scope!='os-si-handler-time'):
@@ -286,6 +287,14 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         # The callsite is original but must remain unexecuted. Reuse the
         # complete V975 source path and exclusive second SI token.
         raise BuildError('second_frontier_scope')
+    if owner_native_success_frontier and (
+            not owner_native_shared_post_ack or not owner_native_second_frontier or
+            not owner_native_second_time or not owner_native_post_ack or
+            not owner_native_second_ack or not owner_native_rfi or
+            owner_progression_matrix or synthetic or scope!='os-si-handler-time'):
+        # V995 composes only the separately authenticated V993 and V981
+        # predecessors; default and other private scopes stay unchanged.
+        raise BuildError('success_frontier_scope')
     if owner_progression_matrix and (synthetic or scope!='os-si-handler-time' or any((owner_time_suffix,owner_transfer_prefix,owner_transfer_return,owner_transfer_suffix,owner_alarm_return,owner_alarm_suffix,owner_callback_prefix))):raise BuildError('progression_scope')
     try: suffix_env=launch_overlay(scope,synthetic,owner_time_suffix)
     except ValueError as e:raise BuildError('suffix_scope') from e
@@ -396,9 +405,15 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                         # V981 must compose the original time/helper pass with
                         # frontier=True from the unmodified V960 predecessor,
                         # not attempt a second V975 installation.
-                        run_stage('second_frontier_observer',
-                                  [sys.executable,HOST/'prepare_windows_second_frontier_v981.py',
-                                   dol,elf,generated],work,600)
+                        if owner_native_success_frontier:
+                            # Reuse one private V960 source, not a second installer.
+                            run_stage('success_frontier_observer',
+                                      [sys.executable,HOST/'prepare_windows_success_frontier_v995.py',
+                                       dol,elf,generated],work,600)
+                        else:
+                            run_stage('second_frontier_observer',
+                                      [sys.executable,HOST/'prepare_windows_second_frontier_v981.py',
+                                       dol,elf,generated],work,600)
                     elif owner_native_second_time:
                         # Exact original V975 third-handler time call, separately gated.
                         run_stage('second_time_observer',
@@ -466,6 +481,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                             env['UNDERCOVER_V975_SECOND_TIME']='1'
                             if owner_native_second_frontier:
                                 env['UNDERCOVER_V981_SECOND_FRONTIER']='1'
+                                if owner_native_success_frontier:
+                                    env.update(UNDERCOVER_V989_SHARED_COMPLETION='1',
+                                               UNDERCOVER_V995_SUCCESS_FRONTIER='1')
     if requires_exi_profile(scope):
         profile=launch/'exi-test-profile.txt'
         sram=sram_fixture() if requires_sram_profile(scope) else bytes(64)
@@ -511,7 +529,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         ok=(not launch_status['expired'] and rc==0 and
             markers==[b'V426_SYNTHETIC_SWAP verified=1'])
     else:
-        if owner_native_second_frontier:
+        if owner_native_success_frontier:
+            row,ok=inspect_success_frontier(raw,rc,launch_status['expired'])
+        elif owner_native_second_frontier:
             row,ok=inspect_second_frontier(raw,rc,launch_status['expired'])
         elif owner_native_second_time:
             row,ok=inspect_second_time(raw,rc,launch_status['expired'])
@@ -575,7 +595,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             diag=diagnostic(raw,rc)
             if diag:print(diag,flush=True)
         if scope=='os-si-handler-time':
-            if owner_native_second_frontier:
+            if owner_native_success_frontier:
+                from windows_success_frontier_v995 import diagnostic as handler_time_diagnostic
+            elif owner_native_second_frontier:
                 from windows_second_frontier_v981 import diagnostic as handler_time_diagnostic
             elif owner_native_second_time:
                 from windows_second_time_v975 import diagnostic as handler_time_diagnostic
