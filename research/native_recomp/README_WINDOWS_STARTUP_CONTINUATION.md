@@ -40,7 +40,7 @@ Windows and Linux, with no proprietary input or owner execution.
 Local Linux: both modes passed. Leak detection was disabled because this
 workspace runs under ptrace; address and undefined-behavior sanitizers stayed
 enabled. The alarm source regression also passed (3 tests). Cross-platform CI
-results must be checked separately.
+results: run [46301652951](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46301652951) passed all four Windows/Linux and guest-only/legacy jobs.
 
 ## Original execution boundary
 
@@ -50,3 +50,22 @@ stopped before the next SI transfer. Successful-response ABI census run
 synthetic gates passed. At this checkpoint its authenticated Windows build
 is still running. These synthetic continuation results establish neither a
 fourth original SI transfer nor a complete native Windows boot.
+
+## Follow-up regressions
+
+Four explicit opposite-policy dispatch cases cover callback entry, callback
+return, handler return and pending-vector entry. Each must reject the wrong
+host tick under both policies, before its next terminal witness.
+
+Broader source CI exposed a composition regression in V1054: the strict V1045
+terminal transfer auditor was being given a later V1087 alarm-handoff record.
+V1054 now certifies the exact transfer prefix and separately permits either no
+handoff or the one exact successful handoff before the alarm. Duplicates,
+failed handoffs and unrecognized intervening/trailing activity are refused.
+All 31 downstream audit cases pass locally.
+
+The focused owner RFI job in run 46301653041 stopped at harness line 1089,
+which still required one host dispatch tick despite compiling guest-only.
+The harness now uses the same exact policy as the production witnesses for
+both dispatch and resume; its V1136 collector expects the guest-only total.
+This is a pending original-execution correction, not a verified RFI advance.

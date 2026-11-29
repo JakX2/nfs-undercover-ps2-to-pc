@@ -458,7 +458,7 @@ void before_owned(CPUContext& c,uint32_t owner,uint32_t pc,uint32_t w){
             need(third_ack_rfi_route&&owner==SecondResume&&pc==SecondResume&&w==0x60000000u);
             third_vector_need(third_reentry.epilogue_resume_label(c,pc,w));
             need(third_reentry.stage()==30u&&third_ack_epilogue.stage()==5u&&ctl->issued_tokens()==3u&&cause==Other);
-            std::cout<<"V1136_THIRD_ACK_RESUME synthetic_resume=1 dispatch_ticks=2 token=3 pi_cleared=1 saved_fields=38 resume_instruction_executed=0 boot_verified=0"<<std::endl;
+            std::cout<<"V1136_THIRD_ACK_RESUME synthetic_resume=1 dispatch_ticks="<<(2u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)<<" token=3 pi_cleared=1 saved_fields=38 resume_instruction_executed=0 boot_verified=0"<<std::endl;
             std::_Exit(0);
         }
         if(third_reentry.stage()==27u){
@@ -691,7 +691,7 @@ void before_owned(CPUContext& c,uint32_t owner,uint32_t pc,uint32_t w){
             third_epilogue_step(c,pc,w);return;
         }
         if(epilogue.stage()==4u){
-            need(owner==SecondResume&&pc==SecondResume&&rfi_dispatched&&ack.postack_held_after_rfi(c.inst_count,2u)&&
+            need(owner==SecondResume&&pc==SecondResume&&rfi_dispatched&&ack.postack_held_after_rfi(c.inst_count,2u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH)&&
                  epilogue.resume(c,pc,w,cause.load(),Mask)&&epilogue.stage()==5u&&captured.stage()==5u);
             std::cout<<std::dec<<"V1007_SECOND_RFI original_handler=1 original_dispatcher=1 original_scheduler=1 original_context=1 native_rfi=1 synthetic_resume=1 visits="
                 <<epilogue.visits()<<" token_preserved=1 saved_fields=38 resume_instruction_executed=0 boot_verified=0"<<std::endl;
@@ -1086,7 +1086,7 @@ void trace_call(uint32_t pc,CPUContext& c){
         return;
     }
     if(epilogue.stage()){
-        if(epilogue.stage()==4u){need(!rfi_dispatched&&pc==SecondResume&&c.pc==pc&&ack.postack_held_after_rfi(c.inst_count,1u));rfi_dispatched=true;return;}
+        if(epilogue.stage()==4u){need(!rfi_dispatched&&pc==SecondResume&&c.pc==pc&&ack.postack_held_after_rfi(c.inst_count,1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH));rfi_dispatched=true;return;}
         need(captured.saved_integer(c,Context).ok()&&ack.postack_held()&&epilogue.entry(c,pc,cause.load(),Mask));return;
     }
     if(handler_return.stage()){need(captured.saved_integer(c,Context).ok()&&ack.postack_held()&&handler_return.entry(c,pc,true));return;}

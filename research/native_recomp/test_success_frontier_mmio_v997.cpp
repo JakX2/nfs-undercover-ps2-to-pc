@@ -137,7 +137,7 @@ int main(int argc,char** argv){
     if(mode=="frame")c.mmu.words[v958::context+124]^=1u;
     auto visit=[&](uint32_t pc,uint32_t w,bool guard=false){scheduler.advance(++tick);c.pc=pc;v958::before(c,pc,w,guard);};
     // A host-only dispatch adds no guest instruction under the native policy.
-    [[maybe_unused]] auto dispatch_tick=[&](){tick+=1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH;scheduler.advance(tick);};
+    [[maybe_unused]] auto dispatch_tick=[&](bool wrong_policy=false){tick+=wrong_policy?UNDERCOVER_WII_GUEST_ONLY_DISPATCH:1u-UNDERCOVER_WII_GUEST_ONLY_DISPATCH;scheduler.advance(tick);};
     visit(H,bl(H,Save),mode=="guard");
     c.pc=mode=="entry"?Completion:Save;c.lr=H+4;v958::observe(c.pc,c);
     visit(Save,Blr);
@@ -349,7 +349,7 @@ int main(int argc,char** argv){
 #endif
                 visit(Site+8,0x4e800421u);c.pc=Root;c.lr=Site+12;
                 if(mode!="error-abi-live-alarm-callback-poll")need(!v958::poll(c));
-                dispatch_tick();v958::observe(Root,c);
+                dispatch_tick(mode=="error-abi-live-alarm-callback-dispatch-tick");v958::observe(Root,c);
                 visit(Root,v958::third_postalarm_prefix[0]);c.gpr[1]=Stack-64;c.mmu.words[Stack-64]=Stack;
                 if(mode=="error-abi-live-alarm-callback-stack")c.mmu.words[Stack-64]^=1u;
                 visit(Root+4,v958::third_postalarm_prefix[1]);c.gpr[0]=c.lr;
@@ -493,7 +493,7 @@ int main(int argc,char** argv){
                                     if(rf!="-poll")v958::poll(c);
                                     if(rf=="-double-poll")v958::poll(c);
                                     if(rf!="-dispatch"){
-                                        dispatch_tick();v958::postalarm_dispatch_resume(c,e.caller,e.caller_word);
+                                        dispatch_tick(rf=="-dispatch-tick");v958::postalarm_dispatch_resume(c,e.caller,e.caller_word);
                                     }
                                     if(rf=="-abi")c.gpr[31]^=1u;
 #ifdef UNDERCOVER_V1139_PRIVATE_POSTALARM_HANDLER
@@ -556,7 +556,7 @@ int main(int argc,char** argv){
                                             if(ff!="-poll")v958::poll(c);
                                             if(ff=="-double-poll")v958::poll(c);
                                             if(ff!="-dispatch"){
-                                                dispatch_tick();v958::postalarm_handler_dispatch_resume(c,e2.caller,e2.caller_word);
+                                                dispatch_tick(ff=="-dispatch-tick");v958::postalarm_handler_dispatch_resume(c,e2.caller,e2.caller_word);
                                             }
                                             if(ff=="-abi")c.gpr[31]^=1u;
 #ifdef UNDERCOVER_V1151_PRIVATE_HELD_EPILOGUE
@@ -601,7 +601,7 @@ int main(int argc,char** argv){
                                                 if(ef=="-image")c.mmu.words[ExternalVector]^=1u;
                                                 need(v958::poll(c)&&c.pc==ExternalVector);
                                                 if(ef!="-outer-poll")need(!v958::poll(c));
-                                                dispatch_tick();v958::observe(ExternalVector,c);
+                                                dispatch_tick(ef=="-outer-tick");v958::observe(ExternalVector,c);
                                                 visit(ExternalVector,Nop);
                                                 for(unsigned i=3;i<=5;++i)c.mmu.words[v958::context+4*i]=interrupted_gp[i];
                                                 c.srr0=q::T;c.srr1=0x32u;visit(ExternalVector+4,q::Rfi);

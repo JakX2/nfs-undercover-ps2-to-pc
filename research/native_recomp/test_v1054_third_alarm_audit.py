@@ -4,6 +4,18 @@ import audit_v1054_third_alarm as a
 from test_v1041_transfer_abi import D,H,T,A
 R=b'V1048_THIRD_ALARM_RETURN original_return=1 queue=1 token=3 lane=0 timer=0 calls=3 visits=33 suffix_visits=6 status_reads=0 status_writes=0 token_held=1 saved_fields=38 handler_instruction_executed=0 boot_verified=0'
 class Audit(unittest.TestCase):
+    def test_exact_handoff_composition(self):
+        prior=b'\n'.join((D,H,T,A,a.third.third.RESULT))
+        hand=b'V1087_ALARM_HANDOFF started=1 first=1 stage=1 reason=0'
+        with patch.object(a.old,'inspect',return_value=('verified=1 branch=4 admitted=0',True)):
+            self.assertTrue(a.inspect(b'\n'.join((prior,hand,R)),0)[1])
+            for between in (hand+b'\n'+hand, hand.replace(b'first=1',b'first=0'),
+                            b'unrecognized activity', hand+b'\nunrecognized activity',
+                            b'V1087_ALARM_SEAM kind=1 stage=2 reason=3'):
+                with self.subTest(between=between):
+                    self.assertFalse(a.inspect(b'\n'.join((prior,between,R)),0)[1])
+            self.assertFalse(a.inspect(b'\n'.join((prior,hand,R,b'unrecognized activity')),0)[1])
+
     def test_prefix_independent_of_alarm(self):
         prior=b'\n'.join((D,H,T,A,a.third.third.RESULT))
         with patch.object(a.old,'inspect',return_value=('verified=1 branch=4 admitted=0',True)):

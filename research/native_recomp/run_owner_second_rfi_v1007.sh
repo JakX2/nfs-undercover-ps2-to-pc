@@ -252,7 +252,7 @@ for mode in nonsplit split; do
         [[ "$(grep -c '^V1130_THIRD_ACK_RFI ' "$work/run.log")" == 1 ]]
         grep -Eq '^V1130_THIRD_ACK_RFI original_handler=1 original_dispatcher=1 original_scheduler=1 original_context=1 native_rfi=1 polls=2 visits=[1-9][0-9]{0,2} token=3 pi_cleared=1 saved_fields=38 resume_instruction_executed=0 boot_verified=0$' "$work/run.log"
         [[ "$(grep -c '^V1136_THIRD_ACK_RESUME ' "$work/run.log")" == 1 ]]
-        grep -Fx 'V1136_THIRD_ACK_RESUME synthetic_resume=1 dispatch_ticks=2 token=3 pi_cleared=1 saved_fields=38 resume_instruction_executed=0 boot_verified=0' "$work/run.log"
+        grep -Fx 'V1136_THIRD_ACK_RESUME synthetic_resume=1 dispatch_ticks=1 token=3 pi_cleared=1 saved_fields=38 resume_instruction_executed=0 boot_verified=0' "$work/run.log"
         [[ "$(grep -n '^V1130_THIRD_ACK_RFI ' "$work/run.log" | cut -d: -f1)" -lt "$(grep -n '^V1136_THIRD_ACK_RESUME ' "$work/run.log" | cut -d: -f1)" ]]
       fi
     done

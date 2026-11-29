@@ -18,9 +18,16 @@ def inspect(raw,rc):
     ok=False
     if rc==0 and len(hits)==1:
         i=hits[0];m=re.fullmatch(RESULT,rows[i])
-        if m and not any(l.startswith(TAGS) for l in rows[i+1:]):
-            prior,base=third.inspect(b'\n'.join(rows[:i]),rc)
-            ok=bool(base and 'transfer_return=1' in prior)
+        transfers=[j for j,l in enumerate(rows[:i]) if l.startswith(b'V1028_')]
+        if m and i==len(rows)-1 and len(transfers)==1:
+            t=transfers[0]
+            # The prior auditor ends exactly at its transfer witness. The
+            # composed route may add one independently checked handoff before
+            # the alarm; no other post-transfer activity belongs to that prefix.
+            between=rows[t+1:i]
+            seam_ok=between in ([],[b'V1087_ALARM_HANDOFF started=1 first=1 stage=1 reason=0'])
+            prior,base=third.inspect(b'\n'.join(rows[:t+1]),rc)
+            ok=bool(seam_ok and base and 'transfer_return=1' in prior)
     return f'V1054_ALARM_CENSUS verified={int(ok)} original_alarm_return={int(ok)} token_held={int(ok)} boot_verified=0',ok
 def transfer_prefix(raw):
     # Independently certify the completed original transfer prefix even

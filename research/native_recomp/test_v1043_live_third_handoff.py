@@ -182,7 +182,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                         self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=19 stage=5 reason=0 call_reason=0 visits=[0-9]+$')
                         self.assertFalse(any(x.startswith(b'V1048_THIRD_ALARM_RETURN') for x in rows))
             env['UNDERCOVER_V1095_AFTER_ALARM']='1'
-            for fault in ('','-word','-frame','-target','-poll','-stack'):
+            for fault in ('','-word','-frame','-target','-poll','-stack','-dispatch-tick'):
                 with self.subTest(after_alarm=fault):
                     got=subprocess.run([str(exe),'error-abi-live-alarm-callback'+fault],env=env,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
@@ -248,7 +248,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                         self.assertEqual(got.returncode,126,got.stdout)
                         self.assertRegex(rows[-1],rb'^V1123_POSTALARM_SUFFIX_FAULT route=(0|15|16|17) witness=[0-7] stage=(9|10)$')
             env['UNDERCOVER_V1132_POSTALARM_RETURN']='1'
-            for fault in ('','-identity','-entry','-frame','-tick','-device','-slot','-poll','-double-poll','-dispatch','-abi'):
+            for fault in ('','-identity','-entry','-frame','-tick','-device','-slot','-poll','-double-poll','-dispatch','-abi','-dispatch-tick'):
                 with self.subTest(postalarm_return=fault):
                     got=subprocess.run([str(exe),'error-abi-live-alarm-callback-time-frontier-wireless-suffix-return'+fault],env=env,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
@@ -278,7 +278,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                         self.assertRegex(rows[-1],rb'^V1139_POSTALARM_HANDLER_FAULT route=(0|22|23) witness=[0-6] stage=(13|14)$')
             env['UNDERCOVER_V1145_POSTALARM_HANDLER_RETURN']='1'
             env['UNDERCOVER_V1139_SYNTHETIC_NO_PRIOR_STATUS']='1'
-            for fault in ('','-identity','-entry','-frame','-tick','-device','-slot','-poll','-double-poll','-dispatch','-abi'):
+            for fault in ('','-identity','-entry','-frame','-tick','-device','-slot','-poll','-double-poll','-dispatch','-abi','-dispatch-tick'):
                 with self.subTest(postalarm_handler_return=fault):
                     got=subprocess.run([str(exe),'error-abi-live-alarm-callback-time-frontier-wireless-suffix-return-handler-return'+fault],env=env,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
@@ -291,7 +291,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                         self.assertEqual(got.returncode,126,got.stdout)
                         self.assertRegex(rows[-1],rb'^V1145_POSTALARM_HANDLER_RETURN_FAULT route=(0|25|26|27|28) witness=[0-5] native=[0-6] stage=(15|16)$')
             env['UNDERCOVER_V1151_HELD_EPILOGUE']='1'
-            for fault in ('','-entry','-frame','-tick','-gqr','-image','-outer-poll','-saved'):
+            for fault in ('','-entry','-frame','-tick','-gqr','-image','-outer-poll','-saved','-outer-tick'):
                 with self.subTest(held_epilogue=fault):
                     got=subprocess.run([str(exe),'error-abi-live-alarm-callback-time-frontier-wireless-suffix-return-handler-return-epilogue'+fault],env=env,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()

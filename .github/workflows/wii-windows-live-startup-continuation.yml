@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/wii-windows-live-startup-continuation.yml'
       - 'research/native_recomp/test_v1043_live_third_handoff.py'
+      - 'research/native_recomp/audit_v1054_third_alarm.py'
+      - 'research/native_recomp/test_v1054_third_alarm_audit.py'
       - 'research/native_recomp/test_success_frontier_mmio_v997.cpp'
       - 'research/native_recomp/wii_second_ack_live_v958.h'
       - 'research/native_recomp/wii_third_*.h'
@@ -39,3 +41,8 @@ jobs:
           python -m unittest discover -s research/native_recomp -p test_v1043_live_third_handoff.py -v
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Write-Output "NATIVE_SYNTHETIC_CONTINUATION guest_only=$env:NFS_TEST_GUEST_ONLY_DISPATCH through_ios_open=1 original_execution=0 boot_verified=0"
+      - name: Validate composed transfer and alarm evidence
+        shell: pwsh
+        run: |
+          python -m unittest discover -s research/native_recomp -p test_v1054_third_alarm_audit.py -v
+          if ($LASTEXITCODE -ne 0) { exit 1 }
