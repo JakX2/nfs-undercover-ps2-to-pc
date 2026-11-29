@@ -1,0 +1,40 @@
+name: Wii V1420 Original-Free Windows Frontier Installer Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v1420-windows-frontier-installer-source.yml'
+      - 'research/native_recomp/prepare_windows_success_frontier_v1420.py'
+      - 'research/native_recomp/test_windows_success_frontier_build_v1420.py'
+      - 'research/native_recomp/prepare_windows_success_time_v1403.py'
+      - 'research/native_recomp/test_windows_success_time_build_v1403.py'
+      - 'research/native_recomp/prepare_v1113_postalarm_frontier.py'
+      - 'research/native_recomp/windows_success_wireless_frontier_v1420.py'
+      - 'research/native_recomp/README_V1420_WINDOWS_WIRELESS_FRONTIER.md'
+permissions:
+  contents: read
+concurrency:
+  group: v1420-frontier-installer-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  source-audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify default-off V1403 and V1420 original-code staging contracts
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_windows_success_time_build_v1403.py',
+                              'test_windows_success_frontier_build_v1420.py')) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }

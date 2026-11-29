@@ -37,3 +37,22 @@ owner work, private code, downloads, game-derived translated code or
 artifacts. Future owner-original V1420 execution would require passing
 V1401/V1402/V1403 authenticated predecessor runs and a separate verified
 private original-code installer.
+
+## Private original-code frontier staging (disabled)
+
+`prepare_windows_success_frontier_v1420.py` is a private **staging-only**
+composition for a future native Windows V1420 original callsite. It requires
+the preexisting original Windows V831 callback-frontier identity header,
+the authentic V1049 register-liveness proof and a successful V1400/V1401/
+V1402/V1403 private macro chain. It first installs the independently
+authenticated V1403 callback OS-time route and then the original V1113
+wireless-frontier observer. V1113 checks the original PPC callback body,
+27 instruction labels, two direct call edges, native callback-resume
+identity and every existing original-code header, refusing mismatches.
+
+`test_windows_success_frontier_build_v1420.py` and the separate
+`wii-v1420-windows-frontier-installer-source.yml` workflow verify ordering,
+missing original identity, wrong private macros and bounded refusal on
+Windows and Linux without proprietary inputs. **No V1420 owner-original
+execution workflow or runtime activation is created by this staging.**
+V1401/V1402/V1403 original Windows successors must be proven first.
