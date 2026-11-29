@@ -1,0 +1,51 @@
+name: Wii V1421 Original-Free Successful Post-Alarm Wireless Return Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v1421-windows-wireless-return-source.yml'
+      - 'research/native_recomp/windows_success_wireless_return_v1421.py'
+      - 'research/native_recomp/test_windows_success_wireless_return_v1421.py'
+      - 'research/native_recomp/windows_success_wireless_frontier_v1420.py'
+      - 'research/native_recomp/test_windows_success_wireless_frontier_v1420.py'
+      - 'research/native_recomp/windows_success_time_v1403.py'
+      - 'research/native_recomp/test_windows_success_time_v1403.py'
+      - 'research/native_recomp/windows_success_callback_v1402.py'
+      - 'research/native_recomp/test_windows_success_callback_v1402.py'
+      - 'research/native_recomp/windows_success_alarm_v1401.py'
+      - 'research/native_recomp/test_windows_success_alarm_v1401.py'
+      - 'research/native_recomp/windows_success_third_v1400.py'
+      - 'research/native_recomp/test_windows_success_third_v1400.py'
+      - 'research/native_recomp/audit_v1121_postalarm_wireless.py'
+      - 'research/native_recomp/README_V1421_WINDOWS_WIRELESS_RETURN.md'
+permissions:
+  contents: read
+concurrency:
+  group: v1421-wireless-return-source-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  source-audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Audit original-free V1400 to V1421 successful same-process witnesses
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_windows_success_third_v1400.py',
+                              'test_windows_success_alarm_v1401.py',
+                              'test_windows_success_callback_v1402.py',
+                              'test_windows_success_time_v1403.py',
+                              'test_windows_success_wireless_frontier_v1420.py',
+                              'test_windows_success_wireless_return_v1421.py')) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
