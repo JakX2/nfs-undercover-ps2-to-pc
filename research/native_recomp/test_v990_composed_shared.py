@@ -93,35 +93,3 @@ class ComposedShared(unittest.TestCase):
             self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]+$')
             self.assertEqual(got.stderr,b'')
 if __name__=='__main__':unittest.main()
-)
-                    elif mode=='ack-only':
-                        self.assertEqual(got.returncode,0);self.assertEqual(rows,[RESULT])
-                    else:
-                        self.assertEqual(got.returncode,126,(got.stdout+got.stderr).decode(errors='replace'))
-                        self.assertEqual(rows[0],RESULT)
-                        self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=(?:[1-9]|1[0-2]) stage=4 reason=[0-5] call_reason=[0-5] visits=[0-9]+$')
-                        self.assertEqual(shared in rows,mode=='corrupt-abi')
-                        if mode=='missing-shared':
-                            self.assertRegex(rows[-2],rb'^V989_SHARED_DETAIL phase=3 depth=0 started=0 seen=0 post=0 held=1 entries=2 returns=2 msr=0 visits=[0-9]+$')
-                        elif mode=='extra-shared':
-                            self.assertRegex(rows[-2],rb'^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=6 returns=6 msr=3 visits=[0-9]+$')
-                        elif mode=='repeat-restore':
-                            self.assertRegex(rows[-2],rb'^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=4 returns=4 msr=2 visits=[0-9]+$')
-                        if mode in ('guard-shared','frame-after-ack'):
-                            self.assertRegex(rows[1],rb'^V989_SHARED_REFUSAL guard=[01] frame=[01] depth=1 visits=6$')
-                    self.assertEqual(got.stderr,b'')
-            debug=env.copy()
-            debug['UNDERCOVER_V967_POST_ACK']='1'
-            debug['UNDERCOVER_V989_SHARED_COMPLETION']='1'
-            debug['UNDERCOVER_V989_PREDICATES']='1'
-            got=subprocess.run([str(exe),'repeat-restore'],env=debug,capture_output=True,timeout=10)
-            rows=got.stdout.splitlines()
-            self.assertEqual(got.returncode,126,(got.stdout+got.stderr).decode(errors='replace'))
-            self.assertEqual(len(rows),4)
-            self.assertRegex(rows[1],
-                rb'^V989_SHARED_PREDICATES edge_ok=1 msr_ok=0 progress_ok=1 '
-                rb'edge_bits=243 msr_bits=[012]$')
-            self.assertRegex(rows[-2],rb'^V989_SHARED_DETAIL phase=2 depth=1 started=1 seen=0 post=0 held=1 entries=4 returns=4 msr=2 visits=[0-9]+$')
-            self.assertRegex(rows[-1],rb'^V958_ACK_INVALID kind=12 stage=4 reason=0 call_reason=0 visits=[0-9]+$')
-            self.assertEqual(got.stderr,b'')
-if __name__=='__main__':unittest.main()
