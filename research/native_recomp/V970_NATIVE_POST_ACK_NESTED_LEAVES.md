@@ -80,10 +80,22 @@ full boot and gameplay remain later milestones.
   reject any diagnostic-only attempt to forge successful original execution.
 - New synthetic mode `post-helper-leaves` checks all three real public Wii
   OS leaf witnesses in the nested completion, followed by V967 return
-  **without** a V975 time result. It compiles the original-free public C++
-  under both MSVC guest-only and legacy tick policies. Its independent
-  [V984 MSVC workflow](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/workflows/wii-v984-msvc-composed-second-frontier.yml)
-  must pass before any owner-original retry for the fix is considered proven.
+  **without** a V975 time result. The authenticated-free
+  [MSVC run 46254867760](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46254867760)
+  **passed guest-only and legacy modes**, showing the exact
+  `visits=16 later_time=0 original_execution=0` terminal.
+- The [extended MSVC run 46255256448](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46255256448)
+  **passed** a continuous synthetic route: V970 nested completion return
+  followed by a *separate* V975 handler time call and three more shared OS
+  leaves, under both dispatch policies, with `original_execution=0`.
+- The [V989 shared completion regression](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46254719191)
+  also **passed** after preserving the original shared-path `else`
+  ownership across the new V970 branch. None of these synthetic passes
+  proves actual original Windows V970 execution.
+- A [gated owner-original V970 recovery run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46255546507)
+  was triggered using commit `956c8988922c8816799765dd815ffe020583936b`.
+  It remains unverified until the owner-original Windows job and strict
+  same-process terminal audit both succeed.
 - The V970 source-gates include the existing exact V975 preflight and its
   shared-leaf composition regression, and owner-side preparation refuses
   duplicated, altered or missing source hooks.
