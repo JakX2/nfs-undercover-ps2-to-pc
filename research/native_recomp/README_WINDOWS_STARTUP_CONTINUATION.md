@@ -68,7 +68,12 @@ The focused owner RFI job in run 46301653041 stopped at harness line 1089,
 which still required one host dispatch tick despite compiling guest-only.
 The harness now uses the same exact policy as the production witnesses for
 both dispatch and resume; its V1136 collector expects the guest-only total.
-This is a pending original-execution correction, not a verified RFI advance.
+The corrected [owner run 46302128102](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46302128102)
+passed on Linux in both split and nonsplit translation. Its public log contains
+24 V1007 second-RFI witnesses and 32 V1130/V1136 third-ACK RFI/resume witness
+pairs. Each original RFI records 82 instruction visits and all 38 saved fields;
+the third ACK clears PI and reaches a synthetic resume with one cumulative
+tick. This confirms focused original execution, not uninterrupted Windows boot.
 
 The follow-up [46302128201](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46302128201)
 checks the explicit wrong-policy cases and composed audit tests on both OSes.
