@@ -40,6 +40,10 @@ def inspect(raw: bytes, rc: int, timed_out: bool = False) -> tuple[str, bool]:
                         # bit 0 of that 8-word packet mismatch is clear.
                         (kind==1)==(bool(mask&1)==False) and
                         (original_kind==1)==(bool(initial&1)==False) and
+                        # Both masks compare against the same final packet;
+                        # every differing bit needs a changed queue word.
+                        not ((initial^current)&~dirty) and
+                        (bool(dirty&1) or kind==original_kind) and
                         # A completely unchanged slot has identical initial
                         # and current packet mismatch masks.
                         (dirty!=0 or initial==current) and

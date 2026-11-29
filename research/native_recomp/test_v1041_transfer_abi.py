@@ -7,6 +7,27 @@ H=b'V1037_QUEUE_HISTORY initial_mismatch=128 current_mismatch=128 changed=0 init
 T=b'V981_TRANSFER_FRONTIER type=1 idle=1 queue_match=0 callback_known=1 admitted=0 visits=15 token_preserved=1 saved_fields=38 call_executed=0 boot_verified=0'
 A=b'V1040_TRANSFER_ABI admission=2 timing_only=1 unchanged_slot=1 call_executed=0 boot_verified=0'
 class Audit(unittest.TestCase):
+    def test_slot_identity_and_observed_history_agree(self):
+        with patch.object(a.old,'inspect',return_value=('verified=1 branch=4 admitted=0',True)):
+            def check(d,h,t,mark):
+                return a.inspect(b'\n'.join((d,h,t,mark)),0)[1]
+            exact_d=D.replace(b'128',b'0').replace(b'queue_time_zero=0',b'queue_time_zero=1')
+            exact_h=H.replace(b'128',b'0')
+            exact_t=T.replace(b'queue_match=0',b'queue_match=1').replace(b'admitted=0',b'admitted=1')
+            exact_a=A.replace(b'admission=2 timing_only=1',b'admission=1 timing_only=0')
+            self.assertTrue(check(exact_d,exact_h,exact_t,exact_a))
+            for kind in (b'0',b'2'):
+                self.assertFalse(check(exact_d.replace(b'slot_kind=1',b'slot_kind='+kind),exact_h,exact_t,exact_a))
+                self.assertFalse(check(exact_d,exact_h.replace(b'initial_slot_kind=1',b'initial_slot_kind='+kind),exact_t,exact_a))
+            # Two nonmatching slot kinds can share mismatch bit zero;
+            # their transition still requires a word-zero change.
+            d=D.replace(b'128',b'129').replace(b'slot_kind=1',b'slot_kind=2')
+            h=H.replace(b'128',b'129').replace(b'initial_slot_kind=1',b'initial_slot_kind=0')
+            denied=A.replace(b'admission=2 timing_only=1 unchanged_slot=1',b'admission=0 timing_only=0 unchanged_slot=0')
+            self.assertFalse(check(d,h,T,denied))
+            self.assertTrue(check(d,h.replace(b'changed=0',b'changed=1'),T,denied))
+            self.assertTrue(check(d,h.replace(b'initial_slot_kind=0',b'initial_slot_kind=2'),T,denied))
+
     def test_independent_policy(self):
         with patch.object(a.old,'inspect',return_value=('verified=1 branch=4 admitted=0',True)):
             def inspect(*rows,rc=0):return a.inspect(b'\n'.join(rows),rc)

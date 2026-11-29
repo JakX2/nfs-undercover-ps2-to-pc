@@ -19,6 +19,11 @@ class ThirdAudit(unittest.TestCase):
                              T.replace(b'queue_match=0',b'queue_match=1').replace(b'admitted=0',b'admitted=1'),
                              A.replace(b'admission=2 timing_only=1',b'admission=1 timing_only=0'),a.third.RESULT))
             self.assertTrue(a.inspect(exact,0)[1])
+            # A full packet match cannot simultaneously identify an empty
+            # current or initial slot, even with a valid return marker.
+            for field in (b'slot_kind=1', b'initial_slot_kind=1'):
+                with self.subTest(field=field):
+                    self.assertFalse(a.inspect(exact.replace(field,field.replace(b'=1',b'=2')),0)[1])
     def test_refused_boundary_cannot_pass(self):
         with patch.object(a.abi,'inspect',return_value=('V1041_ABI_CENSUS verified=1 admission=0 original_transfer_executed=0 boot_verified=0',True)):
             self.assertFalse(a.inspect(b'prior',0)[1])

@@ -19,6 +19,25 @@ def sample(d=DETAIL,h=HISTORY,f=NOT_ADMITTED,a=ABI):
 
 
 class WindowsTransferAbi(unittest.TestCase):
+    def test_each_mismatch_transition_requires_a_changed_word(self):
+        d=DETAIL.replace(b'mismatch_mask=192',b'mismatch_mask=0')
+        h=HISTORY.replace(b'current_mismatch=192',b'current_mismatch=0')
+        a=ABI.replace(b'admission=2 timing_only=1 unchanged_slot=1',
+                      b'admission=1 timing_only=0 unchanged_slot=0')
+        for changed in (1,2,64,128):
+            with self.subTest(changed=changed):
+                self.assertFalse(inspect(sample(d,h.replace(b'changed=0',f'changed={changed}'.encode()),GOOD,a),0)[1])
+        # A real timing-word update can produce a final full match.
+        for changed in (192,194):
+            self.assertTrue(inspect(sample(d,h.replace(b'changed=0',f'changed={changed}'.encode()),GOOD,a),0)[1])
+        d=DETAIL.replace(b'mismatch_mask=192',b'mismatch_mask=193').replace(b'slot_kind=1',b'slot_kind=2')
+        h=HISTORY.replace(b'192',b'193').replace(b'initial_slot_kind=1',b'initial_slot_kind=0')
+        a=ABI.replace(b'admission=2 timing_only=1 unchanged_slot=1',
+                      b'admission=0 timing_only=0 unchanged_slot=0')
+        self.assertFalse(inspect(sample(d,h,NOT_ADMITTED,a),0)[1])
+        self.assertTrue(inspect(sample(d,h.replace(b'changed=0',b'changed=1'),NOT_ADMITTED,a),0)[1])
+        self.assertTrue(inspect(sample(d,h.replace(b'initial_slot_kind=0',b'initial_slot_kind=2'),NOT_ADMITTED,a),0)[1])
+
     def test_timing_tail_is_a_classification_not_transfer_execution(self):
         row,ok=inspect(sample(),0)
         self.assertTrue(ok,row)

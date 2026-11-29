@@ -26,6 +26,13 @@ def inspect(raw,rc):
                            0<=changed<=255 and 1<=samples<=8192 and current==mask and
                            not ((initial^current)&~changed) and match==int(mask==0) and
                            legacy==int(typ and idle and match and callback) and
+                           # Packet word zero is the channel. An occupied
+                           # slot matches it in both history snapshots.
+                           (slot==1)==(not bool(mask&1)) and
+                           (initial_slot==1)==(not bool(initial&1)) and
+                           # If word zero never changed, its classification
+                           # cannot change between empty and another slot.
+                           (bool(changed&1) or slot==initial_slot) and
                            # The two time words cannot be different when
                            # both complete tails are zero. When there is no
                            # timing mismatch their zero summaries must agree.
