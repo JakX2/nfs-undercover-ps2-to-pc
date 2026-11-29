@@ -21,7 +21,7 @@ REQUIRED_HANDLER=(
 )
 
 def preflight(root:Path,host:Path)->None:
-    if (type(root) is not Path or type(host) is not Path or
+    if (not isinstance(root,Path) or not isinstance(host,Path) or
             not root.is_dir() or root.is_symlink() or
             not host.is_dir() or host.is_symlink()):
         raise ValueError('Windows V954 source root')
