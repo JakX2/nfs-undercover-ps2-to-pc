@@ -21,7 +21,8 @@ same-process Windows prefix auditor, then accepts exactly one terminal:
   admission using V981's four-predicate rule, without executing the call.
 
 The read-only auditor requires zero process exit, bounded visits, exactly
-one ordered branch, preserved SI token, 38 saved CPU fields and explicit
+one ordered branch with no intervening host/guest log records, preserved
+SI token, 38 saved CPU fields and explicit
 `call_executed=0 boot_verified=0`. It rejects extra versioned-stage
 records, duplicate/forged results, invalid admission flags and timeouts.
 
@@ -41,7 +42,8 @@ translation, private execution, or artifact publication. The V995
 installer additionally stages the exact, publicly authored V796 callback
 identity header when it is absent from the private generated runtime
 tree; existing mismatched or symlinked headers are refused. On a
-failed install, it removes only a header that it staged itself.
+failed install or incomplete write, it removes only a header that it
+staged itself after closing the file handle.
 The owner wrapper is connected only to the independently gated
 `wii-v995-windows-original-success.yml` workflow. Its private job
 requires `vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'` and an explicit

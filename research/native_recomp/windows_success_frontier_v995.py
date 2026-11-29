@@ -52,7 +52,10 @@ def inspect(raw: bytes, rc: int, timed_out: bool = False) -> tuple[str, bool]:
             )
             tail = rows[i + 1:]
             scoped = [line for line in tail if line.startswith(SUFFIX_SCOPED)]
-            if rc == 0 and prefix_valid and tail and scoped and tail[-1] == scoped[-1]:
+            # The post-ACK success branch is terminal. Unlike the long
+            # startup prefix, its suffix cannot contain unrelated host
+            # chatter, whitespace records, or another unscoped event.
+            if rc == 0 and prefix_valid and tail and tail == scoped:
                 if len(scoped) == 1:
                     matched = CALLBACK_RESULT.fullmatch(scoped[0])
                     if matched:

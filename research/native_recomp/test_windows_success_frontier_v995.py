@@ -35,6 +35,9 @@ class WindowsSuccessFrontierAudit(unittest.TestCase):
                 self.assertIn('call_executed=0 boot_verified=0', row)
         self.assertIn('original_callback_frontier=1', inspect(callback_sample(), 0)[0])
         self.assertIn('original_transfer_callsite=1', inspect(transfer_sample(), 0)[0])
+        # These exact two native terminal shapes must remain accepted.
+        self.assertTrue(inspect(callback_sample(), 0)[1])
+        self.assertTrue(inspect(transfer_sample(), 0)[1])
 
     def test_callback_identity_and_alignment_are_classified(self):
         for cls, aligned in product(range(1, 5), (0, 1)):
@@ -74,6 +77,11 @@ class WindowsSuccessFrontierAudit(unittest.TestCase):
             direct + FRONTIER + b'\n', direct + CALLBACK + b'\n',
             good + CALLBACK + b'\n', good + TIME + b'\n',
             good + b'EXTRA_NATIVE_ACTIVITY\n', direct + b'EXTRA_NATIVE_ACTIVITY\n',
+            v993_sample() + b'EXTRA_NATIVE_ACTIVITY\n' + CALLBACK + b'\n',
+            v993_sample() + TIME + b'\n' + b'EXTRA_NATIVE_ACTIVITY\n' + FRONTIER + b'\n',
+            v993_sample() + b'\n' + CALLBACK + b'\n',
+            v993_sample() + b' \n' + TIME + b'\n' + FRONTIER + b'\n',
+            v993_sample() + b'GUEST_NATIVE_EVENT\n' + CALLBACK + b'\n',
             good.replace(b'target_class=2', b'target_class=0'),
             good.replace(b'target_class=2', b'target_class=5'),
             good.replace(b'aligned=1', b'aligned=2'),

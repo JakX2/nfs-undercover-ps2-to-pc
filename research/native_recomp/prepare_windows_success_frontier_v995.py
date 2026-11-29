@@ -47,7 +47,10 @@ def stage_callback_identity(root: Path, host: Path = HERE) -> Path | None:
     try:
         with target.open('xb') as f:
             created = True
-            f.write(data)
+            if f.write(data) != len(data):
+                raise ValueError('Windows V995 callback identity')
+        if target.read_bytes() != data:
+            raise ValueError('Windows V995 callback identity')
     except Exception:
         if created:
             target.unlink(missing_ok=True)
