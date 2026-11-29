@@ -17,6 +17,9 @@ LANES=(
     ('wii-v970-windows-original-post-ack.yml','v970',
      ('--owner-native-rfi','--owner-native-second-vector','--owner-native-second-dispatch',
       '--owner-native-second-ack','--owner-native-post-ack')),
+    ('wii-v975-windows-original-time.yml','v975',
+     ('--owner-native-rfi','--owner-native-second-vector','--owner-native-second-dispatch',
+      '--owner-native-second-ack','--owner-native-post-ack','--owner-native-second-time')),
 )
 
 class WindowsOwnerIsolation(unittest.TestCase):
@@ -46,10 +49,10 @@ class WindowsOwnerIsolation(unittest.TestCase):
 
     def test_existing_v949_original_windows_lane_has_no_ack_optin(self):
         original=(WORKFLOWS/'wii-v949-windows-original-second-vector.yml').read_text(encoding='utf-8')
-        for flag in ('--owner-native-second-dispatch','--owner-native-second-ack','--owner-native-post-ack'):
+        for flag in ('--owner-native-second-dispatch','--owner-native-second-ack','--owner-native-post-ack','--owner-native-second-time'):
             self.assertNotIn(flag,original)
         matrix=(WORKFLOWS/'wii-windows-si-continuous.yml').read_text(encoding='utf-8')
-        for flag in ('--owner-native-second-vector','--owner-native-second-dispatch','--owner-native-second-ack','--owner-native-post-ack'):
+        for flag in ('--owner-native-second-vector','--owner-native-second-dispatch','--owner-native-second-ack','--owner-native-post-ack','--owner-native-second-time'):
             self.assertNotIn(flag,matrix)
 
 if __name__=='__main__':

@@ -43,5 +43,22 @@ class WindowsSecondTimeBuild(unittest.TestCase):
             with self.subTest(file=file):
                 self.assertNotIn('--owner-native-second-time',workflow)
 
+    def test_owner_original_workflow_is_private_and_strictly_opt_in(self):
+        workflow=(HERE.parent.parent/'.github/workflows/wii-v975-windows-original-time.yml').read_text(encoding='utf-8')
+        self.assertIn('  workflow_dispatch:',workflow)
+        self.assertIn('  push:',workflow)
+        self.assertIn('needs: source-gates',workflow)
+        self.assertIn("vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",workflow)
+        self.assertIn("github.event_name == 'push'",workflow)
+        self.assertIn("contains(github.event.head_commit.message, '[v975-owner-run]')",workflow)
+        self.assertIn('--owner-native-rfi --owner-native-second-vector --owner-native-second-dispatch --owner-native-second-ack --owner-native-post-ack --owner-native-second-time',workflow)
+        self.assertIn('WII_ORIGINAL_DOL_ID',workflow)
+        self.assertIn('WII_ORIGINAL_ELF_ID',workflow)
+        self.assertIn('V975_WINDOWS_SECOND_TIME_ROUTE installed=0 reason=',workflow)
+        self.assertIn('Remove original inputs and generated code',workflow)
+        self.assertIn('if: always()',workflow)
+        self.assertIn('cancel-in-progress: false',workflow)
+        self.assertNotIn('upload-artifact',workflow)
+
 if __name__=='__main__':
     unittest.main()

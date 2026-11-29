@@ -8,6 +8,7 @@ on:
       - '.github/workflows/wii-v954-windows-original-dispatch.yml'
       - '.github/workflows/wii-v960-windows-original-second-ack.yml'
       - '.github/workflows/wii-v970-windows-original-post-ack.yml'
+      - '.github/workflows/wii-v975-windows-original-time.yml'
       - 'research/native_recomp/test_windows_owner_gates_v974.py'
 permissions:
   contents: read
