@@ -65,12 +65,14 @@ class WindowsSuccessWirelessReturn(unittest.TestCase):
                     'original_wireless_return=0 token_held=0 boot_verified=0'),row)
 
     def test_forged_predecessors_and_reordering_refused(self):
+        # Fail if the shared callback witness changes and this mutation becomes inert.
+        self.assertNotEqual(CALLBACK, CALLBACK.replace(b'writes=8',b'writes=9'))
         damaged=(
             SUCCESS.replace(THIRD,b'V1028_THIRD_RETURN original_transfer=0'),
             SUCCESS.replace(b'changed=0',b'changed=1',1),
             SUCCESS.replace(HANDOFF,HANDOFF.replace(b'first=1',b'first=0')),
             SUCCESS.replace(ALARM,ALARM.replace(b'token=3',b'token=2')),
-            SUCCESS.replace(CALLBACK,CALLBACK.replace(b'writes=4',b'writes=5')),
+            SUCCESS.replace(CALLBACK,CALLBACK.replace(b'writes=8',b'writes=9')),
             SUCCESS.replace(TIME,TIME.replace(b'polls=1',b'polls=0')),
             SUCCESS.replace(FRONTIER,FRONTIER.replace(b'visits=17',b'visits=4')),
             SUCCESS.replace(FRONTIER,FRONTIER.replace(b'writes=3',b'writes=1')),

@@ -65,12 +65,14 @@ class WindowsSuccessWirelessFrontier(unittest.TestCase):
                     'original_wireless_frontier=0 wireless_call_executed=0 boot_verified=0'),row)
 
     def test_prior_original_code_proof_cannot_be_forged(self):
+        # Fail if the shared callback witness changes and this mutation becomes inert.
+        self.assertNotEqual(CALLBACK, CALLBACK.replace(b'writes=8',b'writes=9'))
         damaged=(
             SUCCESS.replace(THIRD,b'V1028_THIRD_RETURN original_transfer=0'),
             SUCCESS.replace(b'changed=0',b'changed=1'),
             SUCCESS.replace(HANDOFF,HANDOFF.replace(b'first=1',b'first=0')),
             SUCCESS.replace(ALARM,ALARM.replace(b'token=3',b'token=2')),
-            SUCCESS.replace(CALLBACK,CALLBACK.replace(b'writes=4',b'writes=5')),
+            SUCCESS.replace(CALLBACK,CALLBACK.replace(b'writes=8',b'writes=9')),
             SUCCESS.replace(TIME,TIME.replace(b'leaves=3',b'leaves=2')),
             SUCCESS.replace(ALARM,ALARM+b'\n'+ALARM),
             SUCCESS.replace(CALLBACK,CALLBACK+b'\n'+CALLBACK),
