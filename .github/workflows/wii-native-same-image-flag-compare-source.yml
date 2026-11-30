@@ -2,11 +2,13 @@ name: Wii Native Same-Image Trace Flag Comparator (Original-Free)
 on:
   workflow_dispatch:
   push:
-    branches: [research/wii-native-recomp-preflight]
+    branches: [research/wii-native-recomp-preflight, experiment/wii-trace-only-same-image]
     paths:
       - '.github/workflows/wii-native-same-image-flag-compare-source.yml'
       - 'research/native_recomp/same_image_flag_compare.py'
       - 'research/native_recomp/test_same_image_flag_compare.py'
+      - 'research/native_recomp/same_image_trace_only_control.py'
+      - 'research/native_recomp/test_same_image_trace_only_control.py'
       - 'research/native_recomp/SAME_IMAGE_FLAG_COMPARISON.md'
       - 'research/native_recomp/windows_full_build_v426.py'
 permissions:
@@ -31,4 +33,6 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -s research/native_recomp -p test_same_image_flag_compare.py -v
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python -m unittest discover -s research/native_recomp -p test_same_image_trace_only_control.py -v
           if ($LASTEXITCODE -ne 0) { exit 1 }

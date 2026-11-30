@@ -84,3 +84,39 @@ while accepting a repeat of the same route. This is a true native C++
 witness integration test, **not an execution of proprietary game code**.
 The C++ fixture and standalone helper are built on both Windows and Linux
 by `test_frontier_ordered_path_v1420.py` in the existing source-only CI.
+
+## Proposed non-output/fully-output trace-call control (experimental)
+
+The [pinned NWiiRecomp runtime](https://github.com/BlackLineInteractive/NWiiRecomp/blob/595f176f1d24cc54ff2e8389feed12d7fb553cc2/nWiiRuntime/src/core/os_hle_stubs.cpp)
+reads `NWII_TRACE_ONLY` as a hexadecimal set. Its `trace_call()` returns
+before `std::cout` whenever the incoming function address is absent
+from that set. Thus `NWII_TRACE_CALLS=1 NWII_TRACE_ONLY=FFFFFFFF`
+runs the **trace-call dispatch path while suppressing ordinary
+per-function output** (provided no translated function is rooted at
+the chosen sentinel; the private log must be checked). This supplies
+a useful third same-image diagnostic mode for unresolved
+[issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41):
+
+- `off`: `NWII_TRACE_CALLS=0`, `NWII_TRACE_ONLY` unset
+- `quiet`: `NWII_TRACE_CALLS=1`, `NWII_TRACE_ONLY=FFFFFFFF`
+- `full`: `NWII_TRACE_CALLS=1`, `NWII_TRACE_ONLY` unset
+
+`same_image_trace_only_control.compare_trace_output()` is a
+**default-off original-free helper** that runs these three conditions
+serially on **one already built, instrumented private executable and
+identical DOL/config**, with bounded per-condition private scratch,
+input SHA-256 integrity before/after every run, fixed deadlines and
+redacted results. It marks `comparable=1` only with valid non-timeout
+native-scope reports, bounded private logs, no observed canonical
+`[CALL]` row in the quiet condition, and at least one canonical
+`[CALL]` row in full mode. Buffered output or an observer's deliberate
+`std::_Exit()` can hide emitted rows, so absence of a log row is NOT
+proof that a call never occurred. Different results would not by
+themselves establish causal timing or guest-state effects; repeat in
+reverse order if warranted.
+
+The helper does not compile an executable, stage original files,
+create an owner CI job, or automatically execute original code.
+Only the synthetic Windows/Ubuntu source CI is enabled on the
+isolated experiment branch. A future original owner test must be
+explicitly approved after V1421's authenticated result.
