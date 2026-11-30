@@ -71,7 +71,7 @@ class ThirdAckTree(unittest.TestCase):
         (root/'main_output.cpp').write_text(''.join(f'case 0x{a:X}: fn_{a:X}(ctx); break;\n' for a in (handler,save,helper)))
         return (spans,edges,rows,base),dest
     @staticmethod
-    def snapshot(root):return {str(p.relative_to(root)):p.read_bytes() for p in root.rglob('*') if p.is_file()}
+    def snapshot(root):return {p.relative_to(root).as_posix():p.read_bytes() for p in root.rglob('*') if p.is_file()}
     def run_install(self,root,data):
         with patch.object(installer,'metadata',return_value=data[0]):
             installer.install(b'',b'',root,Path(installer.__file__).parent)
