@@ -209,5 +209,83 @@ class NativeTrace(unittest.TestCase):
             self.assertFalse(private.exists())
 
 
+    def test_compiled_rewritten_owner_header_exit(self):
+        # The lexical rewrite must also compile and capture the *actual*
+        # rewritten inline header path. No game code or assets are involved.
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)/'generated'
+            runtime=root/'nWiiRuntime'
+            include=runtime/'include'
+            (runtime/'src').mkdir(parents=True)
+            (include/'runtime').mkdir(parents=True)
+            tracer=include/'runtime/call_trace.h'
+            tracer.write_bytes((HERE/'call_trace.h').read_bytes())
+            header=include/'undercover/wii_second_ack_live_v958.h'
+            header.parent.mkdir(parents=True)
+            header.write_text(
+                '#pragma once\n'
+                '#include <cstdint>\n'
+                '#include <cstdlib>\n'
+                'struct CPU {std::uint32_t pc;std::uint32_t lr;};\n'
+                '[[noreturn]] inline void synthetic_observer(CPU& ctx) {\n'
+                '    NWII_TRACE_SCOPE(0x80006000u,ctx,0);\n'
+                '    std::_Exit(23);\n'
+                '}\n',
+                encoding='utf-8')
+            (root/'output_0.cpp').write_text('void unused_shard() {}\n',encoding='utf-8')
+            (root/'main_output.cpp').write_text(
+                '#include "undercover/wii_second_ack_live_v958.h"\n'
+                'int main() {CPU ctx{0x80006000u,0x80006004u}; '
+                'synthetic_observer(ctx);}\n',encoding='utf-8')
+            self.assertEqual(exits.install(root,require_owner=True),1)
+            patched=header.read_text(encoding='utf-8')
+            self.assertTrue(patched.startswith('#include "runtime/call_trace.h"\n'))
+            self.assertIn('NWII_TRACE_EXIT(23)',patched)
+            self.assertNotIn('std::_Exit(23)',patched)
+            self.assertIn('std::_Exit(code)',tracer.read_text(encoding='utf-8'))
+            cmake=root/'CMakeLists.txt'
+            lines=[
+                'cmake_minimum_required(VERSION 3.20)',
+                'project(RewrittenNativeTrace LANGUAGES CXX)',
+                'set(CMAKE_CXX_STANDARD 20)',
+                'set(CMAKE_CXX_STANDARD_REQUIRED ON)',
+            ]
+            for name,flag in (('trace_on',1),('trace_off',0)):
+                lines.extend((
+                    f'add_executable({name} "{(root/"main_output.cpp").as_posix()}")',
+                    f'target_include_directories({name} PRIVATE "{include.as_posix()}")',
+                    f'target_compile_definitions({name} PRIVATE NWII_CALL_TRACE={flag})',
+                ))
+            cmake.write_text('\n'.join(lines)+'\n',encoding='utf-8')
+            args=['cmake','-S',str(root),'-B',str(root/'build')]
+            if os.name=='nt':args+=['-G','Visual Studio 17 2022','-A','x64']
+            p=subprocess.run(args,capture_output=True,timeout=90)
+            self.assertEqual(p.returncode,0,(p.stdout+p.stderr).decode(errors='replace')[-2000:])
+            p=subprocess.run(
+                ['cmake','--build',str(root/'build'),'--config','Release','--parallel','2'],
+                capture_output=True,timeout=180)
+            self.assertEqual(p.returncode,0,(p.stdout+p.stderr).decode(errors='replace')[-4000:])
+            private=root/'native_trace.private.txt'
+            env=os.environ.copy()
+            env.update(NWII_TRACE='1',NWII_TRACE_OUT=str(root))
+            for name,flag,expected in (('trace_on','1',True),
+                                       ('trace_on','0',False),
+                                       ('trace_off','1',False)):
+                with self.subTest(target=name,enable=flag):
+                    exe=root/'build'/('Release/'+name+'.exe' if os.name=='nt' else name)
+                    self.assertTrue(exe.is_file(),str(exe))
+                    env['NWII_TRACE']=flag
+                    p=subprocess.run([exe],env=env,capture_output=True,timeout=15)
+                    self.assertEqual(p.returncode,23,p.stdout+p.stderr)
+                    self.assertNotIn(b'0x8000',p.stdout)
+                    self.assertEqual(private.exists(),expected)
+                    if expected:
+                        report=private.read_text(encoding='utf-8')
+                        self.assertIn('stop=explicit_nonzero code=23',report)
+                        self.assertIn('last=enter depth=1',report)
+                        self.assertIn('frame0=0x80006000',report)
+                        private.unlink()
+
+
 if __name__=='__main__':
     unittest.main()
