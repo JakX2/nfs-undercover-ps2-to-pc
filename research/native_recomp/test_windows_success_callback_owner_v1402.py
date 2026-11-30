@@ -77,11 +77,11 @@ class WindowsCallbackOwner(unittest.TestCase):
 
     def test_owner_build_checks_arming_before_native_config_and_launch(self):
         source=inspect.getsource(build)
-        self.assertIn('callback_activation_contract(generated)',source)
-        self.assertIn('callback_activation_contract(generated,env)',source)
-        self.assertLess(source.index('callback_activation_contract(generated)'),
+        self.assertIn('callback_activation_contract(generated,include_time=owner_native_success_time)',source)
+        self.assertIn('callback_activation_contract(generated,env,include_time=owner_native_success_time)',source)
+        self.assertLess(source.index('callback_activation_contract(generated,include_time=owner_native_success_time)'),
                         source.index("run_stage('native_config'"))
-        self.assertLess(source.index('callback_activation_contract(generated,env)'),
+        self.assertLess(source.index('callback_activation_contract(generated,env,include_time=owner_native_success_time)'),
                         source.index("rc=command([exe,dol,config]"))
 
     def test_owner_wrapper_requires_all_prior_original_evidence(self):

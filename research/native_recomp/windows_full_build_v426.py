@@ -219,7 +219,8 @@ def run_stage(name,args,work,seconds,**kwargs):
         raise BuildError(name+'_'+reason)
     print(f'V426_WINDOWS_STAGE stage={name} passed=1',flush=True)
 
-def callback_activation_contract(generated: Path, env: dict[str, str] | None = None) -> None:
+def callback_activation_contract(generated: Path, env: dict[str, str] | None = None,
+                                 *, include_time: bool = False) -> None:
     """Fail closed if the private V1402 native route cannot be activated.
 
     Recheck the independently installed metadata before MSVC linking, and
@@ -241,6 +242,10 @@ def callback_activation_contract(generated: Path, env: dict[str, str] | None = N
         '#define UNDERCOVER_V1048_PRIVATE_THIRD_ALARM 1\n',
         '#define UNDERCOVER_V1095_PRIVATE_AFTER_ALARM 1\n',
     )
+    if type(include_time) is not bool:
+        raise BuildError('success_callback_activation')
+    if include_time:
+        macros += ('#define UNDERCOVER_V1103_PRIVATE_POSTALARM_TIME 1\n',)
     if any(private.count(m)!=1 for m in macros):
         raise BuildError('success_callback_activation')
     if env is not None:
@@ -250,6 +255,8 @@ def callback_activation_contract(generated: Path, env: dict[str, str] | None = N
             'UNDERCOVER_V1048_THIRD_ALARM',
             'UNDERCOVER_V1095_AFTER_ALARM',
         )
+        if include_time:
+            required += ('UNDERCOVER_V1103_POSTALARM_TIME',)
         if (type(env) is not dict or
                 any(env.get(k)!='1' for k in required)):
             raise BuildError('success_callback_activation')
@@ -645,7 +652,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
     if not legacy_loader:
         run_stage('strict_runtime_loader',[sys.executable,HOST/'apply_dol_loader_v431.py',generated],work,60)
     if owner_native_success_callback:
-        callback_activation_contract(generated)
+        callback_activation_contract(generated,include_time=owner_native_success_time)
     out=work/'native-build'
     run_stage('native_config',['cmake','-S',generated,'-B',out,*gen,'-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG /bigobj /utf-8 /Zc:__cplusplus /DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+('0' if legacy_ticks else '1'),'-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG'],work,600)
     run_stage('native_build',['cmake','--build',out,'--config','Release','--target','UndercoverWiiLocal','--parallel','2'],work,5400)
@@ -717,7 +724,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                                                                         if owner_native_success_dispatch:
                                                                             env['UNDERCOVER_V1158_HELD_DISPATCH']='1'
     if owner_native_success_callback:
-        callback_activation_contract(generated,env)
+        callback_activation_contract(generated,env,include_time=owner_native_success_time)
     if requires_exi_profile(scope):
         profile=launch/'exi-test-profile.txt'
         sram=sram_fixture() if requires_sram_profile(scope) else bytes(64)

@@ -38,3 +38,17 @@ the composition and default-off guard, not game execution.
 Original V1401 and V1402 owner-return evidence remains a prerequisite
 before this lane is deliberately run. This work does not reach original
 `main()`, a frame, frontend, or gameplay.
+
+
+## V1403 compile-and-run activation proof (source-only)
+
+The owner Windows build's private activation check now extends from V1402
+to V1403 when the owner_native_success_time mode is selected. Before
+MSVC linking, it requires the V1103 private OS-time observer macro exactly
+once in the fully composed owner-private header in addition to the V1028,
+V1049, V1400, V1048 and V1095 predecessor chain. Before launching the
+translated original image, it also requires the exact V1103 runtime
+environment flag. This is a fixed host-only refusal for a missing/malformed
+time route, not a game-execution witness. Original-free tests cover the
+missing/duplicate macro, disabled runtime flag, invalid extension flag and
+both pre-execution ordering seams. The V1402 owner mode remains unchanged.

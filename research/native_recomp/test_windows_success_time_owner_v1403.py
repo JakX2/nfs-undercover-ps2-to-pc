@@ -3,8 +3,9 @@
 import inspect
 from pathlib import Path
 import unittest
+from tempfile import TemporaryDirectory
 
-from windows_full_build_v426 import build
+from windows_full_build_v426 import build,callback_activation_contract,BuildError
 import windows_success_time_full_build_v1403 as owner
 import windows_success_time_v1403 as audit
 
@@ -30,6 +31,61 @@ class WindowsTimeOwner(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker,src)
         self.assertFalse(audit.inspect(b'',0)[1])
+
+    def test_time_extension_requires_private_macro_and_host_launch_flag(self):
+        with TemporaryDirectory() as td:
+            root=Path(td)
+            directory=root/'nWiiRuntime/include/undercover'
+            directory.mkdir(parents=True)
+            file=directory/'v958_private_second_ack.h'
+            predecessors=(
+                '#define UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE 1\n',
+                '#define UNDERCOVER_V1049_PRIVATE_ABI_PROVEN 1\n',
+                '#define UNDERCOVER_V1400_PRIVATE_SUCCESS_THIRD 1\n',
+                '#define UNDERCOVER_V1048_PRIVATE_THIRD_ALARM 1\n',
+                '#define UNDERCOVER_V1095_PRIVATE_AFTER_ALARM 1\n',
+            )
+            time_macro='#define UNDERCOVER_V1103_PRIVATE_POSTALARM_TIME 1\n'
+            flags=dict.fromkeys((
+                'UNDERCOVER_V1028_THIRD_TRANSFER',
+                'UNDERCOVER_V1400_SUCCESS_THIRD',
+                'UNDERCOVER_V1048_THIRD_ALARM',
+                'UNDERCOVER_V1095_AFTER_ALARM',
+            ),'1')
+            file.write_text('#pragma once\n'+''.join(predecessors),encoding='utf-8')
+            callback_activation_contract(root,flags)
+            with self.assertRaisesRegex(BuildError,'success_callback_activation'):
+                callback_activation_contract(root,flags,include_time=True)
+            file.write_text('#pragma once\n'+''.join(predecessors)+time_macro,encoding='utf-8')
+            callback_activation_contract(root,include_time=True)
+            callback_activation_contract(root,flags)
+            with self.assertRaisesRegex(BuildError,'success_callback_activation'):
+                callback_activation_contract(root,flags,include_time=True)
+            time_flags=flags|{'UNDERCOVER_V1103_POSTALARM_TIME':'1'}
+            callback_activation_contract(root,time_flags,include_time=True)
+            for bad in ('0','true','',None):
+                altered=time_flags.copy()
+                if bad is None:
+                    altered.pop('UNDERCOVER_V1103_POSTALARM_TIME')
+                else:
+                    altered['UNDERCOVER_V1103_POSTALARM_TIME']=bad
+                with self.subTest(bad=bad),self.assertRaisesRegex(
+                        BuildError,'success_callback_activation'):
+                    callback_activation_contract(root,altered,include_time=True)
+            file.write_text('#pragma once\n'+''.join(predecessors)+time_macro*2,encoding='utf-8')
+            with self.assertRaisesRegex(BuildError,'success_callback_activation'):
+                callback_activation_contract(root,time_flags,include_time=True)
+            with self.assertRaisesRegex(BuildError,'success_callback_activation'):
+                callback_activation_contract(root,time_flags,include_time=1)
+
+    def test_time_activation_is_checked_before_link_and_launch(self):
+        source=inspect.getsource(build)
+        self.assertIn('callback_activation_contract(generated,include_time=owner_native_success_time)',source)
+        self.assertIn('callback_activation_contract(generated,env,include_time=owner_native_success_time)',source)
+        self.assertLess(source.index('callback_activation_contract(generated,include_time=owner_native_success_time)'),
+                        source.index("run_stage('native_config'"))
+        self.assertLess(source.index('callback_activation_contract(generated,env,include_time=owner_native_success_time)'),
+                        source.index("rc=command([exe,dol,config]"))
 
     def test_wrapper_requires_entire_same_process_owner_chain(self):
         src=inspect.getsource(owner.main)
