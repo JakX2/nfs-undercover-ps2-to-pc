@@ -26,6 +26,11 @@
      !defined(UNDERCOVER_V1175_PRIVATE_ACK_HELPER))
 #error "Original V1461 ACK helper compile activation missing"
 #endif
+#if defined(UNDERCOVER_V1462_EXPECT_ACK_CALLBACK) && \
+    (!defined(UNDERCOVER_V1461_EXPECT_HELPER) || \
+     !defined(UNDERCOVER_V1180_PRIVATE_ACK_CALLBACK))
+#error "Original V1462 ACK callback compile activation missing"
+#endif
 #ifdef UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE
 #include "wii_third_si_transfer_v1028.h"
 #ifdef UNDERCOVER_V1048_PRIVATE_THIRD_ALARM

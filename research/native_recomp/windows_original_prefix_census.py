@@ -26,9 +26,10 @@ from windows_success_rfi_v1440 import inspect as rfi, VECTOR
 from windows_success_dispatch_v1450 import inspect as dispatch, DISPATCH
 from windows_success_ack_v1460 import inspect as ack, ACK
 from windows_success_ack_helper_v1461 import inspect as helper, HELPER
+from windows_success_ack_callback_v1462 import inspect as ack_callback, callback_line_valid
 
-# The only dynamic terminal is V1095: its original-label authenticated
-# suffix count is a canonical 1..256 integer. All other terminals are exact.
+# V1095 suffix and V1180 nested callback visits are original-label authenticated
+# bounded 1..256 values; all other terminals have exact byte witnesses.
 STAGES = (
     ('v1400', THIRD_RESULT, third),
     ('v1401', ALARM, alarm),
@@ -42,6 +43,7 @@ STAGES = (
     ('v1450', DISPATCH, dispatch),
     ('v1460', ACK, ack),
     ('v1461', HELPER, helper),
+    ('v1462', callback_line_valid, ack_callback),
 )
 
 

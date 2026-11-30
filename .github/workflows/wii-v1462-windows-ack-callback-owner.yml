@@ -1,0 +1,249 @@
+name: Wii V1462 Original Windows Third SI Post-ACK Callback Frontier
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-v1450-windows-dispatch-owner.yml'
+      - '.github/workflows/wii-v1460-windows-ack-owner.yml'
+      - '.github/workflows/wii-v1461-windows-ack-helper-owner.yml'
+      - '.github/workflows/wii-v1462-windows-ack-callback-owner.yml'
+      - 'research/native_recomp/README_V995_WINDOWS_SUCCESS_FRONTIER.md'
+      - 'research/native_recomp/README_V1400_WINDOWS_SUCCESS_THIRD.md'
+      - 'research/native_recomp/test_windows_success_transfer_abi.py'
+      - 'research/native_recomp/windows_success_third_v1400.py'
+      - 'research/native_recomp/test_windows_success_third_v1400.py'
+      - 'research/native_recomp/test_windows_success_third_build_v1400.py'
+      - 'research/native_recomp/prepare_windows_success_third_v1400.py'
+      - 'research/native_recomp/prepare_v1029_third_transfer.py'
+      - 'research/native_recomp/audit_transfer_abi_liveness_v1042.py'
+      - 'research/native_recomp/wii_second_ack_live_v958.h'
+      - 'research/native_recomp/windows_success_frontier_v995.py'
+      - 'research/native_recomp/windows_transfer_abi_v1040.py'
+      - 'research/native_recomp/windows_success_third_full_build_v1400.py'
+      - 'research/native_recomp/windows_success_alarm_full_build_v1401.py'
+      - 'research/native_recomp/windows_success_alarm_v1401.py'
+      - 'research/native_recomp/test_windows_success_alarm_v1401.py'
+      - 'research/native_recomp/test_windows_success_alarm_build_v1401.py'
+      - 'research/native_recomp/test_windows_success_alarm_owner_v1401.py'
+      - 'research/native_recomp/prepare_windows_success_alarm_v1401.py'
+      - 'research/native_recomp/prepare_v1048_third_alarm.py'
+      - 'research/native_recomp/prepare_v786_alarm_return.py'
+      - 'research/native_recomp/prepare_v789_alarm_suffix.py'
+      - 'research/native_recomp/README_V1401_WINDOWS_ALARM.md'
+      - 'research/native_recomp/README_V1402_WINDOWS_CALLBACK.md'
+      - 'research/native_recomp/README_V1403_WINDOWS_TIME.md'
+      - 'research/native_recomp/windows_success_time_v1403.py'
+      - 'research/native_recomp/prepare_windows_success_time_v1403.py'
+      - 'research/native_recomp/windows_success_time_full_build_v1403.py'
+      - 'research/native_recomp/test_windows_success_time_v1403.py'
+      - 'research/native_recomp/test_windows_success_time_build_v1403.py'
+      - 'research/native_recomp/test_windows_success_time_owner_v1403.py'
+      - 'research/native_recomp/prepare_v1106_postalarm_time.py'
+      - 'research/native_recomp/README_V1420_WINDOWS_WIRELESS_FRONTIER.md'
+      - 'research/native_recomp/windows_success_wireless_frontier_v1420.py'
+      - 'research/native_recomp/test_windows_success_wireless_frontier_v1420.py'
+      - 'research/native_recomp/prepare_windows_success_frontier_v1420.py'
+      - 'research/native_recomp/test_windows_success_frontier_build_v1420.py'
+      - 'research/native_recomp/windows_success_wireless_frontier_full_build_v1420.py'
+      - 'research/native_recomp/test_windows_success_wireless_owner_build_v1421.py'
+      - 'research/native_recomp/README_V1421_WINDOWS_WIRELESS_RETURN.md'
+      - 'research/native_recomp/V1421_WIRELESS_OWNER_STAGING.md'
+      - 'research/native_recomp/windows_success_wireless_return_v1421.py'
+      - 'research/native_recomp/test_windows_success_wireless_return_v1421.py'
+      - 'research/native_recomp/prepare_windows_success_wireless_v1421.py'
+      - 'research/native_recomp/test_windows_success_wireless_build_v1421.py'
+      - 'research/native_recomp/windows_success_wireless_full_build_v1421.py'
+      - 'research/native_recomp/README_V1422_WINDOWS_SUFFIX.md'
+      - 'research/native_recomp/windows_success_suffix_v1422.py'
+      - 'research/native_recomp/test_windows_success_suffix_v1422.py'
+      - 'research/native_recomp/prepare_windows_success_suffix_v1422.py'
+      - 'research/native_recomp/test_windows_success_suffix_owner_build_v1422.py'
+      - 'research/native_recomp/windows_success_suffix_full_build_v1422.py'
+      - 'research/native_recomp/README_V1430_WINDOWS_HANDLER_RETURN.md'
+      - 'research/native_recomp/windows_success_handler_return_v1430.py'
+      - 'research/native_recomp/test_windows_success_handler_return_v1430.py'
+      - 'research/native_recomp/prepare_windows_success_handler_return_v1430.py'
+      - 'research/native_recomp/test_windows_success_handler_owner_build_v1430.py'
+      - 'research/native_recomp/windows_success_handler_full_build_v1430.py'
+      - 'research/native_recomp/README_V1440_WINDOWS_THIRD_RFI.md'
+      - 'research/native_recomp/windows_success_rfi_v1440.py'
+      - 'research/native_recomp/test_windows_success_rfi_v1440.py'
+      - 'research/native_recomp/prepare_windows_success_rfi_v1440.py'
+      - 'research/native_recomp/test_windows_success_rfi_owner_build_v1440.py'
+      - 'research/native_recomp/windows_success_rfi_full_build_v1440.py'
+      - 'research/native_recomp/README_V1450_WINDOWS_THIRD_DISPATCH.md'
+      - 'research/native_recomp/windows_success_dispatch_v1450.py'
+      - 'research/native_recomp/windows_success_ack_v1460.py'
+      - 'research/native_recomp/windows_success_ack_helper_v1461.py'
+      - 'research/native_recomp/windows_success_ack_callback_v1462.py'
+      - 'research/native_recomp/prepare_windows_success_ack_callback_v1462.py'
+      - 'research/native_recomp/windows_success_ack_callback_full_build_v1462.py'
+      - 'research/native_recomp/test_windows_success_ack_callback_v1462.py'
+      - 'research/native_recomp/README_V1462_WINDOWS_ACK_CALLBACK.md'
+      - 'research/native_recomp/audit_v1182_ack_callback.py'
+      - 'research/native_recomp/prepare_windows_success_ack_helper_v1461.py'
+      - 'research/native_recomp/windows_success_ack_helper_full_build_v1461.py'
+      - 'research/native_recomp/test_windows_success_ack_helper_v1461.py'
+      - 'research/native_recomp/README_V1461_WINDOWS_ACK_HELPER.md'
+      - 'research/native_recomp/prepare_v1176_ack_helper.py'
+      - 'research/native_recomp/test_v1176_ack_helper.py'
+      - 'research/native_recomp/prepare_windows_success_ack_v1460.py'
+      - 'research/native_recomp/windows_success_ack_full_build_v1460.py'
+      - 'research/native_recomp/test_windows_success_ack_v1460.py'
+      - 'research/native_recomp/README_V1460_WINDOWS_ACK.md'
+      - 'research/native_recomp/prepare_v1169_third_ack.py'
+      - 'research/native_recomp/test_v1169_third_ack.py'
+      - 'research/native_recomp/windows_original_prefix_census.py'
+      - 'research/native_recomp/test_windows_original_prefix_census.py'
+      - 'research/native_recomp/test_windows_success_dispatch_v1450.py'
+      - 'research/native_recomp/prepare_windows_success_dispatch_v1450.py'
+      - 'research/native_recomp/test_windows_success_dispatch_owner_build_v1450.py'
+      - 'research/native_recomp/windows_success_dispatch_full_build_v1450.py'
+      - 'research/native_recomp/prepare_v1161_held_dispatch.py'
+      - 'research/native_recomp/audit_v1163_held_dispatch.py'
+      - 'research/native_recomp/prepare_v1152_held_epilogue.py'
+      - 'research/native_recomp/wii_held_pending_epilogue_v1149.h'
+      - 'research/native_recomp/wii_third_pending_reentry_v1067.h'
+      - 'research/native_recomp/audit_v1156_held_epilogue.py'
+      - 'research/native_recomp/prepare_v1134_postalarm_return.py'
+      - 'research/native_recomp/prepare_v1141_postalarm_handler.py'
+      - 'research/native_recomp/prepare_v1146_postalarm_handler_return.py'
+      - 'research/native_recomp/prepare_v1124_postalarm_suffix.py'
+      - 'research/native_recomp/wii_callback_suffix_v841.h'
+      - 'research/native_recomp/windows_success_callback_v1402.py'
+      - 'research/native_recomp/test_windows_success_callback_v1402.py'
+      - 'research/native_recomp/prepare_windows_success_callback_v1402.py'
+      - 'research/native_recomp/test_windows_success_callback_build_v1402.py'
+      - 'research/native_recomp/windows_success_callback_full_build_v1402.py'
+      - 'research/native_recomp/test_windows_success_callback_owner_v1402.py'
+      - 'research/native_recomp/prepare_v1097_after_alarm.py'
+      - 'research/native_recomp/test_windows_transfer_abi_build_v1040.py'
+      - 'research/native_recomp/test_windows_transfer_abi_owner_v1040.py'
+      - 'research/native_recomp/windows_full_build_v426.py'
+permissions:
+  contents: read
+concurrency:
+  group: v1462-original-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  source-gates:
+    concurrency:
+      group: v1462-source-${{ github.ref }}-${{ github.event_name }}-${{ matrix.os }}
+      cancel-in-progress: ${{ github.event_name == 'push' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate V995 successful direct branch and read-only ABI census
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_windows_second_time_v975.py',
+                              'test_windows_second_frontier_v981.py',
+                              'test_windows_transfer_abi_v1040.py',
+                              'test_windows_transfer_abi_build_v1040.py',
+                              'test_windows_transfer_abi_owner_v1040.py',
+                              'test_windows_success_transfer_abi.py',
+                              'test_windows_success_third_v1400.py',
+                              'test_windows_success_third_build_v1400.py',
+                              'test_windows_success_alarm_v1401.py',
+                              'test_windows_success_alarm_build_v1401.py',
+                              'test_windows_success_alarm_owner_v1401.py',
+                              'test_windows_success_callback_v1402.py',
+                              'test_windows_success_callback_build_v1402.py',
+                              'test_windows_success_callback_owner_v1402.py',
+                              'test_windows_success_time_v1403.py',
+                              'test_windows_success_time_build_v1403.py',
+                              'test_windows_success_time_owner_v1403.py',
+                              'test_windows_success_wireless_frontier_v1420.py',
+                              'test_windows_success_frontier_build_v1420.py',
+                              'test_windows_success_wireless_owner_build_v1421.py',
+                              'test_windows_success_wireless_return_v1421.py',
+                              'test_windows_success_wireless_build_v1421.py',
+                              'test_windows_success_suffix_v1422.py',
+                              'test_windows_success_suffix_owner_build_v1422.py',
+                              'test_windows_success_handler_return_v1430.py',
+                              'test_windows_success_handler_owner_build_v1430.py',
+                              'test_windows_success_rfi_v1440.py',
+                              'test_windows_success_rfi_owner_build_v1440.py',
+                              'test_windows_success_dispatch_v1450.py',
+                              'test_windows_success_ack_v1460.py',
+                              'test_windows_success_ack_helper_v1461.py',
+                              'test_windows_success_ack_callback_v1462.py',
+                              'test_v1176_ack_helper.py',
+                              'test_v1169_third_ack.py',
+                              'test_windows_original_prefix_census.py',
+                              'test_windows_success_dispatch_owner_build_v1450.py',
+                              'test_v1029_third_transfer.py',
+                              'test_v1042_transfer_abi_liveness.py')) {
+            python -m unittest discover -s research/native_recomp -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+  owner-original-windows:
+    concurrency:
+      group: v1462-private-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: false
+    needs: source-gates
+    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v1462-owner-run]')))
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 59e8af244d1e8105a04029ec35b95baf34fc5084
+          path: owner-staging
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --quiet 'gdown==5.2.0'
+      - name: Authenticate private DOL and ELF
+        env:
+          WII_ORIGINAL_DOL_ID: ${{ secrets.WII_ORIGINAL_DOL_ID }}
+          WII_ORIGINAL_ELF_ID: ${{ secrets.WII_ORIGINAL_ELF_ID }}
+        shell: pwsh
+        run: |
+          python owner-staging/research/cloud_ghidra/stage_owner_wii_gdown.py (Join-Path $env:RUNNER_TEMP 'native-v1462-originals')
+          exit $LASTEXITCODE
+      - name: Fetch SHA-pinned NWii native translator
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'native-v1462-nwii'
+          git init -q $root
+          git -C $root remote add origin https://github.com/BlackLineInteractive/NWiiRecomp.git
+          git -C $root fetch -q --depth 1 origin 595f176f1d24cc54ff2e8389feed12d7fb553cc2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git -C $root checkout -q --detach FETCH_HEAD
+          exit $LASTEXITCODE
+      - name: Translate link execute and audit original Windows third SI post-ACK callback frontier
+        shell: pwsh
+        run: |
+          $original = Join-Path $env:RUNNER_TEMP 'native-v1462-originals'
+          python research/native_recomp/windows_success_ack_callback_full_build_v1462.py (Join-Path $env:RUNNER_TEMP 'native-v1462-nwii') (Join-Path $env:RUNNER_TEMP 'native-v1462-image') --owner-dol (Join-Path $original 'NfsMWRelease.dol') --owner-elf (Join-Path $original 'NfsMWRelease.elf')
+          $rc = $LASTEXITCODE
+          if ($rc -ne 0) {
+            $log = Join-Path $env:RUNNER_TEMP 'native-v1462-image/success_ack_callback_observer.log'
+            if (Test-Path $log -PathType Leaf) {
+              foreach ($line in (Get-Content -LiteralPath $log)) {
+                if ($line -match '^V1462_WINDOWS_ACK_CALLBACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
+                  Write-Output $line
+                }
+              }
+            }
+          }
+          exit $rc
+      - name: Remove original inputs and generated code
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($folder in @('native-v1462-originals','native-v1462-nwii','native-v1462-image')) {
+            $p = Join-Path $env:RUNNER_TEMP $folder
+            if (Test-Path $p) { Remove-Item -Recurse -Force $p }
+          }
