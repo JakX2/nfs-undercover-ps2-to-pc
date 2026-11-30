@@ -145,6 +145,23 @@ class CallTrace(unittest.TestCase):
 
 
 
+    def test_post_terminal_call_cannot_be_hidden(self):
+        # A trace before/inside the authentic V1402 witness sequence is
+        # informational; a trace after the terminal success is evidence of
+        # further guest function entry and must invalidate the strict audit.
+        from test_windows_success_callback_v1402 import SUCCESS
+        from windows_success_callback_v1402 import inspect
+        before = LINE1 + b'\n' + SUCCESS
+        self.assertEqual(t.audit_view(before), SUCCESS)
+        self.assertTrue(inspect(t.audit_view(before), 0)[1])
+        after = LINE1 + b'\n' + SUCCESS + LINE2 + b'\n'
+        self.assertEqual(t.audit_view(after), SUCCESS + LINE2 + b'\n')
+        self.assertFalse(inspect(t.audit_view(after), 0)[1])
+        self.assertEqual(t.audit_view(LINE1 + b'\n' + LINE2 + b'\n'),
+                         LINE1 + b'\n' + LINE2 + b'\n')
+
+
+
 class OptionalIntegration(unittest.TestCase):
     def test_optional_trace_valid_summary_is_reported(self):
         with tempfile.TemporaryDirectory() as td:

@@ -91,8 +91,17 @@ def audit_view(raw: bytes) -> bytes:
     """
     if type(raw) is not bytes or len(raw) > MAX_LOG:
         raise ValueError('audit_view_input')
-    return b'\n'.join(row for row in raw.split(b'\n')
-                      if call_entry(row) is None)
+    rows = raw.split(b'\n')
+    # Preserve any call entries after the last non-trace log row. An observer
+    # success marker is a bounded terminal: execution that continues after
+    # it cannot be silently removed from exact-sequence validation.
+    last_nontrace = -1
+    for i in range(len(rows) - 1, -1, -1):
+        if rows[i].removesuffix(b'\r') and call_entry(rows[i]) is None:
+            last_nontrace = i
+            break
+    return b'\n'.join(row for i, row in enumerate(rows)
+                      if i > last_nontrace or call_entry(row) is None)
 
 
 def load_symbols(csv_source: str) -> dict[int, str]:

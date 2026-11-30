@@ -200,3 +200,10 @@ remain untouched and still invalidate exact-sequence audits. This is a
 log-observation correction only, not a bypass of callback, time, return
 or hardware gates. The change is verified by original-free unit tests;
 a new owner-original run is required for original-code claims.
+
+
+Terminal guard: the audit view also preserves a valid native [CALL] after
+the last non-trace record, rather than silently erasing evidence of guest
+execution continuing beyond an observer terminal. The regression checks
+both a legitimate pre-witness trace and a post-terminal continuation against
+the existing strict V1402 callback auditor.
