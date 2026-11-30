@@ -11,6 +11,8 @@ on:
       - 'research/native_recomp/test_windows_success_staged_dry_run.py'
       - 'research/native_recomp/test_windows_success_frontier_build_v1420.py'
       - 'research/native_recomp/prepare_v1119_postalarm_wireless.py'
+      - 'research/native_recomp/generated_owner_index_v1421.py'
+      - 'research/native_recomp/test_generated_owner_index_v1421.py'
       - 'research/native_recomp/V1421_WIRELESS_OWNER_STAGING.md'
 permissions:
   contents: read
@@ -35,7 +37,8 @@ jobs:
         run: |
           foreach ($spec in @('test_windows_success_frontier_build_v1420.py',
                               'test_windows_success_staged_dry_run.py',
-                              'test_windows_success_wireless_build_v1421.py')) {
+                              'test_windows_success_wireless_build_v1421.py',
+                              'test_generated_owner_index_v1421.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }

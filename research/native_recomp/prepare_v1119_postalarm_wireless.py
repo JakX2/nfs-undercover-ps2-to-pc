@@ -12,7 +12,7 @@ from prepare_v789_alarm_suffix import expectations
 from prepare_v1097_after_alarm import patch_label,fmt
 from prepare_v1106_postalarm_time import verify_resume
 from prepare_v680_si_helper import exact_function,verify_direct
-from prepare_v709_os_leaves import owns_root,entry_count
+from generated_owner_index_v1421 import GeneratedRootIndex
 from prepare_v625_ipc_client import audit_native
 from prepare_v1029_third_transfer import replace_body,include_once
 from prepare_owner_scheduler_v722 import reachable
@@ -55,11 +55,13 @@ def install(dol,elf,root,host):
     if len(paths)<20 or any(p.is_symlink() or not p.is_file() or p.stat().st_size>64*1024*1024 for p in paths+[main]):
         raise ValueError('postalarm wireless tree')
     src={p:p.read_text() for p in paths};outer=main.read_text();changes={}
+    # The V1119 continuation owns six roots. Index declarations and exact
+    # native debug entries once, rather than rescanning every full C++ shard
+    # for each root. The index is private, ephemeral and not persisted
+    # across mutating installer invocations.
+    index=GeneratedRootIndex(src)
     def owner(x):
-        hits=[p for p,s in src.items() if owns_root(s,x)]
-        if len(hits)!=1 or sum(entry_count(s,x) for s in src.values())!=1:
-            raise ValueError('postalarm wireless owner')
-        return hits[0]
+        return index.owner(x)
     def rewrite(x,rows,reuse,edges):
         p=owner(x);s=changes.get(p,src[p]);body=exact_function(s,x);out=body
         for pc,target in edges:verify_direct(body,pc,target)

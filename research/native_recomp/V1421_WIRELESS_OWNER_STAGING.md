@@ -25,3 +25,24 @@ Windows/Linux CI is source-only; it does not fetch original inputs,
 compile translated game functions, run owner-original games or upload
 artifacts. Future V1421 Windows original execution remains gated behind
 verified original V1401/V1402/V1403/V1420 successor returns.
+
+## Experimental one-pass owner lookup (separate branch, original-free)
+
+`generated_owner_index_v1421.py` indexes each staged generated
+`output_*.cpp` shard exactly once for native function declarations
+and the original pinned-emitter debug entry trace. V1119's six
+wireless/lock/callback owners are then found by dictionary lookup,
+instead of repeated regular-expression passes over all shards.
+The historical full C++ instruction/label audit and direct-call
+validation are unchanged. The index is never saved across a predecessor
+installer, because each stage can mutate the generated C++ tree.
+
+`test_generated_owner_index_v1421.py` independently reproduces the
+old `owns_root` + `entry_count` matching contract on 20 generated-like
+shards, verifies mixed-case function names and trace lines, and
+fail-closes on missing, duplicated, spoofed, noncanonical or malformed
+entries. A duplicate declaration with only one trace is refused
+earlier than before (it would otherwise fail at compilation).
+This is an experimental **source-only optimization**. It is not
+evidence of faster original-game builds, correct guest execution, or
+an original V1421 setter return until an authorized owner run tests it.
