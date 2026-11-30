@@ -525,3 +525,19 @@ explicitly tagged commit must request one owner-original run only after both
 original-free source gates are green. Any genuine V1403 success or failure
 must be judged by `windows_success_time_v1403.inspect` on that run, never
 by a synthetic trace or V1402 control.
+
+### One authenticated native V1403 debug-call run request (November 30)
+
+[Windows/Ubuntu V1403 source gates 46382754014](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46382754014)
+both passed on commit `20e759a6e6192d179fb1026f841db4b6b48cac91`.
+The original-free runner now has a source-tested, default-off reproduction
+mode using `NWII_TRACE=0, NWII_TRACE_CALLS=1`, the only prior same-image
+V1402 control to pass exact native callback verification. This tagged
+documentation commit requests **one** original-only owner attempt using the
+existing workflow and complete translated Wii Windows image, with the
+original V1403 OS-time route enabled. No HLE hook, synthesized guest return,
+changed original executable or weakened strict witness is authorized.
+
+An owner result is **not** known at authoring. Its source-gated outcome
+must be checked by immutable GitHub Actions job before claiming any
+original V1403 continuation. This request is not a game boot or main().
