@@ -53,11 +53,18 @@ The [current native boot state](CURRENT_BOOT_STATE.md) is authoritative for
 progress and which guest operation should execute next. This framework
 defines *how* to work; it must not freeze an older "latest" V-number.
 
-On November 30 the authentic [V1403 original Windows OS-time run 46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
-passed after selecting the original V1402 debug-call launch mode. This
-**does not** prove original `main`, frontend, a game frame or complete boot.
-The next source-gated original run is [V1420 wireless-setter callsite 46479860396](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46479860396).
-Its result is pending at this writing; avoid duplicate owner jobs.
+[V1403 original Windows OS-time
+#46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
+passed with legacy debug-call mode. The successor
+[V1420 original Windows wireless callsite
+#46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267)
+**PASSED** the corrected strict audit with 23 PPC label visits,
+three checked stores and the original third held SI token.
+It stopped intentionally *before* executing the wireless setter,
+with `wireless_call_executed=0 boot_verified=0`. The next original
+operation is V1421's setter/unlock return; see the ledger for the one
+authorized owner run. No original `main`, frontend, game frame or
+playable boot has been verified.
 
 **Separate unresolved [issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41):**
 in the earlier one-PE V1402 comparison, toggling

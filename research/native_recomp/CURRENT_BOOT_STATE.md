@@ -2,67 +2,83 @@
 
 **Last checked:** November 30, 2026. **Track:** `research/wii-native-recomp-preflight`, draft [PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36). **This file is intentionally mutable**; refresh from GitHub Actions before editing or trusting a cached summary. The [stable operating framework](CONTINUOUS_BOOT_FRAMEWORK.md) defines how to interpret it.
 
-## Authenticated original V1420 execution: frontier reached, strict count refused
+## Authenticated original V1420 Windows callsite: strict gate PASSED
 
-[Original Windows owner retry #46489677335](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489677335)
+**Verified November 30, 2026:** [original Windows owner run
+#46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267)
 at immutable commit
-[`a835436e1dc682544e43489723f570067cf685ad`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/a835436e1dc682544e43489723f570067cf685ad)
-has **completed with failure**. Both OS source gates and private input
-authentication passed. The original-game translator, all legacy and V1420
-installer observers, native MSVC configuration, native link and executable
-launch **passed**. The original process exited zero, with the full V1403
-predecessor witness intact (`v1403_time_prefix_valid=1`).
+[`ad5ab897cb703b82faab7c06588f856e94effdeb`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/ad5ab897cb703b82faab7c06588f856e94effdeb)
+**completed success**. Both OS source gates and the authenticated original
+DOL/ELF passed, as did full original-game translation, staged observers,
+MSVC compilation/link, native launch and the full V1403 predecessor
+callback/time return. The strict final record was:
 
-The original C++ callback frontier witness reached the first wireless
-callsite stop and emitted the exact public record:
-`V1111_POSTALARM_FRONTIER ordinal=3 visits=23 writes=3 zero_id=1
-token=3 held=1 saved_fields=38 call_executed=0 boot_verified=0`.
-The **read-only V1420 auditor refused** this as
-`original_wireless_frontier=0`, because its historic `audit_v1114`
-expectation hardcoded **17 visits**. [V1114's own source notes](V1114_POSTALARM_FRONTIER_LAUNCH.md)
-say 17 was an *expectation*, not a verified observation of the held-token
-continuation. The C++ witness checks the executed instruction identities,
-branch target, memory and register conditions, and held token within the
-authenticated 27-label original PPC callback region; the 23 visits
-passed those checks. This is **original code beyond V1403**, not a
-successful strict V1420 gate, setter execution, `main`, first frame or boot.
+```text
+V1420_WINDOWS_SUCCESS_FRONTIER exit=zero v1403_time_prefix_valid=1 original_wireless_frontier=1 wireless_call_executed=0 boot_verified=0
+V1111_POSTALARM_FRONTIER ordinal=3 visits=23 writes=3 zero_id=1 token=3 held=1 saved_fields=38 call_executed=0 boot_verified=0
+V426_WINDOWS_START synthetic=0 verified=1 boot_verified=0
+```
 
-The earlier [V1420 original run #46479860396](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46479860396)
-failed **before** guest execution at an incorrectly premature V1047
-preflight requirement; [fixes `850581c`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/850581c9d7fa0a72e9732c50ce843d56819b8603)
+This independently **reproduces 23 PPC label visits**, as in original
+[#46489677335](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489677335),
+and now passes the exact corrected strict auditor. Its C++ visitor checks
+the authenticated PPC instruction identity, branch and CPU/memory state.
+The separate ordered-index tracker has only synthetic tests; the live
+ordered path has not been independently captured. The zero exit is an
+intentional callsite stop. **The setter has not executed**, and no game
+`main`, frontend, first frame or playable boot is verified.
+
+**Earlier attempts:** [#46479860396](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46479860396)
+failed before original execution due to premature V1047 staging; fixes
+[`850581c`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/850581c9d7fa0a72e9732c50ce843d56819b8603)
 and [`49f7385`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/49f7385ec277357dc81657aeec166fbdfd88f590)
-resolved that composition error. The second original run reached the
-native V1420 witness and exposed the separate stale audit count.
+corrected order. [#46489677335](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489677335)
+reached the original 23-label callback but failed the historic,
+unobserved 17-visit expected row. [`02b3608`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/02b3608d52f648d5c42e0607cd21e3007c2d439f)
+changed only the exact read-only terminal count; the independent original
+rerun above now passed it.
 
-The exact read-only terminal has been corrected to require the
-**authentically observed 23** visits, rejecting historical 17 and
-synthetic four, without altering the per-PPC-label original C++ witness.
-[Source correction `02b3608`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/02b3608d52f648d5c42e0607cd21e3007c2d439f)
-passed Windows and Ubuntu V1420/V1421/V1422 source audits
-[#46497952357](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952357),
-[#46497952526](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952526),
-[#46497952521](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952521)
-and the existing V1420 owner source gates
-[#46497952401](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952401);
-the untagged owner job was skipped.
+**Observed Windows turnaround from real GitHub Actions stage timestamps:**
+74 stages span ~40m57s. Named observer installers together ~25m40s
+(1,540 seconds), the **combined** native compilation+link ~11m43s
+(703 seconds), and translation ~9 seconds. Longest individual observers:
+`success_wireless_frontier_observer` 324s,
+`startup_observer` 293s and `wireless_write_observer` 154s.
+These are approximate elapsed wall times, not separate compiler/linker
+or CPU-time figures. Prioritize reducing repeated full generated-shard
+scans with strict semantic/invalidation tests.
 
-**One corrected original Windows V1420 rerun is now requested** by
-[commit `ad5ab897`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/ad5ab897cb703b82faab7c06588f856e94effdeb)
-through existing [Actions run #46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267).
-At the latest check its Windows/Ubuntu source gates were queued/in progress.
-**No corrected strict owner success may be claimed until its original
-Windows execution job completes. Do not start a duplicate rerun.**
+**One next original execution is authorized:** V1421 wireless
+setter/unlock return through the existing private Windows owner workflow,
+gated on Windows and Ubuntu source checks, not a new micro-workflow.
+The documentation commit tagged `[v1421-owner-run]` requests exactly
+one owner execution using the existing V1403/V1420 debug-call mode.
+[`149e50e`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/149e50e89d389cfa1187690b6e52593f1a0634b4)
+adds optional bounded private stage timing for that next run.
+**No V1421 original return may be claimed until its job terminates.**
 
 ## Latest verified original Windows continuation
 
-**Original V1403 post-alarm OS-time return is verified.** [Authenticated owner run #46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816), pinned commit `09131562fb1bd30ee0b81856cb0b2eee2b41a25c`, completed **success** with `V1403_WINDOWS_SUCCESS_TIME exit=zero v1402_callback_prefix_valid=1 original_time_return=1 token_held=1 boot_verified=0`. It translated and linked the original Wii game to Windows x64 and executed the strict original callback/time witness. It used `NWII_TRACE_CALLS=1`, no C++ scope tracer, and the bounded private trace parser counted zero actual debug-call entries. This result is **not** original `main`, frontend, first frame or a playable race.
+**V1420 original wireless setter callsite is verified.** Its complete
+same-process V1403 OS-time predecessor and callback frontier passed with
+23 authenticated PPC visits, three checked stores, zero wireless ID and
+held third token. The earlier original
+[V1403 native Windows time return
+#46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
+remains a separately authenticated predecessor, not the current frontier.
 
-**Next original execution target:** certify the observed original wireless-setter *callsite* through the corrected V1420 strict auditor, then continue to the genuine setter/callback hardware interaction. The latest owner run used `NWII_TRACE_CALLS=1` legacy debug calls, not the independent `NWII_CALL_TRACE=1` compile-time native tracer. The instrumentation root cause remains open in [issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41).
+**Next original execution target:** original V1421 wireless setter and
+unlock return, then callback/interrupt continuation. Predicted V1421
+66-visits/12-stores has only synthetic validation and must pass owner
+execution before acceptance. [Issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
+tracks the still-unexplained `NWII_TRACE_CALLS` correlation; the
+verified debug-call mode is a development diagnostic, not a production fix.
 
 ## Most recent authenticated original results
 
 | Claim | Evidence | What it proves / does not prove |
 | --- | --- | --- |
+| V1420 original Windows callsite **PASSED** | [run 46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267), pinned `ad5ab897` | Full native translation/link/launch and strict V1403 original predecessor; ordinal-3 wireless callsite 23 visits, 3 stores, held token, `original_wireless_frontier=1`. Intentional stop; setter not executed, no main or boot. |
 | V1420 retry (original callsite observed, strict audit refused) | [run 46489677335](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489677335), pinned `a835436e` | All original installer, translator, MSVC and native launch stages passed; the full V1403 prefix is valid and original C++ witness emitted V1111 ordinal 3, 23 visits, 3 stores, held token. Strict old 17-visit audit refused. No setter execution or boot. |
 | V1420 attempted owner run (installer refusal) | [run 46479860396](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46479860396) | Rejected premature V1047 suffix requirement before newly staged original V1420 callsite execution; **not** a game-code failure at the callsite. |
 | Original V1402 callback | [owner-original run 46342388692](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46342388692), immutable `85dbfd400a62e02112493dd85cebdf3e387968c5` | Exact original native Windows callback-prefix witness passed; not original OS-time return, `main` or boot. |
@@ -93,26 +109,22 @@ The failing main V1403 and its traced callback control yielded the same bounded 
 
 ## Next single development action
 
-**Inspect the terminal result of the single requested corrected original
-V1420 Windows run #46498342267.** No new original-owner request or
-instrumentation is needed while this run is active.
+**Run one authenticated original Windows V1421 wireless setter and unlock
+return through the already staged workflow.** This documentation commit
+requests the single tagged owner run; original execution is gated on
+passing both Windows and Ubuntu source suites.
 
-- If the exact V1420 strict gate now accepts the observed original 23-label
-  wireless callsite, record the immutable Windows owner result and proceed
-  to the *actual* wireless setter/callback hardware interaction. The V1420
-  stop explicitly has `wireless_call_executed=0 boot_verified=0`.
-- If it still refuses, distinguish installer, compiler, host exit, actual
-  PowerPC witness failure, and read-only audit mismatch using the existing
-  redacted owner result, before editing code. Retain all original game
-  material in private CI scratch and refuse forged witness counts.
-- Keep the separate [issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
-  runtime debug-call dependency unresolved. The original-free
-  [same-image A/B harness CI
-  #46496479045](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46496479045)
-  is ready as an optional future comparator, but cannot independently
-  prove any original-game behavior until an owner-original test uses it.
-  Any divergence in one A/B pair should be reproduced with a second
-  pair to exclude run-order or timing noise.
+- If original V1421 passes, continue into the existing V1422 callback
+  suffix and return/interrupt chain, favoring one continuous executable
+  over additional micro-checkpoint rebuilds.
+- If it fails, classify installer, native build, guest return, and strict
+  audit metadata. The bounded V1421 visit/store/shape refusal diagnostics
+  must not change accepted original outcomes.
+- Preserve the proven debug-call launch condition while [issue
+  #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
+  remains unresolved; use native stage-duration telemetry to focus later
+  observer/compile optimization. Do not duplicate private owner jobs or
+  expose proprietary code.
 
 **No local user gameplay test is presently needed.** Current blockers require authenticated original-game CI.
 

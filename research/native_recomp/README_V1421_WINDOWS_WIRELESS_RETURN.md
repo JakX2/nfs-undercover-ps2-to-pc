@@ -1,11 +1,19 @@
 # V1421: original-free Windows successful-response wireless return audit
 
-**Actual original Windows progress:** [V1400](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608)
-passed the native third SI transfer. The independent [V1401 Windows fifth
-alarm owner](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46311753834)
-must establish its authentic result before further private original-game
-execution is authorized. V1402/V1403/V1420/V1421 source-only checks do not
-prove that these functions execute in the original Windows game.
+**Actual original Windows progress:** [V1403 original Windows OS-time
+#46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
+passed the genuine callback/time return. Its successor [V1420 original
+Windows wireless callsite #46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267)
+**passed** its full strict predecessor/wireless callsite audit with
+23 visits and three stores, held third SI token. The *original wireless
+setter and unlock return have not yet executed*.
+
+The existing V1421 owner workflow is the next execution target.
+Its tagged-only debug-call mode matches the verified V1403/V1420
+configuration, and `UNDERCOVER_PRIVATE_BUILD_TIMING=1` measures
+the existing build/launch stages without changing PPC logic.
+Both source gates must pass before any owner-original job starts.
+The original 66-visit/12-store return remains unverified.
 
 `windows_success_wireless_return_v1421.py` is a read-only strict auditor.
 It chains the entire native original successful-response precedent through
@@ -30,9 +38,9 @@ game inputs, never launches original guest functions and never uploads an
 artifact. This stage does not prove complete Windows boot, Wii `main()`,
 a rendered frame, frontend, controller operation or gameplay.
 
-**Next execution dependency:** independently authenticate V1401, then
-V1402/V1403 and the V1420 original callsite before any owner-original
-wireless setter test. The owner route is intentionally not created here.
+**Next execution dependency:** original V1401/V1402/V1403/V1420 have
+now been authenticated. Run V1421 once in the existing owner workflow,
+never inferring a setter return from source-only tests.
 
 ## Native Windows owner integration staged (default off)
 

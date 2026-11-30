@@ -1,10 +1,11 @@
 # V1421 original Windows wireless setter staging (default off)
 
-The owner-original [V1400 native Windows third SI transfer](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608)
-**passed**. A separate [V1401 fifth-alarm original Windows run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46311753834)
-must establish its result before any later original-game execution. A
-synthetic V1118 wireless return and its V1421 read-only original-free
-auditor are not evidence of original Windows wireless setter execution.
+The predecessor chain through original
+[V1403 OS-time #46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
+and [V1420 wireless callsite #46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267)
+is now authenticated. The strict original V1420 callback/held-token
+witness reports 23 visits and three checked stores. **No original V1421
+wireless setter/unlock return has yet been verified.**
 
 `prepare_windows_success_wireless_v1421.py` composes the prior private
 V1420 original wireless callsite installer and V1119's existing genuine

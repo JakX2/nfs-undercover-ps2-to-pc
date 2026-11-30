@@ -174,3 +174,17 @@ The original [V1420 retry #46489677335](https://github.com/JakX2/nfs-undercover-
 [Correction 02b3608](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/02b3608d52f648d5c42e0607cd21e3007c2d439f) requires exactly the genuinely observed 23 visits, still rejects historical 17, compact synthetic 4, altered writes, ordinal, gate metadata, duplicate records, false original predecessor and nonzero/timeout. The original C++ visitor and guest-code installer are unchanged. The updated original-free source audits [V1420 #46497952357](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952357), [V1421 #46497952526](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952526), [V1422 #46497952521](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952521), and V1420 owner workflow [source gates #46497952401](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952401) all passed Windows/Ubuntu; the untagged original owner job was skipped.
 
 **Request exactly one** new authenticated original Windows V1420 verification using the existing `[v1420-owner-run]` workflow gate and proven `NWII_TRACE_CALLS=1` mode. This owner job is required to certify the changed strict auditor against an independently re-executed original image. Do not start a duplicate, publish private game data or interpret an issued run as a passed result. A passed V1420 callsite remains a *callsite stop* with `wireless_call_executed=0 boot_verified=0`, not a setter return, original `main`, frontend, first frame or gameplay.
+
+
+### Authenticated corrected original V1420 Windows result: PASSED
+
+The single corrected [V1420 original Windows owner run
+#46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267),
+pinned to `ad5ab897cb703b82faab7c06588f856e94effdeb`,
+**completed success**. It independently reproduced exactly
+**23 original callback visits, three checked stores, ordinal 3,
+zero ID and held third token**, passing the strict V1403/V1420 auditor:
+`original_wireless_frontier=1 wireless_call_executed=0 boot_verified=0`.
+It intentionally stopped at the callsite, not after a setter return
+or a game boot. Next target is the already staged V1421 original
+wireless setter/unlock return, not another V1420 rebuilding loop.
