@@ -15,12 +15,20 @@ from windows_success_alarm_v1401 import (
 
 CALLBACK = (
     b'V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 '
-    b'save_return=1 suffix_visits=2 visits=9 writes=4 token=3 held=1 '
+    b'save_return=1 suffix_visits=2 visits=13 writes=8 token=3 held=1 '
     b'saved_fields=38 continuation_executed=0 boot_verified=0'
 )
 FAULT = re.compile(rb'V1095_AFTER_ALARM_FAULT route=[1-6] prefix=[0-4] stage=[0-2]')
 BEFORE_FORBIDDEN = (b'V1095_', b'V1097_', b'V1402_')
 INACTIVE = b'V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0'
+# Three bounded callback counts; all other original witness fields are fixed.
+CALLBACK_FIELD_SHAPE = re.compile(
+    rb'V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 '
+    rb'save_return=1 suffix_visits=([0-9]{1,3}) visits=([0-9]{1,3}) '
+    rb'writes=([0-9]{1,3}) token=3 held=1 saved_fields=38 '
+    rb'continuation_executed=0 boot_verified=0'
+)
+
 
 
 def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
@@ -89,6 +97,36 @@ def refusal_category(raw: bytes, rc: int, timed_out: bool=False) -> str:
     if any(line.startswith(b'[CALL] ') for line in tail):
         return 'trace_tail'
     return 'other_tail'
+
+
+def callback_metadata_mask(raw: bytes, rc: int, timed_out: bool=False) -> int:
+    """Bounded failure bits: suffix=1, visits=2, writes=4, shape=8.
+
+    Never print original counts, addresses, registers, symbols or paths.
+    This classifier cannot authorize a callback success.
+    """
+    if (type(raw) is not bytes or len(raw)>MAX_LOG or type(rc) is not int or
+            type(timed_out) is not bool):
+        raise ValueError('Windows V1402 metadata input')
+    if rc!=0 or timed_out:
+        return 0
+    rows=raw.splitlines()
+    hits=[i for i,line in enumerate(rows) if line==ALARM]
+    if len(hits)!=1 or any(row.startswith(BEFORE_FORBIDDEN) for row in rows[:hits[0]]):
+        return 0
+    _,ok=inspect_alarm(b'\n'.join(rows[:hits[0]+1])+b'\n',0,False)
+    if not ok:
+        return 0
+    tail=rows[hits[0]+1:]
+    if len(tail)!=1 or not tail[0].startswith(b'V1095_AFTER_ALARM_PREFIX '):
+        return 8
+    match=CALLBACK_FIELD_SHAPE.fullmatch(tail[0])
+    if match is None:
+        return 8
+    suffix,visits,writes=map(int,match.groups())
+    return ((1 if suffix!=2 else 0) |
+            (2 if visits!=13 else 0) |
+            (4 if writes!=8 else 0))
 
 
 def diagnostic(row: bytes) -> bool:

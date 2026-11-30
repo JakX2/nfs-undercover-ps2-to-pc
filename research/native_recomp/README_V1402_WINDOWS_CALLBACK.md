@@ -4,7 +4,7 @@
 
 `windows_success_callback_v1402.py` is read-only and original-free. It accepts a potential original native Windows callback-prefix return only after authenticating the entire same-process successful queue branch, V1400 third SI transfer return, exactly one positive V1087 alarm handoff and V1048 original fifth-alarm return. It then requires the exact V1095 callback prologue and compiler save-return terminal, followed by no additional events.
 
-The required V1095 marker is the existing native runtime's independently bounded result: original indirect callback and prologue executed, saved compiler return, two suffix visits, nine callback visits, four writes, held SI token 3, 38 saved context fields and no subsequent instruction. This remains a **bounded partial-init checkpoint**, not an original callback full return, complete game boot, frame, frontend or gameplay.
+The required V1095 marker is the existing native runtime's independently bounded result: original indirect callback and prologue executed, saved compiler return, two suffix visits, thirteen callback visits, eight writes, held SI token 3, 38 saved context fields and no subsequent instruction. This remains a **bounded partial-init checkpoint**, not an original callback full return, complete game boot, frame, frontend or gameplay.
 
 As with V1401, a later failed callback or timeout cannot erase an independently verified earlier original alarm-return prefix; `v1401_alarm_prefix_valid=1` may coexist with `original_callback_prefix=0`. Any missing/duplicate/altered original-return witness, malicious guest-address diagnostic, spurious out-of-order callback record, extra record or forged success marker must fail closed.
 
@@ -137,3 +137,12 @@ Original-free tests cover the macro and source shape, callback-disabled
 diagnostic admission and refusal of altered diagnostic bytes. The
 subsequent private original Windows run must independently verify
 whether execution progresses into V1095.
+
+
+## Correct V1402 original callback-count audit (November 30)
+
+The authenticated owner [run 46332849294](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46332849294) linked and launched the full original AOT Windows image. It verified the V1401 fifth alarm, then failed with `V1402_WINDOWS_CALLBACK_DIAG reason=callback_metadata boot_verified=0`. This proves that a V1095 callback-prefixed row appeared, but it does not authenticate the complete V1402 terminal.
+
+The old V1402 Windows verifier mistakenly required 9 callback visits and 4 writes. The existing shared V1101 verifier already requires 13 visits and 8 writes, and `CallbackPrefixWitness` independently requires `P+S` visits and `S+1` writes for the six-prefix-word and seven-save-word original V1097 route. The Windows strict terminal now uses the established 13/8 witness while preserving the exact two suffix visits, all previous original markers, held token, saved context, zero exit, and absence of trailing events. No game code or runtime behavior is modified.
+
+If a future callback terminal still fails strict authentication, the owner host reports a privacy-safe `V1402_WINDOWS_CALLBACK_FIELDS mismatch_mask=N boot_verified=0`. Bits 1, 2 and 4 indicate disagreement in suffix visits, callback visits and writes; bit 8 denotes another marker-shape mismatch. These are bounded diagnostic categories, never guest values or a substitute for genuine original execution proof. A fresh owner run is still required to establish V1402 before advancing to V1403.

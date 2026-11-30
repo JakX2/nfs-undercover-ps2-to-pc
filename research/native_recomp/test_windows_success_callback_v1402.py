@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Original-free V1402 successful Windows callback-prefix mutation audit."""
 import unittest
+import re
+from pathlib import Path
 from windows_startup_scope_v434 import MAX_LOG
-from windows_success_callback_v1402 import inspect,diagnostic,CALLBACK,FAULT,refusal_category,INACTIVE
+from windows_success_callback_v1402 import inspect,diagnostic,CALLBACK,FAULT,refusal_category,INACTIVE,callback_metadata_mask
 from windows_success_alarm_v1401 import HANDOFF,ALARM
 from test_windows_success_third_v1400 import sample
 from audit_v1031_third_transfer import RESULT as THIRD
@@ -39,7 +41,7 @@ class WindowsSuccessCallback(unittest.TestCase):
             (PREFIX+fault+b'\n',126,False,'other'),
             (SUCCESS,126,False,'other'),
             (SUCCESS,0,True,'timeout'),
-            (PREFIX+CALLBACK.replace(b'writes=4',b'writes=5')+b'\n',0,False,'zero'),
+            (PREFIX+CALLBACK.replace(b'writes=8',b'writes=9')+b'\n',0,False,'zero'),
             (SUCCESS+b'EXTRA\n',0,False,'zero'),
             (PREFIX+b'V1095_EARLY\n'+CALLBACK+b'\n',0,False,'zero'),
             (PREFIX+CALLBACK+b'\n'+CALLBACK+b'\n',0,False,'zero'),
@@ -69,6 +71,46 @@ class WindowsSuccessCallback(unittest.TestCase):
                 self.assertFalse(ok)
                 self.assertIn('v1401_alarm_prefix_valid=0 ',row)
 
+    def test_original_callback_cardinality_matches_shared_witness(self):
+        # The prior 9/4 expectation rejected a real V1095 terminal.
+        from audit_v1101_postalarm import RESULT as shared_result
+        self.assertIsNotNone(re.fullmatch(shared_result,CALLBACK))
+        witness=(Path(__file__).with_name('wii_callback_prefix_v800.h')
+                 .read_text(encoding='utf-8'))
+        installer=(Path(__file__).with_name('prepare_v1097_after_alarm.py')
+                   .read_text(encoding='utf-8'))
+        self.assertIn('visits_!=P+S',witness)
+        self.assertIn('writes_!=S+1u',witness)
+        self.assertIn('len(prefix)!=6 or len(save)!=7',installer)
+        self.assertIn(b'suffix_visits=2 visits=13 writes=8',CALLBACK)
+        old=CALLBACK.replace(b'visits=13 writes=8',b'visits=9 writes=4')
+        self.assertFalse(inspect(PREFIX+old+b'\n',0)[1])
+        self.assertEqual(refusal_category(PREFIX+old+b'\n',0),'callback_metadata')
+        self.assertEqual(callback_metadata_mask(PREFIX+old+b'\n',0),6)
+
+    def test_metadata_diagnostic_reports_only_bounded_field_mask(self):
+        mutations=(
+            (CALLBACK.replace(b'suffix_visits=2',b'suffix_visits=3'),1),
+            (CALLBACK.replace(b'visits=13',b'visits=14'),2),
+            (CALLBACK.replace(b'writes=8',b'writes=9'),4),
+            (CALLBACK.replace(b'visits=13 writes=8',b'visits=14 writes=9'),6),
+            (CALLBACK+b' guest_pc=0x80000000',8),
+        )
+        for marker,mask in mutations:
+            with self.subTest(mask=mask):
+                raw=PREFIX+marker+b'\n'
+                self.assertFalse(inspect(raw,0)[1])
+                self.assertEqual(callback_metadata_mask(raw,0),mask)
+                self.assertEqual(refusal_category(raw,0),'callback_metadata')
+        self.assertEqual(callback_metadata_mask(SUCCESS,0),0)
+        self.assertEqual(callback_metadata_mask(PREFIX,0),8)
+        self.assertEqual(callback_metadata_mask(PREFIX+b'V1095_OTHER\n',0),8)
+        self.assertEqual(callback_metadata_mask(PREFIX,0,True),0)
+        for args in ((b'',0,'false'),('str',0,False),(b'',1.0,False),
+                     (b'',0,0),(b'x'*(MAX_LOG+1),0,False)):
+            with self.subTest(input=str(args)[:40]),self.assertRaises(ValueError):
+                callback_metadata_mask(*args)
+
     def test_owner_callback_inactive_is_failure_only_not_a_success_marker(self):
         raw=PREFIX+INACTIVE+b'\n'
         row,ok=inspect(raw,126,False)
@@ -87,7 +129,7 @@ class WindowsSuccessCallback(unittest.TestCase):
         fault=b'V1095_AFTER_ALARM_FAULT route=2 prefix=1 stage=2'
         cases=(
             (PREFIX,0,False,'callback_absent'),
-            (PREFIX+CALLBACK.replace(b'writes=4',b'writes=5')+b'\n',0,False,'callback_metadata'),
+            (PREFIX+CALLBACK.replace(b'writes=8',b'writes=9')+b'\n',0,False,'callback_metadata'),
             (SUCCESS+b'EXTRA\n',0,False,'callback_extra'),
             (PREFIX+fault+b'\n',126,False,'callback_fault'),
             (PREFIX+INACTIVE+b'\n',126,False,'callback_disabled'),
