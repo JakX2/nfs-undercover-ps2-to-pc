@@ -141,6 +141,7 @@ class NativeTrace(unittest.TestCase):
             self.assertIn('addr=0x80004000',data)
             self.assertRegex(data,r'entries=2 leaves=3 hle=1 resumes=1 coalesced=4999 unknown=1')
             self.assertIn('stop=explicit_zero code=0',data)
+            self.assertIn('unknown=1 last=leave',data)
             private.unlink()
             # Host normal termination must be distinguishable from a PPC
             # guest function returning, and its original exit code retained.
@@ -151,6 +152,7 @@ class NativeTrace(unittest.TestCase):
                     self.assertNotIn(b'0x8000',p.stdout)
                     report=private.read_text(encoding='utf-8')
                     self.assertIn('stop=normal_process_exit code=-1',report)
+                    self.assertIn('unknown=1 last=leave',report)
                     self.assertRegex(report,
                         r'entries=2 leaves=3 hle=1 resumes=1 coalesced=4999 unknown=1')
                     private.unlink()

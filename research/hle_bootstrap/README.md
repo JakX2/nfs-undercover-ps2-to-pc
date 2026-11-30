@@ -135,9 +135,11 @@ remain unchanged. The builder:
 3. Compiles the generated executable with `NWII_CALL_TRACE=1`, launches with
    `NWII_TRACE=1` and `NWII_TRACE_CALLS=0`, and saves the bounded report in
    the private launch directory (`NWII_TRACE_OUT`).
-4. Publishes **numeric counters only** from the first two validated report
-   lines. No guest addresses, source snippets, symbol names or register values
-   are printed to CI. Existing strict original-startup audits are unchanged.
+4. Publishes **numeric counters and one fixed last-event category only**
+   from the first two validated report lines. The last-event category is one
+   of `none`, `enter`, `leave`, `resume`, `hle` or `unknown`, never a guest PC.
+   No guest addresses, source snippets, symbol names or register values are
+   printed to CI. Existing strict original-startup audits are unchanged.
    If a process crashes before an explicit exit, the report may be absent.
    A host main() return or std::exit() emits `normal_process_exit` with an
    unknown exit code (-1 in the private report), distinct from an explicit

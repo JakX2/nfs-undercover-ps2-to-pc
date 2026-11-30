@@ -43,28 +43,34 @@ class OwnerTraceContract(unittest.TestCase):
             private=launch/'native_trace.private.txt'
             private.write_text(
                 'PRIVATE OWNER TRACE. Never publish or upload.\n'
-                'stop=explicit_zero code=0 entries=12 leaves=11 hle=1 resumes=9 coalesced=5000 unknown=2\n'
+                'stop=explicit_zero code=0 entries=12 leaves=11 hle=1 resumes=9 coalesced=5000 unknown=2 last=leave\n'
                 'head seq=0 kind=1 addr=0x80004000 pc=0x80004000 lr=0x80004500 name=OSInit\n',
                 encoding='utf-8')
             line=native_scope_trace_public(launch)
             self.assertEqual(line,
                 'NATIVE_SCOPE_TRACE status=ok entries=12 leaves=11 hle=1 '
-                'resumes=9 coalesced=5000 unknown=2 stop=explicit_zero boot_verified=0')
+                'resumes=9 coalesced=5000 unknown=2 stop=explicit_zero last=leave boot_verified=0')
             self.assertNotIn('0x8000',line)
             self.assertNotIn('OSInit',line)
             private.write_text(
                 'PRIVATE OWNER TRACE. Never publish or upload.\n'
-                'stop=normal_process_exit code=-1 entries=12 leaves=11 hle=1 resumes=9 coalesced=5000 unknown=2\n'
+                'stop=normal_process_exit code=-1 entries=12 leaves=11 hle=1 resumes=9 coalesced=5000 unknown=2 last=leave\n'
                 'head seq=0 kind=1 addr=0x80004000 pc=0x80004000 lr=0x80004500 name=OSInit\n',
                 encoding='utf-8')
             normal=native_scope_trace_public(launch)
             self.assertEqual(normal,
                 'NATIVE_SCOPE_TRACE status=ok entries=12 leaves=11 hle=1 '
-                'resumes=9 coalesced=5000 unknown=2 stop=normal_process_exit boot_verified=0')
+                'resumes=9 coalesced=5000 unknown=2 stop=normal_process_exit last=leave boot_verified=0')
             self.assertNotIn('0x8000',normal)
             private.write_text(
                 'PRIVATE OWNER TRACE. Never publish or upload.\n'
-                'stop=explicit_zero code=1 entries=1 leaves=1 hle=0 resumes=0 coalesced=0 unknown=0\n',
+                'stop=explicit_zero code=1 entries=1 leaves=1 hle=0 resumes=0 coalesced=0 unknown=0 last=leave\n',
+                encoding='utf-8')
+            self.assertEqual(native_scope_trace_public(launch),
+                             'NATIVE_SCOPE_TRACE status=invalid boot_verified=0')
+            private.write_text(
+                'PRIVATE OWNER TRACE. Never publish or upload.\n'
+                'stop=explicit_zero code=0 entries=1 leaves=1 hle=0 resumes=0 coalesced=0 unknown=0 last=0x80001234\n',
                 encoding='utf-8')
             self.assertEqual(native_scope_trace_public(launch),
                              'NATIVE_SCOPE_TRACE status=invalid boot_verified=0')

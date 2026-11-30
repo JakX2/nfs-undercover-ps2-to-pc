@@ -66,13 +66,19 @@ struct State {
                 std::snprintf(path+n,sizeof(path)-n,"%s%s",separator?"/":"","native_trace.private.txt");
                 if (FILE* f=std::fopen(path,"wbx")) {
                     std::fprintf(f,"PRIVATE OWNER TRACE. Never publish or upload.\n");
-                    std::fprintf(f,"stop=%s code=%d entries=%llu leaves=%llu hle=%llu resumes=%llu coalesced=%llu unknown=%llu\n",
+                    // Categorize the last observed host C++ scope event.
+                    // Never publish the PC, LR, address, symbol or call order.
+                    constexpr std::array<const char*,6> kinds={
+                        "none","enter","leave","resume","hle","unknown"};
+                    const auto kind=written?tail[static_cast<std::size_t>((written-1)%TAIL)].kind:0u;
+                    const char* last=kind<kinds.size()?kinds[kind]:"none";
+                    std::fprintf(f,"stop=%s code=%d entries=%llu leaves=%llu hle=%llu resumes=%llu coalesced=%llu unknown=%llu last=%s\n",
                         why,code,static_cast<unsigned long long>(entries),
                         static_cast<unsigned long long>(scope_leaves),
                         static_cast<unsigned long long>(hle_entries),
                         static_cast<unsigned long long>(resumes),
                         static_cast<unsigned long long>(coalesced.load()),
-                        static_cast<unsigned long long>(unknown));
+                        static_cast<unsigned long long>(unknown),last);
                     auto emit=[&](const char* part, const Event& e) {
                         std::fprintf(f,"%s seq=%llu kind=%u addr=0x%08x pc=0x%08x lr=0x%08x\n",
                             part,static_cast<unsigned long long>(e.sequence),e.kind,e.address,e.pc,e.lr);
