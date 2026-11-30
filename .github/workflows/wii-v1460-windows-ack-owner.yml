@@ -5,6 +5,7 @@ on:
     branches: [research/wii-native-recomp-preflight]
     paths:
       - '.github/workflows/wii-v1450-windows-dispatch-owner.yml'
+      - '.github/workflows/wii-v1460-windows-ack-owner.yml'
       - 'research/native_recomp/README_V995_WINDOWS_SUCCESS_FRONTIER.md'
       - 'research/native_recomp/README_V1400_WINDOWS_SUCCESS_THIRD.md'
       - 'research/native_recomp/test_windows_success_transfer_abi.py'
@@ -76,8 +77,6 @@ on:
       - 'research/native_recomp/windows_success_ack_full_build_v1460.py'
       - 'research/native_recomp/test_windows_success_ack_v1460.py'
       - 'research/native_recomp/README_V1460_WINDOWS_ACK.md'
-      - 'research/native_recomp/windows_original_prefix_census.py'
-      - 'research/native_recomp/test_windows_original_prefix_census.py'
       - 'research/native_recomp/prepare_v1169_third_ack.py'
       - 'research/native_recomp/windows_original_prefix_census.py'
       - 'research/native_recomp/test_windows_original_prefix_census.py'
@@ -160,7 +159,6 @@ jobs:
                               'test_windows_success_rfi_owner_build_v1440.py',
                               'test_windows_success_dispatch_v1450.py',
                               'test_windows_success_ack_v1460.py',
-                              'test_windows_original_prefix_census.py',
                               'test_v1169_third_ack.py',
                               'test_windows_original_prefix_census.py',
                               'test_windows_success_dispatch_owner_build_v1450.py',
@@ -215,22 +213,7 @@ jobs:
             $log = Join-Path $env:RUNNER_TEMP 'native-v1460-image/success_ack_observer.log'
             if (Test-Path $log -PathType Leaf) {
               foreach ($line in (Get-Content -LiteralPath $log)) {
-                if ($line -match '^V1460_WINDOWS_THIRD_ACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}) {
-                  Write-Output $line
-                }
-              }
-            }
-          }
-          exit $rc
-      - name: Remove original inputs and generated code
-        if: always()
-        shell: pwsh
-        run: |
-          foreach ($folder in @('native-v1460-originals','native-v1460-nwii','native-v1460-image')) {
-            $p = Join-Path $env:RUNNER_TEMP $folder
-            if (Test-Path $p) { Remove-Item -Recurse -Force $p }
-          }
-) {
+                if ($line -match '^V1460_WINDOWS_THIRD_ACK_ROUTE installed=0 reason=[a-z0-9_]{1,64}$') {
                   Write-Output $line
                 }
               }
