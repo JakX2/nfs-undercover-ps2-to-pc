@@ -76,15 +76,19 @@ endif()
 '''
 TRACE='void trace_call(uint32_t func_addr, CPUContext &ctx) {'
 INTERPRETER=('void interpret_step(CPUContext& ctx) {','void micro_interpret(CPUContext& ctx, uint32_t opcode, uint32_t pc) {')
-SYNTH_TRACE=TRACE+'''
-  if (std::getenv("UNDERCOVER_V426_SYNTHETIC")) {
-    if (func_addr == 0x80004000u) return;
-    const bool ok = func_addr == 0x80004020u && ctx.pc == func_addr &&
-        ctx.lr == 0x8000401cu && ctx.gpr[6] == 0x12345678u &&
-        ctx.mmu.read32(0x80001000u) == 0x78563412u;
-    std::cout << "V426_SYNTHETIC_SWAP verified=" << unsigned(ok) << std::endl;
-    std::_Exit(ok ? 0 : 82);
-  }'''
+SYNTH_TARGET='        uint32_t target = ctx.pc;'
+SYNTH_DISPATCH=SYNTH_TARGET+'''
+        // An independent original-free PPC swap witness. A synthetic
+        // translated instruction sequence must reach the native dispatcher
+        // at the BL target with the expected guest registers and memory.
+        // This is intentionally independent of NWII_TRACE_CALLS.
+        if (std::getenv("UNDERCOVER_V426_SYNTHETIC") && target == 0x80004020u) {
+            const bool ok = ctx.pc == target && ctx.lr == 0x8000401cu &&
+                ctx.gpr[6] == 0x12345678u &&
+                ctx.mmu.read32(0x80001000u) == 0x78563412u;
+            std::cout << "V426_SYNTHETIC_SWAP verified=" << unsigned(ok) << std::endl;
+            std::_Exit(ok ? 0 : 82);
+        }'''
 
 class BuildError(Exception):
     pass
@@ -136,11 +140,14 @@ def portable_patch(root):
     ctx.write_text(new_a,encoding='utf-8');rec.write_text(new_b,encoding='utf-8')
 
 def generated_patch(root,synthetic):
-    main=root/'nWiiRuntime/src/core/main.cpp';cm=root/'CMakeLists.txt';stubs=root/'nWiiRuntime/src/core/os_hle_stubs.cpp'
+    main=root/'nWiiRuntime/src/core/main.cpp';cm=root/'CMakeLists.txt'
     changes={main:one(main.read_text(encoding='utf-8'),MAIN,MAIN_NEW),cm:one(cm.read_text(encoding='utf-8'),CMAKE,CMAKE_NEW)}
     if synthetic:
-        s=stubs.read_text(encoding='utf-8')
-        changes[stubs]=one(s,TRACE,SYNTH_TRACE)
+        # Validate in the dispatch loop, not in the optional debug logger.
+        # All mutations are staged before writing to preserve the atomic
+        # source-seam guard tested by test_v426_windows_full_build.py.
+        dispatch=root/'main_output.cpp'
+        changes[dispatch]=one(dispatch.read_text(encoding='utf-8'),SYNTH_TARGET,SYNTH_DISPATCH)
         interp=root/'nWiiRuntime/src/hle/interpreter.cpp';s=interp.read_text(encoding='utf-8')
         for anchor in INTERPRETER:
             s=one(s,anchor,anchor+'\n  if (std::getenv("UNDERCOVER_V426_SYNTHETIC")) std::_Exit(83);')
@@ -304,18 +311,17 @@ def native_call_trace_enabled() -> bool:
     return os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY') == '1'
 
 def native_call_trace_launch_flag(synthetic: bool, trace_capture: bool) -> str:
-    """Synthetic swap verification uses trace_call; original boot does not.
+    """No synthetic fixture depends on optional [CALL] debug logging.
 
-    The synthetic test must dispatch through trace_call to perform its
-    instruction/ABI witness and terminate. It is not affected by the
-    default-off policy for owner-original [CALL] tracing.
+    The synthetic PowerPC swap witness executes in the native dispatch
+    loop, while original owner mode retains its explicit trace opt-ins.
     """
     if type(synthetic) is not bool or type(trace_capture) is not bool:
         raise ValueError('trace_mode')
     if synthetic:
         if trace_capture:
             raise ValueError('synthetic_trace_capture')
-        return '1'
+        return '0'
     if trace_capture:
         return '0'
     return '1' if native_call_trace_enabled() else '0'
