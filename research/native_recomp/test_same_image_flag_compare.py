@@ -176,26 +176,26 @@ class SameImageFlags(unittest.TestCase):
             root = Path(td)
             src = root / "probe.cpp"
             src.write_text(
-                '#include "call_trace.h"\\n'
-                '#include <cstdlib>\\n'
-                '#include <cstring>\\n'
-                'struct CPU { unsigned pc=0x80004000u, lr=0x80004004u; };\\n'
-                'int main(int argc, char **argv) {\\n'
-                '  if (argc != 3) return 82;\\n'
-                '  CPU ctx;\\n'
-                '  NWII_TRACE_SCOPE(0x80004000u,ctx,0);\\n'
-                '  const char *f=std::getenv("NWII_TRACE_CALLS");\\n'
-                '  if (!f || (std::strcmp(f,"0") && std::strcmp(f,"1"))) return 83;\\n'
-                '  NWII_TRACE_EXIT(std::strcmp(f,"1")==0 ? 31 : 30);\\n'
-                '}\\n', encoding="utf-8")
+                '#include "call_trace.h"\n'
+                '#include <cstdlib>\n'
+                '#include <cstring>\n'
+                'struct CPU { unsigned pc=0x80004000u, lr=0x80004004u; };\n'
+                'int main(int argc, char **argv) {\n'
+                '  if (argc != 3) return 82;\n'
+                '  CPU ctx;\n'
+                '  NWII_TRACE_SCOPE(0x80004000u,ctx,0);\n'
+                '  const char *f=std::getenv("NWII_TRACE_CALLS");\n'
+                '  if (!f || (std::strcmp(f,"0") && std::strcmp(f,"1"))) return 83;\n'
+                '  NWII_TRACE_EXIT(std::strcmp(f,"1")==0 ? 31 : 30);\n'
+                '}\n', encoding="utf-8")
             includes = (Path(__file__).resolve().parents[1] / "hle_bootstrap").as_posix()
             (root / "CMakeLists.txt").write_text(
-                'cmake_minimum_required(VERSION 3.20)\\n'
-                'project(NativeTwoLaunchProbe LANGUAGES CXX)\\n'
-                'set(CMAKE_CXX_STANDARD 20)\\n'
-                'add_executable(probe "probe.cpp")\\n'
-                f'target_include_directories(probe PRIVATE "{includes}")\\n'
-                'target_compile_definitions(probe PRIVATE NWII_CALL_TRACE=1)\\n',
+                'cmake_minimum_required(VERSION 3.20)\n'
+                'project(NativeTwoLaunchProbe LANGUAGES CXX)\n'
+                'set(CMAKE_CXX_STANDARD 20)\n'
+                'add_executable(probe "probe.cpp")\n'
+                f'target_include_directories(probe PRIVATE "{includes}")\n'
+                'target_compile_definitions(probe PRIVATE NWII_CALL_TRACE=1)\n',
                 encoding="utf-8")
             cfg = ["cmake", "-S", str(root), "-B", str(root / "build")]
             if os.name == "nt":
@@ -213,7 +213,7 @@ class SameImageFlags(unittest.TestCase):
             dol = root / "synthetic.dol"
             config = root / "settings.toml"
             dol.write_bytes(b"synthetic-dol-no-game")
-            config.write_text('[system]\\nplatform = "Wii"\\n', encoding="utf-8")
+            config.write_text('[system]\nplatform = "Wii"\n', encoding="utf-8")
             pair = compare(exe, dol, config, root / "private-work", env())
             self.assertEqual([x.exit_class for x in pair], ["nonzero", "nonzero"])
             summaries = public_summary(pair)
