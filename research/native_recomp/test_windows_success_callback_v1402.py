@@ -141,6 +141,42 @@ class WindowsSuccessCallback(unittest.TestCase):
                 self.assertEqual(callback_metadata_mask(PREFIX+marker+b'\n',0),mask)
         self.assertFalse(callback_line_valid('not bytes'))
 
+
+    def test_synthetic_original_label_collector_suffix_boundaries(self):
+        # The independent collector audits actual synthetic instruction rows,
+        # not just the textual V1095 regex. The sixth callsite is terminal.
+        from collect_third_alarm_suffix_v1044 import collect_after_alarm
+        root=0x80004000
+        nop=0x60000000
+        bctrl=0x4e800421
+        def bl(pc,dest):
+            return 0x48000001|((dest-pc)&0x03fffffc)
+        first_five=[bl(root+4*i,root+0x1000) for i in range(5)]
+        for count in (1,2,3,17,128,255,256):
+            with self.subTest(suffix=count):
+                words=first_five+[nop]*(count-1)+[bctrl]
+                start=root+20
+                rows=collect_after_alarm(root,words,words.copy(),set(),start)
+                self.assertEqual(len(rows),count)
+                terminal=root+4*(5+count-1)
+                self.assertEqual(rows[terminal],(bctrl,6,2))
+                self.assertEqual(rows[start][0],bctrl if count==1 else nop)
+                marker=CALLBACK.replace(
+                    b'suffix_visits=2 ',f'suffix_visits={len(rows)} '.encode('ascii'))
+                self.assertTrue(inspect(PREFIX+marker+b'\n',0)[1])
+                self.assertEqual(callback_metadata_mask(PREFIX+marker+b'\n',0),0)
+                if count>1:
+                    altered=words.copy()
+                    altered[5]=0x60000001
+                    with self.assertRaisesRegex(ValueError,'third alarm suffix word'):
+                        collect_after_alarm(root,words,altered,set(),start)
+        too_many=first_five+[nop]*256+[bctrl]
+        with self.assertRaisesRegex(ValueError,'third alarm suffix geometry'):
+            collect_after_alarm(root,too_many,too_many.copy(),set(),root+20)
+        invalid=CALLBACK.replace(b'suffix_visits=2 ',b'suffix_visits=257 ')
+        self.assertFalse(inspect(PREFIX+invalid+b'\n',0)[1])
+        self.assertEqual(callback_metadata_mask(PREFIX+invalid+b'\n',0),1)
+
     def test_owner_callback_inactive_is_failure_only_not_a_success_marker(self):
         raw=PREFIX+INACTIVE+b'\n'
         row,ok=inspect(raw,126,False)

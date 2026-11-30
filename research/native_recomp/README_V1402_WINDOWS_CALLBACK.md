@@ -185,3 +185,8 @@ private job. The next commit explicitly requests one owner-original retry to
 determine whether the native V1095 callback prefix now verifies with the
 original label-checked suffix count. This is a request to execute and audit
 the private original code, not a claim of callback success or native boot.
+
+
+## Independent collector boundary regression
+
+The original-free V1402 Windows callback test now exercises `collect_third_alarm_suffix_v1044.collect_after_alarm` directly with synthetic PowerPC instruction labels and a sixth indirect-call terminal. It proves that 1, 2, 3, 17, 128, 255 and 256 independently validated suffix labels produce accepted canonical V1095 markers, that a changed synthetic instruction word is refused by the collector, and that 257 labels are refused by both the collector and the Windows auditor. This is synthetic instruction/label evidence only: no proprietary game words, addresses, decoded functions, images or original-game execution claims are added.
