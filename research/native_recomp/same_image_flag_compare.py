@@ -44,13 +44,13 @@ def _digest(path: Path) -> bytes:
 
 
 def _validated_file(path: Path) -> None:
-    if (type(path) is not Path or path.is_symlink() or
+    if (not isinstance(path, Path) or path.is_symlink() or
             not path.is_file() or path.stat().st_size == 0):
         raise ValueError("private_input_contract")
 
 
 def _safe_scratch(path: Path) -> None:
-    if type(path) is not Path or path.exists() or path.is_symlink():
+    if not isinstance(path, Path) or path.exists() or path.is_symlink():
         raise ValueError("private_scratch_exists")
     # Never allow original images, logs or traced function identities to be
     # staged inside a Git worktree, even as untracked scratch data.
