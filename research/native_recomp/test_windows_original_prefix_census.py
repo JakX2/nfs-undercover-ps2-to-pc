@@ -29,7 +29,7 @@ class OriginalPrefixCensus(unittest.TestCase):
         self.assertEqual(longest(SUCCESS),('v1460',len(rows)-1))
 
     def test_original_suffix_variants_are_not_ignored_downstream(self):
-        for visits in (1,3,17,256):
+        for visits in (1,3,11,17,256):
             with self.subTest(visits=visits):
                 marker=CALLBACK.replace(b'suffix_visits=2 ',
                     f'suffix_visits={visits} '.encode('ascii'))

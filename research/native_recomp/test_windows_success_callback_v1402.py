@@ -118,7 +118,7 @@ class WindowsSuccessCallback(unittest.TestCase):
         native=(Path(__file__).with_name('wii_third_alarm_suffix_v1047.h')
                 .read_text(encoding='utf-8'))
         self.assertIn('suffix_.start(c,rows,pc,256u,true)',native)
-        for count in (1,2,3,6,17,128,255,256):
+        for count in (1,2,3,6,11,17,128,255,256):
             with self.subTest(count=count):
                 marker=CALLBACK.replace(
                     b'suffix_visits=2 ',f'suffix_visits={count} '.encode('ascii'))
@@ -152,7 +152,7 @@ class WindowsSuccessCallback(unittest.TestCase):
         def bl(pc,dest):
             return 0x48000001|((dest-pc)&0x03fffffc)
         first_five=[bl(root+4*i,root+0x1000) for i in range(5)]
-        for count in (1,2,3,17,128,255,256):
+        for count in (1,2,3,11,17,128,255,256):
             with self.subTest(suffix=count):
                 words=first_five+[nop]*(count-1)+[bctrl]
                 start=root+20

@@ -190,3 +190,24 @@ the private original code, not a claim of callback success or native boot.
 ## Independent collector boundary regression
 
 The original-free V1402 Windows callback test now exercises `collect_third_alarm_suffix_v1044.collect_after_alarm` directly with synthetic PowerPC instruction labels and a sixth indirect-call terminal. It proves that 1, 2, 3, 17, 128, 255 and 256 independently validated suffix labels produce accepted canonical V1095 markers, that a changed synthetic instruction word is refused by the collector, and that 257 labels are refused by both the collector and the Windows auditor. This is synthetic instruction/label evidence only: no proprietary game words, addresses, decoded functions, images or original-game execution claims are added.
+
+## Authenticated successful V1402 original Windows callback, November 30
+
+The [owner-original V1402 run 46342388692](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46342388692)
+**passed**, including authentication of the private game input, SHA-pinned
+original-image native translation, full Windows x64 executable link, real
+execution and the strict same-process original V1402 callback verifier.
+The process exited zero and emitted:
+
+```text
+V1402_WINDOWS_SUCCESS_CALLBACK exit=zero v1401_alarm_prefix_valid=1 original_callback_prefix=1 token_held=1 boot_verified=0
+V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 save_return=1 suffix_visits=11 visits=13 writes=8 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0
+```
+
+The original label-validated `suffix_visits=11` was the reason the
+earlier synthetic-equality gate was too restrictive. The shared V1101
+1–256 canonical contract authenticated that genuine count without
+relaxing any game execution or predecessor evidence. The first verified
+native V1402 callback *prefix* has now been reached; its subsequent
+OS-time return, callback completion, game `main()`, first frame and
+full boot are not established by this checkpoint.

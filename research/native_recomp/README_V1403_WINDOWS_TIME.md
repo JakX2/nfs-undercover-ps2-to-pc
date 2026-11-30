@@ -78,3 +78,22 @@ The V1403 Windows owner driver now emits a fixed `V1403_WINDOWS_TIME_DIAG reason
 ## Variable original V1095 suffix count
 
 The Windows V1403 verifier now locates its exact preceding V1095 callback using the shared V1101 canonical suffix-count contract (1–256), rather than equality with the synthetic `suffix_visits=2` fixture. It still reauthenticates the full V1402 prefix and insists on exactly one original OS-time terminal without intervening or trailing records. Failure-only diagnostics use the same validated predecessor. Original-free tests exercise non-synthetic counts through V1403 and V1450, not an original V1403 execution claim.
+
+## Original V1402 prerequisite passed; V1403 owner experiment
+
+On November 30, the [V1402 original owner run 46342388692](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46342388692)
+passed both source gates, original Windows link, native execution and
+strict same-process callback-prefix verification. The authentic V1095
+terminal has `suffix_visits=11`, `visits=13`, `writes=8`, token 3
+held and 38 preserved context fields. The earlier paragraphs document
+the historical pre-verification state; this result supersedes them.
+
+The V1403 Windows owner lane is now eligible for its *own* independently
+audited original execution attempt. It must keep the original V1402
+predecessor proof and authenticate one exact `V1103_POSTALARM_TIME_RETURN`
+with three leaves, 25 system visits, 18 leaf visits, one poll and three
+reads, then exit cleanly. The explicit `[v1403-owner-run]` commit marker
+requests one private-image experiment; no V1403 execution milestone is
+claimed without its actual job result. Source-only V1403 tests now
+include the observed 11-suffix count. Private inputs, translated game
+functions and full logs remain unavailable to the public repository.

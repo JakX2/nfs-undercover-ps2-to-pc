@@ -159,7 +159,7 @@ class WindowsSuccessTime(unittest.TestCase):
         from test_windows_success_dispatch_v1450 import SUCCESS as FINAL
         from windows_success_dispatch_v1450 import inspect as inspect_dispatch
         from windows_success_callback_v1402 import inspect as inspect_callback
-        for count in (1,3,17,256):
+        for count in (1,3,11,17,256):
             with self.subTest(suffix=count):
                 alternate=CALLBACK.replace(
                     b'suffix_visits=2 ',f'suffix_visits={count} '.encode('ascii'))
