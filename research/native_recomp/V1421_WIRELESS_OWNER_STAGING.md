@@ -46,3 +46,10 @@ earlier than before (it would otherwise fail at compilation).
 This is an experimental **source-only optimization**. It is not
 evidence of faster original-game builds, correct guest execution, or
 an original V1421 setter return until an authorized owner run tests it.
+
+The experimental index is additionally restricted to the *actual*
+verified callback/wrapper/lock roots requested by V1119, with a bounded
+at-most-64-root construction contract. This avoids holding declarations
+for thousands of unrelated translated Wii functions in memory.
+Original execution still uses the primary branch's unoptimized installer
+until a separately validated integration is approved.

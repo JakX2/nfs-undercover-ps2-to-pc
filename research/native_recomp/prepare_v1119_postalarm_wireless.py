@@ -59,7 +59,7 @@ def install(dol,elf,root,host):
     # native debug entries once, rather than rescanning every full C++ shard
     # for each root. The index is private, ephemeral and not persisted
     # across mutating installer invocations.
-    index=GeneratedRootIndex(src)
+    index=GeneratedRootIndex(src,tuple({C,L,*order}))
     def owner(x):
         return index.owner(x)
     def rewrite(x,rows,reuse,edges):

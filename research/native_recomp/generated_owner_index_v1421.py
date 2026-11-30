@@ -24,9 +24,17 @@ TRACE = re.compile(
 
 
 class GeneratedRootIndex:
-    def __init__(self, sources: Mapping[Path, str]):
+    def __init__(self, sources: Mapping[Path, str], required: tuple[int,...]):
         if not sources or any(type(s) is not str for s in sources.values()):
             raise ValueError('postalarm wireless tree')
+        # Limit the index to the actual verified wireless/callback roots:
+        # indexing every translated function needlessly duplicates memory.
+        if (type(required) is not tuple or not 1<=len(required)<=64 or
+                len(set(required))!=len(required) or
+                any(type(x) is not int or not 0<=x<=0xFFFFFFFF
+                    for x in required)):
+            raise ValueError('postalarm wireless owner')
+        self._required=frozenset(required)
         owners: dict[int, list[Path]] = {}
         traces: Counter[int] = Counter()
         for path, content in sources.items():
@@ -34,19 +42,21 @@ class GeneratedRootIndex:
                 raise ValueError('postalarm wireless tree')
             for decl in DEF.finditer(content):
                 addr=int(decl.group(1).split('_', 1)[1], 16)
-                owners.setdefault(addr, []).append(path)
+                if addr in self._required:
+                    owners.setdefault(addr, []).append(path)
             for match in TRACE.finditer(content):
                 spelling=match.group(1)
                 addr=int(spelling, 16)
                 # Legacy entry_count() formats addresses with 0x{root:X};
                 # noncanonical leading zeros were never accepted.
-                if spelling.upper()==f'{addr:X}':
+                if addr in self._required and spelling.upper()==f'{addr:X}':
                     traces[addr]+=1
         self._owners={pc:tuple(paths) for pc,paths in owners.items()}
         self._traces=traces
 
     def owner(self, addr: int) -> Path:
-        if type(addr) is not int or not 0<=addr<=0xFFFFFFFF:
+        if (type(addr) is not int or not 0<=addr<=0xFFFFFFFF or
+                addr not in self._required):
             raise ValueError('postalarm wireless owner')
         owners=self._owners.get(addr,())
         if len(owners)!=1 or self._traces[addr]!=1:

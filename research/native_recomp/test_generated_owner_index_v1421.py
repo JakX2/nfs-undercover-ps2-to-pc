@@ -35,7 +35,8 @@ class GeneratedOwnerIndexTests(unittest.TestCase):
         for style in ('fn','func'):
             sources={Path(f'output_{i:02}.cpp'):
                      row(0x80000000+i*4,symbol=style) for i in range(20)}
-            indexed=GeneratedRootIndex(sources)
+            indexed=GeneratedRootIndex(sources,
+                tuple(0x80000000+i*4 for i in range(20)))
             for i in range(20):
                 address=0x80000000+i*4
                 with self.subTest(style=style,index=i):
@@ -65,7 +66,7 @@ class GeneratedOwnerIndexTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'postalarm wireless owner'):
                     legacy(sources,target)
                 with self.assertRaisesRegex(ValueError,'postalarm wireless owner'):
-                    GeneratedRootIndex(sources).owner(target)
+                    GeneratedRootIndex(sources,(target,)).owner(target)
 
     def test_duplicate_definition_in_one_shard_now_fails_early(self):
         a=Path('output_0.cpp')
@@ -74,13 +75,13 @@ class GeneratedOwnerIndexTests(unittest.TestCase):
         # with one debug entry; valid generated C++ must not contain both.
         self.assertEqual(legacy(sources,0x80004000),a)
         with self.assertRaisesRegex(ValueError,'postalarm wireless owner'):
-            GeneratedRootIndex(sources).owner(0x80004000)
+            GeneratedRootIndex(sources,(0x80004000,)).owner(0x80004000)
 
     def test_mixed_case_and_unknown_root(self):
         a=Path('output_0.cpp')
         lowercase=row(0xABCDEF04).lower().replace('cpucontext& ctx',
                                                     'CPUContext& ctx')
-        index=GeneratedRootIndex({a:lowercase})
+        index=GeneratedRootIndex({a:lowercase},(0xABCDEF04,))
         self.assertEqual(index.owner(0xabcdef04),a)
         with self.assertRaisesRegex(ValueError,'postalarm wireless owner'):
             index.owner(0xABCDEF05)
@@ -89,17 +90,32 @@ class GeneratedOwnerIndexTests(unittest.TestCase):
         for bad in ({},{Path('file.cpp'):None},{'notpath':row(0x80004000)}):
             with self.subTest(bad=str(bad)[:40]):
                 with self.assertRaises(ValueError):
-                    GeneratedRootIndex(bad)
-        index=GeneratedRootIndex({Path('output_0.cpp'):row(0x80004000)})
+                    GeneratedRootIndex(bad,(0x80004000,))
+        index=GeneratedRootIndex({Path('output_0.cpp'):row(0x80004000)},(0x80004000,))
         for bad in (-1,0x100000000,'0x80004000',1.0,False):
             with self.subTest(bad=bad),self.assertRaises(ValueError):
                 index.owner(bad)
+
+    def test_requested_root_cardinality_and_identity_fail_closed(self):
+        src={Path('output_0.cpp'):row(0x80004000)}
+        for bad in ((), (0x80004000,0x80004000),
+                    tuple(range(65)), (-1,), (0x100000000,),
+                    (True,), ('80004000',), [0x80004000],
+                    {0x80004000}):
+            with self.subTest(bad=str(bad)[:45]):
+                with self.assertRaises(ValueError):
+                    GeneratedRootIndex(src,bad)
+        index=GeneratedRootIndex(src,(0x80004000,))
+        self.assertEqual(index.owner(0x80004000),
+                         Path('output_0.cpp'))
+        with self.assertRaisesRegex(ValueError,'postalarm wireless owner'):
+            index.owner(0x80004004)
 
     def test_live_wireless_installer_uses_single_index_without_weakening_audit(self):
         import inspect
         import prepare_v1119_postalarm_wireless as target
         s=inspect.getsource(target.install)
-        self.assertIn('index=GeneratedRootIndex(src)',s)
+        self.assertIn('index=GeneratedRootIndex(src,tuple({C,L,*order}))',s)
         self.assertIn('return index.owner(x)',s)
         for guard in ('audit_native([body],outer,rows)',
                       'verify_direct(body,pc,target)',
