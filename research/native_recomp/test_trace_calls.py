@@ -163,6 +163,17 @@ class CallTrace(unittest.TestCase):
 
 
 class OptionalIntegration(unittest.TestCase):
+    def test_native_trace_disabled_unless_explicit_opt_in(self):
+        for value, expected in ((None, False), ('', False), ('0', False),
+                                ('true', False), ('1', True)):
+            with self.subTest(value=value):
+                with mock.patch.dict(win.os.environ, {}, clear=False):
+                    win.os.environ.pop('UNDERCOVER_NATIVE_TRACE_SUMMARY', None)
+                    if value is not None:
+                        win.os.environ['UNDERCOVER_NATIVE_TRACE_SUMMARY'] = value
+                    self.assertIs(win.native_call_trace_enabled(), expected)
+
+
     def test_optional_trace_valid_summary_is_reported(self):
         with tempfile.TemporaryDirectory() as td:
             work = Path(td)

@@ -219,6 +219,11 @@ def run_stage(name,args,work,seconds,**kwargs):
         raise BuildError(name+'_'+reason)
     print(f'V426_WINDOWS_STAGE stage={name} passed=1',flush=True)
 
+def native_call_trace_enabled() -> bool:
+    """Trace only when a private owner runner explicitly requests its summary."""
+    return os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY') == '1'
+
+
 def optional_call_trace(work: Path, launch: Path, symbols: Path,
                         rc: int, timed_out: bool) -> str:
     """Best-effort diagnostic; never determine the owner-original audit result.
@@ -610,7 +615,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
     print(f'V426_WINDOWS_LINK linked=1 platform=windows-x64 synthetic={int(synthetic)} boot_verified=0',flush=True)
     launch=work/'launch';launch.mkdir();config=launch/'config.toml';config.write_text('[system]\nplatform = "Wii"\n[input]\nmode = 6\n',encoding='utf-8')
     env={k:v for k,v in os.environ.items() if k.upper() in ('PATH','SYSTEMROOT','WINDIR','COMSPEC','TEMP','TMP','PATHEXT')}
-    env.update(NWII_HEADLESS='1',NWII_TRACE_CALLS='1',SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',USERPROFILE=str(launch),HOME=str(launch))
+    env.update(NWII_HEADLESS='1',NWII_TRACE_CALLS='1' if native_call_trace_enabled() else '0',SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',USERPROFILE=str(launch),HOME=str(launch))
     env.update(launch_flags(scope,synthetic))
     env.update(suffix_env)
     env.update(transfer_plan.env)
@@ -720,7 +725,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         from trace_calls import audit_view
         raw=audit_view(raw)
     # Optional diagnostics must never mask the original guest execution audit.
-    if not synthetic and os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY')=='1':
+    if not synthetic and native_call_trace_enabled():
         print(optional_call_trace(work,launch,symbols,rc,launch_status['expired']),
               flush=True)
     if synthetic:

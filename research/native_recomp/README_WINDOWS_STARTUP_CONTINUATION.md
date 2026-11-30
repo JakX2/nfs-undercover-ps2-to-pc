@@ -174,6 +174,10 @@ This preflight does not certify game execution or guest behavior.
 
 The existing NWiiRecomp function-entry logging is parsed by trace_calls.py,
 using the private symbol CSV already generated in the owner work directory.
+Tracing now defaults **off** for native Windows launches; it is enabled only
+by `UNDERCOVER_NATIVE_TRACE_SUMMARY=1` in the host owner run environment.
+This avoids unbounded per-call console output and log work in normal original
+execution while keeping the explicit V1402 diagnostic route intact.
 Set UNDERCOVER_NATIVE_TRACE_SUMMARY=1 for the owner Windows build to add a
 sanitized numeric summary and an owner-private head/tail/first-seen report.
 The private report remains inside ephemeral scratch and is removed by the
