@@ -86,6 +86,35 @@ SYNTH_TRACE=TRACE+'''
 class BuildError(Exception):
     pass
 
+def native_scope_trace_public(launch:Path)->str:
+    """Only numeric trace metadata is allowed out of owner-private scratch."""
+    path=launch/'native_trace.private.txt'
+    prefix='NATIVE_SCOPE_TRACE '
+    if not path.is_file() or path.is_symlink() or path.stat().st_size>256*1024:
+        return prefix+'status=absent boot_verified=0'
+    try:
+        with path.open('rb') as f:
+            heading=f.readline(80)
+            row=f.readline(256).rstrip(b'\r\n')
+        if heading!=b'PRIVATE OWNER TRACE. Never publish or upload.\n':
+            return prefix+'status=invalid boot_verified=0'
+        hit=re.fullmatch(
+            rb'stop=(explicit_zero|explicit_nonzero) code=(-?[0-9]{1,11}) '
+            rb'entries=([0-9]{1,20}) leaves=([0-9]{1,20}) '
+            rb'hle=([0-9]{1,20}) resumes=([0-9]{1,20}) '
+            rb'coalesced=([0-9]{1,20}) unknown=([0-9]{1,20})',
+            row)
+        if hit is None:return prefix+'status=invalid boot_verified=0'
+        stop,code,*counts=hit.groups()
+        if (stop==b'explicit_zero')!=(int(code)==0):
+            return prefix+'status=invalid boot_verified=0'
+        names=('entries','leaves','hle','resumes','coalesced','unknown')
+        fields=' '.join(k+'='+str(int(v)) for k,v in zip(names,counts))
+        return prefix+'status=ok '+fields+' stop='+stop.decode('ascii')+' boot_verified=0'
+    except (OSError,ValueError,UnicodeError):
+        return prefix+'status=invalid boot_verified=0'
+
+
 def one(s,old,new):
     if s.count(old)!=1 or new in s:raise BuildError('source_seam')
     return s.replace(old,new,1)
@@ -417,6 +446,13 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         helper_args=['--first-ack-helper'] if scope in EXTERNAL_SCOPES[2:] else []
         run_stage('si_roots',[sys.executable,HOST/'apply_si_roots_v669.py',root,dol,elf,*helper_args,*transfer_plan.analyzer],work,120)
     portable_patch(root)
+    # Experimental bounded in-process function scopes; default-off and never
+    # enabled by a source-only or synthetic owner run.
+    trace_capture=(not synthetic and os.environ.get('UNDERCOVER_NATIVE_TRACE_CAPTURE')=='1')
+    if trace_capture:
+        run_stage('native_trace_emitter',
+                  [sys.executable,HOST.parent/'hle_bootstrap/apply_call_trace.py',root],
+                  work,60)
     sc_overlay=requires_sc_overlay(scope)
     src=work/'translator-src';src.mkdir();(src/'CMakeLists.txt').write_text(translator_project(HOST,root,sc_overlay),encoding='utf-8')
     tb=work/'translator-build';gen=['-G','Visual Studio 17 2022','-A','x64']
@@ -570,14 +606,25 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             run_stage('bat_translation_audit',[sys.executable,HOST/'audit_v584_bat_translation.py',dol,generated],work,300)
     if not legacy_loader:
         run_stage('strict_runtime_loader',[sys.executable,HOST/'apply_dol_loader_v431.py',generated],work,60)
+    if trace_capture:
+        # Run after every observer so explicit _Exit paths in generated C++
+        # snapshot the bounded private trace without changing exit status.
+        run_stage('native_trace_exits',
+                  [sys.executable,HOST.parent/'hle_bootstrap/apply_generated_exit_trace.py',
+                   generated],work,120)
     out=work/'native-build'
-    run_stage('native_config',['cmake','-S',generated,'-B',out,*gen,'-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG /bigobj /utf-8 /Zc:__cplusplus /DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+('0' if legacy_ticks else '1'),'-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG'],work,600)
+    run_stage('native_config',['cmake','-S',generated,'-B',out,*gen,'-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG /bigobj /utf-8 /Zc:__cplusplus /DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+('0' if legacy_ticks else '1')+(' /DNWII_CALL_TRACE=1' if trace_capture else ''),'-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG'],work,600)
     run_stage('native_build',['cmake','--build',out,'--config','Release','--target','UndercoverWiiLocal','--parallel','2'],work,5400)
     exe=out/'Release/UndercoverWiiLocal.exe';validate_pe(exe)
     print(f'V426_WINDOWS_LINK linked=1 platform=windows-x64 synthetic={int(synthetic)} boot_verified=0',flush=True)
     launch=work/'launch';launch.mkdir();config=launch/'config.toml';config.write_text('[system]\nplatform = "Wii"\n[input]\nmode = 6\n',encoding='utf-8')
     env={k:v for k,v in os.environ.items() if k.upper() in ('PATH','SYSTEMROOT','WINDIR','COMSPEC','TEMP','TMP','PATHEXT')}
-    env.update(NWII_HEADLESS='1',NWII_TRACE_CALLS='1',SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',USERPROFILE=str(launch),HOME=str(launch))
+    env.update(NWII_HEADLESS='1',
+               NWII_TRACE_CALLS='0' if trace_capture else '1',
+               SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',
+               USERPROFILE=str(launch),HOME=str(launch))
+    if trace_capture:
+        env.update(NWII_TRACE='1',NWII_TRACE_OUT=str(launch))
     env.update(launch_flags(scope,synthetic))
     env.update(suffix_env)
     env.update(transfer_plan.env)
@@ -680,9 +727,13 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                timeout_status=launch_status)
     if (launch/'private.log').stat().st_size>8*1024*1024:raise BuildError('launch_log')
     raw=(launch/'private.log').read_bytes()
+    if trace_capture:
+        # Only sanitized numeric counters may reach CI. Guest addresses,
+        # registers, call order and names remain in the private temp folder.
+        print(native_scope_trace_public(launch),flush=True)
     # Optional Lane B trace inspection. Private head/tail data stays in
     # ephemeral owner scratch; public CI gets counts only.
-    if not synthetic and os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY')=='1':
+    if not synthetic and not trace_capture and os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY')=='1':
         trace_args=[sys.executable,HOST.parent/'hle_bootstrap/trace_calls.py',
                     '--log',launch/'private.log','--symbols',symbols,
                     '--exit-code',str(rc),

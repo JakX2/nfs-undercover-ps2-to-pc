@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Original-free native call tracer: source contracts and compiled C++ probe."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
+import apply_call_trace as emitter
+import apply_generated_exit_trace as exits
+
+
+class NativeTrace(unittest.TestCase):
+    def test_upstream_emitter_patch_idempotent_and_fail_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            recomp=root/emitter.RECOMP
+            recomp.parent.mkdir(parents=True)
+            (root/emitter.HEADER).parent.mkdir(parents=True)
+            # Original-free seam fixture; separately check exact pinned source
+            # against the real public NWiiRecomp in the workflow.
+            body='/* public synthetic seam fixture */\n'+'//x\n'*3100
+            for needle,_,count in emitter.CHANGES:
+                body+=((needle+'\n')*count)
+            recomp.write_text(body,encoding='utf-8')
+            self.assertEqual(emitter.install(root),'installed')
+            self.assertEqual(emitter.install(root),'already')
+            patched=recomp.read_text(encoding='utf-8')
+            self.assertEqual(patched.count(emitter.ACTIVE),4)
+            self.assertEqual(patched.count(emitter.UNKNOWN),2)
+            self.assertIn('runtime/call_trace.h',patched)
+            self.assertEqual((root/emitter.HEADER).read_text(encoding='utf-8'),
+                             (HERE/'call_trace.h').read_text(encoding='utf-8'))
+            recomp.write_text(body.replace('            default:', '            OTHER:',1),
+                              encoding='utf-8')
+            # Check every refusal is truly pre-write: no partially edited file.
+            (root/emitter.HEADER).unlink()
+            before=recomp.read_bytes()
+            with self.assertRaisesRegex(ValueError,'source_seam'):
+                emitter.install(root)
+            self.assertEqual(recomp.read_bytes(),before)
+            self.assertFalse((root/emitter.HEADER).exists())
+
+    def test_generated_exit_patch_preserves_exit_code_and_fail_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            runtime=root/'nWiiRuntime'
+            (runtime/'src/core').mkdir(parents=True)
+            (runtime/'include/runtime').mkdir(parents=True)
+            (runtime/'include/runtime/call_trace.h').write_text('#pragma once\n')
+            shard=root/'output_0.cpp'
+            main=root/'main_output.cpp'
+            core=runtime/'src/core/guest.cpp'
+            shard.write_text('void a(){std::_Exit(0);}\n')
+            main.write_text('void b(){}\n')
+            core.write_text('void c(){std::_Exit(7);}\n')
+            self.assertEqual(exits.install(root),2)
+            self.assertIn('#include "runtime/call_trace.h"',shard.read_text())
+            self.assertIn('NWII_TRACE_EXIT(0)',shard.read_text())
+            self.assertIn('NWII_TRACE_EXIT(7)',core.read_text())
+            self.assertEqual(main.read_text(),'void b(){}\n')
+            with self.assertRaisesRegex(ValueError,'generated_sites'):
+                exits.install(root)
+            # No partial write when any file contains both stop forms.
+            core.write_text('void c(){std::_Exit(7);NWII_TRACE_EXIT(3);}\n')
+            before=shard.read_bytes()
+            with self.assertRaisesRegex(ValueError,'generated_partial'):
+                exits.install(root)
+            self.assertEqual(shard.read_bytes(),before)
+
+    def test_compile_and_execute_bounded_original_free_native_trace(self):
+        with tempfile.TemporaryDirectory() as td:
+            dest=Path(td)
+            cmake=(dest/'CMakeLists.txt')
+            cmake.write_text(
+                'cmake_minimum_required(VERSION 3.20)\n'
+                'project(NativeTrace LANGUAGES CXX)\n'
+                'set(CMAKE_CXX_STANDARD 20)\n'
+                'set(CMAKE_CXX_STANDARD_REQUIRED ON)\n'
+                f'add_executable(native_probe "{(HERE/"test_call_trace.cpp").as_posix()}")\n'
+                f'target_include_directories(native_probe PRIVATE "{HERE.as_posix()}")\n'
+                'target_compile_definitions(native_probe PRIVATE NWII_CALL_TRACE=1)\n'
+                'if(MSVC)\n'
+                '  target_compile_options(native_probe PRIVATE /W4 /utf-8 /Zc:__cplusplus)\n'
+                'else()\n'
+                '  target_compile_options(native_probe PRIVATE -Wall -Wextra -Werror)\n'
+                'endif()\n',
+                encoding='utf-8')
+            args=['cmake','-S',str(dest),'-B',str(dest/'build')]
+            if os.name=='nt':args+=['-G','Visual Studio 17 2022','-A','x64']
+            p=subprocess.run(args,capture_output=True,timeout=90)
+            self.assertEqual(p.returncode,0,(p.stdout+p.stderr).decode(errors='replace')[-2000:])
+            p=subprocess.run(['cmake','--build',str(dest/'build'),'--config','Release','--parallel','2'],
+                             capture_output=True,timeout=180)
+            self.assertEqual(p.returncode,0,(p.stdout+p.stderr).decode(errors='replace')[-4000:])
+            exe=dest/'build'/('Release/native_probe.exe' if os.name=='nt' else 'native_probe')
+            self.assertTrue(exe.is_file(),str(exe))
+            env=os.environ.copy()
+            env['NWII_TRACE']='1'
+            env['NWII_TRACE_OUT']=str(dest)
+            p=subprocess.run([exe,'check'],env=env,capture_output=True,timeout=15)
+            self.assertEqual(p.returncode,0,(p.stdout+p.stderr).decode(errors='replace'))
+            self.assertNotIn('NATIVE_SCOPE_TRACE',p.stdout.decode('utf-8'))
+            self.assertNotIn('0x8000',p.stdout.decode('utf-8'))
+            private=dest/'native_trace.private.txt'
+            self.assertTrue(private.is_file())
+            data=private.read_text(encoding='utf-8')
+            self.assertIn('addr=0x80004000',data)
+            self.assertRegex(data,r'entries=2 leaves=3 hle=1 resumes=1 coalesced=4999 unknown=1')
+            self.assertIn('stop=explicit_zero code=0',data)
+            private.unlink()
+            env['NWII_TRACE']='0'
+            p=subprocess.run([exe,'disabled'],env=env,capture_output=True,timeout=15)
+            self.assertEqual(p.returncode,0)
+            self.assertNotIn('NATIVE_SCOPE_TRACE',p.stdout.decode('utf-8'))
+            self.assertFalse(private.exists())
+
+
+if __name__=='__main__':
+    unittest.main()

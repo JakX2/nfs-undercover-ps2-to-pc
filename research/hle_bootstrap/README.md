@@ -111,3 +111,45 @@ A zero exit is **zero_ambiguous** unless an independently instrumented
 deliberate-exit marker exists. Existing entry traces do not prove returns.
 Mid-function resumes and some HLE-overridden functions may be absent.
 Neither this trace nor any source-only tests prove an original-game boot.
+
+
+## Opt-in bounded native scope tracing (experimental)
+
+The earlier `trace_calls.py` reads the existing `[CALL]` runtime log. It cannot
+prove native C++ scope completion and can overfill the launch-log limit during
+long execution. The separately gated `call_trace.h` + `apply_call_trace.py`
+path instruments the **public pinned NWiiRecomp emitter**, not proprietary game
+code, before translation. Original translated functions and HLE dispatch cases
+receive bounded entry/scope-exit observations. A C++ scope exit is **not**
+proof that a PowerPC return instruction executed. Repeated identical resume
+pairs are coalesced, preserving the first occurrence and changed successors.
+
+Set `UNDERCOVER_NATIVE_TRACE_CAPTURE=1` in an explicitly authorized existing
+owner runner environment to opt in. Ordinary builds and synthetic owner builds
+remain unchanged. The builder:
+1. Applies the fail-closed emitter patch to its ephemeral pinned source tree.
+2. Rewrites native `std::_Exit` calls **after** applying the existing observer
+   installers; the final exit code remains unchanged.
+3. Compiles the generated executable with `NWII_CALL_TRACE=1`, launches with
+   `NWII_TRACE=1` and `NWII_TRACE_CALLS=0`, and saves the bounded report in
+   the private launch directory (`NWII_TRACE_OUT`).
+4. Publishes **numeric counters only** from the first two validated report
+   lines. No guest addresses, source snippets, symbol names or register values
+   are printed to CI. Existing strict original-startup audits are unchanged.
+   If a process crashes before an explicit exit, the report may be absent.
+   This must not be interpreted as a successful return.
+
+The cap is 24 initial events, 64 recent events, 128 first distinct functions,
+and 4096 unique function identities. The private file must be kept ephemeral,
+never uploaded as a public artifact or committed. It is not designed as a
+durable external release format.
+
+Source-only verification is available on both Windows and Ubuntu via
+`.github/workflows/wii-hle-trace-source.yml`, which authenticates against
+the **public** upstream `595f176...` commit, syntax-checks the patched emitter,
+and compiles/runs an original-free native tracer probe. None of those tests
+substitute for an authenticated original-game launch.
+
+To request an authenticated private trace, first verify the source-only job and
+add this opt-in only to the existing owner job's private environment. Do **not**
+launch a new V-number workflow or alter the strict boot-verification criteria.

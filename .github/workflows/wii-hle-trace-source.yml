@@ -1,0 +1,55 @@
+name: Wii Native Bounded Call Trace Source Checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/hle-bootstrap]
+    paths:
+      - '.github/workflows/wii-hle-trace-source.yml'
+      - 'research/hle_bootstrap/**'
+      - 'research/native_recomp/windows_full_build_v426.py'
+permissions:
+  contents: read
+jobs:
+  native-trace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate source-only Python and C++ contracts
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_trace_calls.py','test_make_hle_toml.py',
+                              'test_native_call_trace.py','test_native_call_trace_owner.py')) {
+            python -m unittest discover -s research/hle_bootstrap -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+      - name: Fetch public SHA-pinned NWiiRecomp
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'nwii-native-trace-public'
+          git init -q $root
+          git -C $root remote add origin https://github.com/BlackLineInteractive/NWiiRecomp.git
+          git -C $root fetch -q --depth 1 origin 595f176f1d24cc54ff2e8389feed12d7fb553cc2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git -C $root checkout -q --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python research/hle_bootstrap/apply_call_trace.py $root
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python research/hle_bootstrap/apply_call_trace.py $root
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Compile patched public emitter with GCC
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/nwii-native-trace-public"
+          g++ -std=c++20 -Wall -Wextra -fsyntax-only \
+            -I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" \
+            -I"$root/nWiiRecomp/include" "$root/nWiiRecomp/src/recompiler.cpp"
