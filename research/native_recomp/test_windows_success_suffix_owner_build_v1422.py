@@ -115,6 +115,45 @@ class WindowsSuffixOwner(unittest.TestCase):
         self.assertNotIn('upload-artifact',flow)
         self.assertNotIn('download-artifact',flow)
 
+
+    def test_v1422_tagged_owner_preserves_last_verified_debug_call_route(self):
+        flow=(HERE.parents[1]/
+              '.github/workflows/wii-v1422-windows-suffix-owner.yml'
+              ).read_text(encoding='utf-8')
+        marker=("UNDERCOVER_NATIVE_TRACE_SUMMARY: ${{ github.event_name == 'push' "
+                "&& contains(github.event.head_commit.message, '[v1422-owner-run]') "
+                "&& '1' || '0' }}")
+        self.assertEqual(flow.count(marker),1)
+        self.assertLess(flow.index('needs: source-gates'),flow.index(marker))
+        self.assertLess(flow.index('Authenticate private DOL and ELF'),flow.index(marker))
+        self.assertLess(flow.index(marker),flow.index(
+            'windows_success_suffix_full_build_v1422.py (Join-Path'))
+        self.assertNotIn('UNDERCOVER_NATIVE_TRACE_CAPTURE:',flow)
+        from windows_full_build_v426 import native_call_trace_launch_flag
+        with patch.dict(driver.os.environ,{'UNDERCOVER_NATIVE_TRACE_SUMMARY':'1'}):
+            self.assertEqual(native_call_trace_launch_flag(False,False),'1')
+            self.assertEqual(native_call_trace_launch_flag(False,True),'0')
+            self.assertEqual(native_call_trace_launch_flag(True,False),'0')
+        with patch.dict(driver.os.environ,{'UNDERCOVER_NATIVE_TRACE_SUMMARY':'0'}):
+            self.assertEqual(native_call_trace_launch_flag(False,False),'0')
+        # Pinned NWiiRecomp's canonical [CALL] lines may occur before the
+        # terminal. The immutable original suffix auditor must still reject
+        # malformed, duplicate, or after-terminal records.
+        from test_windows_success_suffix_v1422 import PREFIX,SUFFIX,SUCCESS
+        from trace_calls import audit_view
+        canonical=(b'[CALL] 0x8000403C lr=0x8000401C '
+                   b'r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x0 '
+                   b'r13=0x0 r1=0x80000000' + bytes([10]))
+        original=PREFIX+canonical+SUFFIX+bytes([10])
+        self.assertFalse(audit.inspect(original,0)[1])
+        self.assertTrue(audit.inspect(audit_view(original),0)[1])
+        self.assertTrue(audit.inspect(audit_view(SUCCESS),0)[1])
+        for bad in (SUCCESS+canonical,
+                    SUCCESS+b'[CALL] malformed'+bytes([10]),
+                    SUCCESS+b'UNRECOGNIZED'+bytes([10])):
+            with self.subTest(bad=bad[-42:]):
+                self.assertFalse(audit.inspect(audit_view(bad),0)[1])
+
     def test_bad_owner_modes_and_public_reason(self):
         self.assertEqual(a.public_reason(ValueError('guest PC 0x80000000')),'other')
         self.assertEqual(a.public_reason(ValueError('postalarm suffix identity')),'postalarm_suffix_identity')

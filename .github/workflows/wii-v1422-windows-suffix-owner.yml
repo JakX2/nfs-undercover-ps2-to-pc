@@ -161,6 +161,11 @@ jobs:
           git -C $root checkout -q --detach FETCH_HEAD
           exit $LASTEXITCODE
       - name: Translate link execute and audit original Windows post-wireless callback suffix
+        # The verified V1403/V1420 lane and queued V1421 owner route use
+        # legacy NWII_TRACE_CALLS=1 behind their explicit push markers.
+        # This is diagnostic parity, NOT a resolved runtime dependency.
+        env:
+          UNDERCOVER_NATIVE_TRACE_SUMMARY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[v1422-owner-run]') && '1' || '0' }}
         shell: pwsh
         run: |
           $original = Join-Path $env:RUNNER_TEMP 'native-v1422-originals'
