@@ -338,3 +338,12 @@ No guest addresses, registers, symbol names or full trace leave the
 authenticated runner. Original-free C++ compilation tests exercise both
 traced and untraced instrumentation paths. The strict original V1403
 witness remains the success authority, and provenance is never boot proof.
+
+
+The first owner-site source CI exposed a stale workflow text assertion in the
+original-free generated header probe, not a C++ execution or translation
+failure. The Linux owner-header check now expects
+`NWII_TRACE_EXIT_SITE(1,42)`; Windows expects
+`NWII_TRACE_EXIT_SITE(1,126)`. Non-owner runtime exits still use the
+original `NWII_TRACE_EXIT` macro. The CI checker and explicit workflow
+contract regression test were updated together before any private rerun.

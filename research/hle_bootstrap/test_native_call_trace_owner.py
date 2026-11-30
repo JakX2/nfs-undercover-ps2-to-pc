@@ -207,6 +207,14 @@ class OwnerTraceContract(unittest.TestCase):
                 'owner_exit_site=0\n')
             self.assertIn('code_class=host',native_scope_owner_site_public(launch))
 
+    def test_source_workflow_matches_site_indexed_owner_only(self):
+        flow=(HERE.parents[1]/'.github/workflows/wii-hle-trace-source.yml').read_text(encoding='utf-8')
+        self.assertIn("grep -q 'NWII_TRACE_EXIT_SITE(1,42)'",flow)
+        self.assertIn("NWII_TRACE_EXIT_SITE\\(1,126\\)",flow)
+        self.assertIn("grep -q 'NWII_TRACE_EXIT(9)'",flow)
+        self.assertIn("Select-String -Quiet 'NWII_TRACE_EXIT\\(7\\)'",flow)
+        self.assertNotIn("grep -q 'NWII_TRACE_EXIT(42)'",flow)
+
     def test_trace_is_not_a_boot_verifier(self):
         src=inspect.getsource(build)
         self.assertIn('if owner_native_success_time:',src)
