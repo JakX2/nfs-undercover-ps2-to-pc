@@ -35,7 +35,7 @@ class OriginalPrefixCensus(unittest.TestCase):
                     f'suffix_visits={visits} '.encode('ascii'))
                 raw=SUCCESS.replace(CALLBACK,marker)
                 self.assertNotEqual(raw,SUCCESS)
-                self.assertEqual(longest(raw)[0],'v1450')
+                self.assertEqual(longest(raw)[0],'v1460')
                 self.assertIn('terminal_clean=1',summary(raw,0))
 
     def test_damaged_and_out_of_order_records_cannot_advance(self):
