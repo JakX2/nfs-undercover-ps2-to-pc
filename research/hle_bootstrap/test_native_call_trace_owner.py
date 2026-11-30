@@ -211,8 +211,8 @@ class OwnerTraceContract(unittest.TestCase):
         flow=(HERE.parents[1]/'.github/workflows/wii-hle-trace-source.yml').read_text(encoding='utf-8')
         self.assertIn("grep -q 'NWII_TRACE_EXIT_SITE(1,42)'",flow)
         self.assertIn("NWII_TRACE_EXIT_SITE\\(1,126\\)",flow)
-        self.assertIn("grep -q 'NWII_TRACE_EXIT(9)'",flow)
-        self.assertIn("Select-String -Quiet 'NWII_TRACE_EXIT\\(7\\)'",flow)
+        self.assertIn("grep -q 'NWII_TRACE_EXIT_CLASS(6,9)'",flow)
+        self.assertIn("Select-String -Quiet 'NWII_TRACE_EXIT_CLASS\\(6,7\\)'",flow)
         self.assertNotIn("grep -q 'NWII_TRACE_EXIT(42)'",flow)
 
     def test_trace_is_not_a_boot_verifier(self):

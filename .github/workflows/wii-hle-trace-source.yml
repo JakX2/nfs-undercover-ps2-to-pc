@@ -100,7 +100,7 @@ jobs:
           python research/hle_bootstrap/apply_generated_exit_trace.py "$tmp/generated" --require-owner-observer
           grep -q 'NWII_TRACE_EXIT_SITE(1,42)' \
             "$tmp/generated/nWiiRuntime/include/undercover/wii_second_ack_live_v958.h"
-          grep -q 'NWII_TRACE_EXIT(9)' \
+          grep -q 'NWII_TRACE_EXIT_CLASS(6,9)' \
             "$tmp/generated/nWiiRuntime/include/runtime/native_trace_exit_fixture.h"
           grep -q 'std::_Exit(code)' \
             "$tmp/generated/nWiiRuntime/include/runtime/call_trace.h"
@@ -179,7 +179,7 @@ jobs:
           python research/hle_bootstrap/apply_generated_exit_trace.py $generated --require-owner-observer
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if (-not (Select-String -Quiet 'NWII_TRACE_EXIT_SITE\(1,126\)' -LiteralPath (Join-Path $ownerDir 'wii_second_ack_live_v958.h'))) { exit 1 }
-          if (-not (Select-String -Quiet 'NWII_TRACE_EXIT\(7\)' -LiteralPath (Join-Path $headers 'synthetic_exit.h'))) { exit 1 }
+          if (-not (Select-String -Quiet 'NWII_TRACE_EXIT_CLASS\(6,7\)' -LiteralPath (Join-Path $headers 'synthetic_exit.h'))) { exit 1 }
           if (-not (Select-String -Quiet 'std::_Exit\(code\)' -LiteralPath (Join-Path $headers 'call_trace.h'))) { exit 1 }
           $gen = $generated.Replace('\','/')
           $src = Join-Path $tmp 'shard-test'

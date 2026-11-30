@@ -79,8 +79,8 @@ class NativeTrace(unittest.TestCase):
             self.assertIn('std::_Exit(99)',tracer.read_text())
             self.assertNotIn('NWII_TRACE_EXIT(',tracer.read_text())
             self.assertIn('#include "runtime/call_trace.h"',shard.read_text())
-            self.assertIn('NWII_TRACE_EXIT(0)',shard.read_text())
-            self.assertIn('NWII_TRACE_EXIT(7)',core.read_text())
+            self.assertIn('NWII_TRACE_EXIT_CLASS(4,0)',shard.read_text())
+            self.assertIn('NWII_TRACE_EXIT_CLASS(3,7)',core.read_text())
             self.assertEqual(main.read_text(),'void b(){}\n')
             with self.assertRaisesRegex(ValueError,'generated_sites'):
                 exits.install(root)
@@ -124,6 +124,14 @@ class NativeTrace(unittest.TestCase):
         self.assertEqual(n,2)
         self.assertIn('NWII_TRACE_EXIT(4)',ordinary)
         self.assertNotIn('NWII_TRACE_EXIT_SITE',ordinary)
+        tagged,n=exits.rewrite_native_exits(src,origin=4)
+        self.assertEqual(n,2)
+        self.assertIn('NWII_TRACE_EXIT_CLASS(4,4)',tagged)
+        self.assertIn('NWII_TRACE_EXIT_CLASS(4,0)',tagged)
+        for invalid in ('4',True,7,-1):
+            with self.subTest(invalid=invalid),self.assertRaisesRegex(
+                    ValueError,'generated_origin_mode'):
+                exits.rewrite_native_exits(src,origin=invalid)
         for flag in ('true',None,1):
             with self.subTest(flag=flag),self.assertRaisesRegex(
                     ValueError,'generated_owner_site_mode'):
@@ -193,6 +201,7 @@ class NativeTrace(unittest.TestCase):
             nested=private.read_text(encoding='utf-8')
             self.assertIn('stop=explicit_nonzero code=17',nested)
             self.assertIn('owner_exit_site=0',nested)
+            self.assertIn('exit_origin=0',nested)
             self.assertIn('last=enter depth=1',nested)
             self.assertIn('frame0=0x80006000',nested)
             private.unlink()
@@ -304,6 +313,7 @@ class NativeTrace(unittest.TestCase):
                         report=private.read_text(encoding='utf-8')
                         self.assertIn('stop=explicit_nonzero code=23',report)
                         self.assertIn('owner_exit_site=1',report)
+                        self.assertIn('exit_origin=1',report)
                         self.assertIn('last=enter depth=1',report)
                         self.assertIn('frame0=0x80006000',report)
                         private.unlink()
