@@ -137,6 +137,8 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     'add_executable(probe probe.cpp)\ntarget_compile_features(probe PRIVATE cxx_std_20)\n'
                     'target_include_directories(probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")\n'
                     'target_compile_definitions(probe PRIVATE NOMINMAX UNDERCOVER_V1199_TEST_SRAM=1 '
+                    'UNDERCOVER_V1402_EXPECT_CALLBACK=1 UNDERCOVER_V1403_EXPECT_TIME=1 '
+                    'UNDERCOVER_V1460_EXPECT_ACK=1 '
                     'UNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only+')\n'
                     'target_compile_options(probe PRIVATE /bigobj /utf-8 /Zc:__cplusplus)\n',encoding='utf-8')
                 for args in (
@@ -148,6 +150,9 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                 exe=root/'build/Release/probe.exe'
             else:
                 build=subprocess.run([cc,'-DUNDERCOVER_V1199_TEST_SRAM=1',
+                    '-DUNDERCOVER_V1402_EXPECT_CALLBACK=1',
+                    '-DUNDERCOVER_V1403_EXPECT_TIME=1',
+                    '-DUNDERCOVER_V1460_EXPECT_ACK=1',
                     '-DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only,
                     '-std=c++20','-O1','-Wall','-Wextra','-Werror','-fsanitize=address,undefined',
                     '-fno-pie','-no-pie','-I'+str(root),str(root/'probe.cpp'),'-o',str(exe)],capture_output=True,timeout=90)
