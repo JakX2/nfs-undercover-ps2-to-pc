@@ -133,6 +133,18 @@ class NativeTrace(unittest.TestCase):
             self.assertRegex(data,r'entries=2 leaves=3 hle=1 resumes=1 coalesced=4999 unknown=1')
             self.assertIn('stop=explicit_zero code=0',data)
             private.unlink()
+            # Host normal termination must be distinguishable from a PPC
+            # guest function returning, and its original exit code retained.
+            for mode,exitcode in (('normal',0),('host-exit',5)):
+                with self.subTest(normal_process_stop=mode):
+                    p=subprocess.run([exe,mode],env=env,capture_output=True,timeout=15)
+                    self.assertEqual(p.returncode,exitcode,p.stdout+p.stderr)
+                    self.assertNotIn(b'0x8000',p.stdout)
+                    report=private.read_text(encoding='utf-8')
+                    self.assertIn('stop=normal_process_exit code=-1',report)
+                    self.assertRegex(report,
+                        r'entries=2 leaves=3 hle=1 resumes=1 coalesced=4999 unknown=1')
+                    private.unlink()
             env['NWII_TRACE']='0'
             p=subprocess.run([exe,'disabled'],env=env,capture_output=True,timeout=15)
             self.assertEqual(p.returncode,0)

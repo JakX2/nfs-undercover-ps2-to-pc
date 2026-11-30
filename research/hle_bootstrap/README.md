@@ -137,7 +137,10 @@ remain unchanged. The builder:
    lines. No guest addresses, source snippets, symbol names or register values
    are printed to CI. Existing strict original-startup audits are unchanged.
    If a process crashes before an explicit exit, the report may be absent.
-   This must not be interpreted as a successful return.
+   A host main() return or std::exit() emits `normal_process_exit` with an
+   unknown exit code (-1 in the private report), distinct from an explicit
+   `_Exit` stop. Neither case proves the guest executed a PPC return.
+   An absent report must not be interpreted as a successful return.
 
 The cap is 24 initial events, 64 recent events, 128 first distinct functions,
 and 4096 unique function identities. The private file must be kept ephemeral,

@@ -102,14 +102,16 @@ def native_scope_trace_public(launch:Path)->str:
         if heading.rstrip(b'\r\n')!=b'PRIVATE OWNER TRACE. Never publish or upload.':
             return prefix+'status=invalid boot_verified=0'
         hit=re.fullmatch(
-            rb'stop=(explicit_zero|explicit_nonzero) code=(-?[0-9]{1,11}) '
+            rb'stop=(explicit_zero|explicit_nonzero|normal_process_exit) code=(-?[0-9]{1,11}) '
             rb'entries=([0-9]{1,20}) leaves=([0-9]{1,20}) '
             rb'hle=([0-9]{1,20}) resumes=([0-9]{1,20}) '
             rb'coalesced=([0-9]{1,20}) unknown=([0-9]{1,20})',
             row)
         if hit is None:return prefix+'status=invalid boot_verified=0'
         stop,code,*counts=hit.groups()
-        if (stop==b'explicit_zero')!=(int(code)==0):
+        if ((stop==b'explicit_zero' and int(code)!=0) or
+            (stop==b'explicit_nonzero' and int(code)==0) or
+            (stop==b'normal_process_exit' and int(code)!=-1)):
             return prefix+'status=invalid boot_verified=0'
         names=('entries','leaves','hle','resumes','coalesced','unknown')
         fields=' '.join(k+'='+str(int(v)) for k,v in zip(names,counts))

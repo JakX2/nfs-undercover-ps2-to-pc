@@ -91,17 +91,23 @@ struct State {
     }
 };
 
-inline bool enabled() noexcept {
-    static const bool active=[]{
-        const char* env=std::getenv("NWII_TRACE");
-        return env && env[0]=='1' && env[1]=='\0';
-    }();
-    return active;
-}
 inline State& state() {
     // Deliberately never destroyed: the original runtime uses std::_Exit.
     static State* s=new State();
     return *s;
+}
+inline bool enabled() noexcept {
+    static const bool active=[]{
+        const char* env=std::getenv("NWII_TRACE");
+        if (!(env && env[0]=='1' && env[1]=='\0')) return false;
+        // A genuine host main() return or std::exit() bypasses the explicit
+        // _Exit sites. Capture that termination separately. Its exit CODE
+        // is unknown and it is never evidence of a guest PPC return.
+        if (std::atexit([]{ state().snapshot("normal_process_exit",-1); })!=0)
+            return false;
+        return true;
+    }();
+    return active;
 }
 // Coalesce repeated native "resume then C++ scope exit" pairs. A spin loop
 // must not overwrite the ring millions of times. Preserve a new event as soon
