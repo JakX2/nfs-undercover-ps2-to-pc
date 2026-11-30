@@ -264,3 +264,17 @@ return, a continuous \`__start\` boot, \`main()\`, a frame or gameplay.
 Wait for that exact run's terminal result before requesting another private
 original execution. Keep private guest PCs, original data and generated
 game-code translations on the ephemeral runner.
+
+
+### Additional bounded host lifecycle diagnostic (source-only)
+
+The pinned public NWiiRuntime prints a host CPU-thread start row before calling
+`run_game`, and prints loader-section, normal CPU-thread exit and CPU-thread
+crash prefixes in other paths. On a **failed** V1403 owner audit only,
+`V1403_WINDOWS_HOST_LIFECYCLE` reports four fixed 0/1 presence flags:
+`section_seen`, `cpu_started`, `cpu_exited`, `cpu_crashed`.
+The original host text, section addresses, guest PCs and registers remain
+private. Missing text is not proof that the corresponding native operation
+never happened, and the strict V1403 guest witness remains unchanged.
+This code is original-free and is not included in the already immutable
+diagnostic run 46361473234.
