@@ -140,6 +140,10 @@ jobs:
           git -C $root checkout -q --detach FETCH_HEAD
           exit $LASTEXITCODE
       - name: Translate link execute and audit original Windows wireless callsite return
+        # Diagnostic comparison: copy the flag of the verified V1403 launch.
+        # This is not a permanent faithful-runtime configuration.
+        env:
+          UNDERCOVER_NATIVE_TRACE_SUMMARY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[v1420-owner-run]') && '1' || '0' }}
         shell: pwsh
         run: |
           $original = Join-Path $env:RUNNER_TEMP 'native-v1420-originals'

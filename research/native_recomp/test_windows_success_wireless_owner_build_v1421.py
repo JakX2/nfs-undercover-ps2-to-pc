@@ -93,6 +93,38 @@ class WindowsWirelessOwner(unittest.TestCase):
                 self.assertEqual('owner_native_success_wireless=True' in src,version==1421)
                 self.assertNotIn('--successful-response',src)
 
+    def test_v1420_owner_uses_proven_v1403_debug_launch_without_weakening_audit(self):
+        flow=(HERE.parents[1]/'.github/workflows/wii-v1420-windows-frontier-owner.yml').read_text(encoding='utf-8')
+        marker=("UNDERCOVER_NATIVE_TRACE_SUMMARY: ${{ github.event_name == 'push' "
+                "&& contains(github.event.head_commit.message, '[v1420-owner-run]') "
+                "&& '1' || '0' }}")
+        self.assertEqual(flow.count(marker),1)
+        self.assertLess(flow.index('needs: source-gates'),flow.index(marker))
+        self.assertLess(flow.index('Authenticate private DOL and ELF'),flow.index(marker))
+        from windows_full_build_v426 import native_call_trace_launch_flag
+        with patch.dict(driver.os.environ,{'UNDERCOVER_NATIVE_TRACE_SUMMARY':'1'}):
+            self.assertEqual(native_call_trace_launch_flag(False,False),'1')
+            self.assertEqual(native_call_trace_launch_flag(False,True),'0')
+            self.assertEqual(native_call_trace_launch_flag(True,False),'0')
+        with patch.dict(driver.os.environ,{'UNDERCOVER_NATIVE_TRACE_SUMMARY':'0'}):
+            self.assertEqual(native_call_trace_launch_flag(False,False),'0')
+        src=inspect.getsource(build)
+        self.assertIn("if not synthetic and env.get('NWII_TRACE_CALLS')=='1':",src)
+        self.assertIn('raw=audit_view(raw)',src)
+        from trace_calls import audit_view
+        from test_windows_success_wireless_frontier_v1420 import SUCCESS, PREFIX, FRONTIER
+        from windows_success_wireless_frontier_v1420 import inspect as strict_frontier
+        canonical=(b'[CALL] 0x8000403C lr=0x8000401C '
+                   b'r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x0 '
+                   b'r13=0x0 r1=0x80000000'+bytes([10]))
+        interleaved=PREFIX+canonical+FRONTIER+bytes([10])
+        self.assertFalse(strict_frontier(interleaved,0)[1])
+        self.assertTrue(strict_frontier(audit_view(interleaved),0)[1])
+        self.assertTrue(strict_frontier(audit_view(SUCCESS),0)[1])
+        self.assertFalse(strict_frontier(audit_view(SUCCESS+canonical),0)[1])
+        self.assertFalse(strict_frontier(audit_view(SUCCESS+b'[CALL] malformed'+bytes([10])),0)[1])
+        self.assertFalse(strict_frontier(audit_view(SUCCESS+b'UNRECOGNIZED'+bytes([10])),0)[1])
+
     def test_owner_workflows_keep_private_inputs_separate(self):
         for version,name,entry,mode in (
             (1420,'wii-v1420-windows-frontier-owner.yml',
