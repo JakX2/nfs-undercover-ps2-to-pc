@@ -124,3 +124,29 @@ actual owner timings, instrument MSVC compiler/linker boundaries with
 verified private-only output, then investigate a correctly invalidated
 cache if compilation is the dominant cost. Avoid storing proprietary
 generated code in public or untrusted Actions caches.
+
+## Shared successor-owner runtime condition: V1430–V1462 (source-only)
+
+The original [V1403 time return](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
+and [V1420 original wireless callsite](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267)
+were authenticated with the legacy `NWII_TRACE_CALLS=1` runtime
+condition. Its causal influence is still an unresolved research issue,
+[issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41).
+The first original V1421 wireless setter/unlock-return run
+[#46509294606](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46509294606)
+passed both source gates and was **in progress** when this preparation
+was made. No original setter result is claimed here.
+
+The *existing* six later owner pipelines V1430, V1440, V1450, V1460,
+V1461 and V1462 now opt into the same known diagnostic condition
+**only** when their own `[v14xx-owner-run]` marker explicitly
+authorizes owner-original execution. Normal/manual/source runs remain
+trace OFF. There is no new owner workflow or owner run request. A
+single original-free `test_successor_trace_launch_parity.py` is run
+by the Windows and Ubuntu source gates of each existing pipeline.
+It checks exact tag ownership and startup preflight, private gating,
+the shared runtime flag and the strict canonical debug-call
+normalization. Subsequent original execution still needs individually
+authenticated return chains, and `main`/frontend/frames/boot/gameplay
+remain unverified. Keep all proprietary game inputs and generated C++
+private. Do not equate this preparation with continuous real boot.

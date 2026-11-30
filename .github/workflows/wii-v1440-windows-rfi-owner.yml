@@ -5,6 +5,7 @@ on:
     branches: [research/wii-native-recomp-preflight]
     paths:
       - '.github/workflows/wii-v1440-windows-rfi-owner.yml'
+      - 'research/native_recomp/test_successor_trace_launch_parity.py'
       - 'research/native_recomp/README_V995_WINDOWS_SUCCESS_FRONTIER.md'
       - 'research/native_recomp/README_V1400_WINDOWS_SUCCESS_THIRD.md'
       - 'research/native_recomp/test_windows_success_transfer_abi.py'
@@ -141,7 +142,8 @@ jobs:
                               'test_windows_success_rfi_v1440.py',
                               'test_windows_success_rfi_owner_build_v1440.py',
                               'test_v1029_third_transfer.py',
-                              'test_v1042_transfer_abi_liveness.py')) {
+                              'test_v1042_transfer_abi_liveness.py',
+                              'test_successor_trace_launch_parity.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
@@ -182,6 +184,11 @@ jobs:
           git -C $root checkout -q --detach FETCH_HEAD
           exit $LASTEXITCODE
       - name: Translate link execute and audit original Windows third held-token RFI and vector
+        # Continue from the authenticated V1403/V1420 legacy debug-call
+        # condition only for an explicitly tagged private owner request.
+        # This is a diagnostic dependency, not a shipping-mode fix.
+        env:
+          UNDERCOVER_NATIVE_TRACE_SUMMARY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[v1440-owner-run]') && '1' || '0' }}
         shell: pwsh
         run: |
           $original = Join-Path $env:RUNNER_TEMP 'native-v1440-originals'
