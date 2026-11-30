@@ -111,3 +111,96 @@ jobs:
                 -I"$tmp/generated/nWiiRuntime/src" -I"$tmp/generated" "$source"
             done
           done
+      - name: Generate and compile translated synthetic PPC with Windows MSVC
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = (Join-Path $env:RUNNER_TEMP 'nwii-native-trace-public').Replace('\','/')
+          $repo = $env:GITHUB_WORKSPACE.Replace('\','/')
+          $tmp = Join-Path $env:RUNNER_TEMP 'nwii-native-trace-msvc'
+          New-Item -ItemType Directory -Force $tmp | Out-Null
+          $project = @"
+          cmake_minimum_required(VERSION 3.20)
+          project(SyntheticNativeTrace LANGUAGES CXX)
+          add_executable(translator
+            "$repo/research/native_recomp/offline_recompiler_driver.cpp"
+            "$root/nWiiRuntime/src/core/loader.cpp"
+            "$root/nWiiAnalyzer/src/analyzer.cpp"
+            "$root/nWiiAnalyzer/src/dolphin_sigdb.cpp"
+            "$root/nWiiAnalyzer/src/signature_scanner.cpp"
+            "$root/nWiiRecomp/src/symbols.cpp"
+            "$root/nWiiRecomp/src/recompiler.cpp"
+          )
+          target_include_directories(translator PRIVATE
+            "$root/nWiiRuntime/include"
+            "$root/nWiiAnalyzer/include"
+            "$root/nWiiRecomp/include"
+          )
+          target_compile_features(translator PRIVATE cxx_std_20)
+          target_compile_definitions(translator PRIVATE NOMINMAX)
+          target_compile_options(translator PRIVATE /bigobj /utf-8 /Zc:__cplusplus)
+          "@
+          Set-Content -Path (Join-Path $tmp 'CMakeLists.txt') -Value $project
+          cmake -S $tmp -B (Join-Path $tmp 'translator-build') -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake --build (Join-Path $tmp 'translator-build') --config Release --target translator --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $synthetic = Join-Path $tmp 'synthetic.dol'
+          $symbols = Join-Path $tmp 'synthetic.csv'
+          $generated = Join-Path $tmp 'generated'
+          New-Item -ItemType Directory -Force $generated | Out-Null
+          python research/native_recomp/cloud_ghidra/make_synthetic_dol.py $synthetic
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Set-Content -Path $symbols -Value "Name,Location,Size`nfn_8000403C,8000403C,20`nfn_80004050,80004050,8"
+          & (Join-Path $tmp 'translator-build/Release/translator.exe') $synthetic $symbols $generated --generate (Join-Path $env:RUNNER_TEMP 'nwii-native-trace-public/nWiiRuntime')
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $runtime = Join-Path $generated 'nWiiRuntime'
+          $headers = Join-Path $runtime 'include/runtime'
+          if (!(Test-Path (Join-Path $generated 'output_0.cpp')) -or !(Test-Path (Join-Path $headers 'call_trace.h'))) { exit 1 }
+          if (-not (Select-String -Quiet -Pattern 'NWII_TRACE_SCOPE' -LiteralPath (Join-Path $generated 'output_0.cpp'))) { exit 1 }
+          Set-Content -Path (Join-Path $headers 'synthetic_exit.h') -Value @(
+            '#pragma once',
+            '#include <cstdlib>',
+            'inline void synthetic_stop() { std::_Exit(7); }'
+          )
+          $ownerDir = Join-Path $runtime 'include/undercover'
+          New-Item -ItemType Directory -Force $ownerDir | Out-Null
+          Set-Content -Path (Join-Path $ownerDir 'wii_second_ack_live_v958.h') -Value @(
+            '#pragma once',
+            '#include <cstdlib>',
+            'inline void synthetic_owner_stop() { std::_Exit(126); }'
+          )
+          $fixture = Join-Path $runtime 'src/core/trace_exit_fixture.cpp'
+          Set-Content -Path $fixture -Value @(
+            '#include "runtime/synthetic_exit.h"',
+            '#include <cstdlib>',
+            'void synthetic_source_stop() { std::_Exit(9); }'
+          )
+          python research/hle_bootstrap/apply_generated_exit_trace.py $generated --require-owner-observer
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Select-String -Quiet 'NWII_TRACE_EXIT\(126\)' -LiteralPath (Join-Path $ownerDir 'wii_second_ack_live_v958.h'))) { exit 1 }
+          if (-not (Select-String -Quiet 'NWII_TRACE_EXIT\(7\)' -LiteralPath (Join-Path $headers 'synthetic_exit.h'))) { exit 1 }
+          if (-not (Select-String -Quiet 'std::_Exit\(code\)' -LiteralPath (Join-Path $headers 'call_trace.h'))) { exit 1 }
+          $gen = $generated.Replace('\','/')
+          $src = Join-Path $tmp 'shard-test'
+          New-Item -ItemType Directory -Force $src | Out-Null
+          $shards = @"
+          cmake_minimum_required(VERSION 3.20)
+          project(GeneratedTraceShards LANGUAGES CXX)
+          file(GLOB PPC_SHARDS "$gen/output_*.cpp")
+          add_library(trace_on OBJECT `${PPC_SHARDS} "$gen/main_output.cpp" "$gen/nWiiRuntime/src/core/trace_exit_fixture.cpp")
+          add_library(trace_off OBJECT `${PPC_SHARDS} "$gen/main_output.cpp" "$gen/nWiiRuntime/src/core/trace_exit_fixture.cpp")
+          foreach(tgt trace_on trace_off)
+            target_compile_features(`${tgt} PRIVATE cxx_std_20)
+            target_include_directories(`${tgt} PRIVATE "$gen" "$gen/nWiiRuntime/include" "$gen/nWiiRuntime/src")
+            target_compile_definitions(`${tgt} PRIVATE NOMINMAX)
+            target_compile_options(`${tgt} PRIVATE /bigobj /utf-8 /Zc:__cplusplus)
+          endforeach()
+          target_compile_definitions(trace_on PRIVATE NWII_CALL_TRACE=1)
+          target_compile_definitions(trace_off PRIVATE NWII_CALL_TRACE=0)
+          "@
+          Set-Content -Path (Join-Path $src 'CMakeLists.txt') -Value $shards
+          cmake -S $src -B (Join-Path $src 'build') -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmake --build (Join-Path $src 'build') --config Release --target trace_on trace_off --parallel 2
+          exit $LASTEXITCODE
