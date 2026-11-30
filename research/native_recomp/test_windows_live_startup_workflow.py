@@ -69,6 +69,26 @@ class LiveStartupWorkflow(unittest.TestCase):
                           'WII_ORIGINAL_ELF_ID', 'upload-artifact', 'download-artifact'):
             self.assertNotIn(forbidden, flow)
 
+    def test_short_synthetic_alarm_scenarios_do_not_claim_owner_activation(self):
+        # The V1402/1403/1460 EXPECT macros belong to the private full-image
+        # build, not the mixed early-alarm + later-ACK synthetic executable.
+        # Applying them to all short scenarios changes expected zero exits
+        # into the correctly fail-closed V1402_CALLBACK_INACTIVE (126).
+        code = DRIVER.read_text(encoding='utf-8')
+        flow = FLOW.read_text(encoding='utf-8')
+        production = (ROOT / 'research/native_recomp/windows_full_build_v426.py').read_text(encoding='utf-8')
+        for macro in ('UNDERCOVER_V1402_EXPECT_CALLBACK=1',
+                      'UNDERCOVER_V1403_EXPECT_TIME=1',
+                      'UNDERCOVER_V1460_EXPECT_ACK=1'):
+            with self.subTest(macro=macro):
+                self.assertNotIn(macro, code)
+                self.assertNotIn(macro, flow)
+                self.assertIn(macro, production)
+        # Native short-case checks continue to prove the alarm return without
+        # requesting the later original callback route.
+        self.assertIn("for fault in ('','-word','-frame','-target'", code)
+        self.assertIn("UNDERCOVER_V1095_AFTER_ALARM", code)
+
     def test_missing_compiler_cannot_be_reported_as_success(self):
         code = DRIVER.read_text(encoding='utf-8')
         self.assertNotIn('self.skipTest(', code)
