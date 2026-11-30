@@ -31,10 +31,10 @@ class OriginalWindowsHostObservations(unittest.TestCase):
         cases=(
             (b'',(0,0,0,0)),
             (b'[Loader] Loading section at 0x80004000 size 0x10\n',(1,0,0,0)),
-            (b'[Thread] CPU Core started. pc=0x80004000 is_running=1\n',(0,1,0,0)),
+            (b'[Thread] CPU Core started. pc=80004000 is_running=1\n',(0,1,0,0)),
             (b'[Thread] CPU Core exited: shutdown requested (window closed or quit). NOT a crash.\n',(0,0,1,0)),
             (b'[Thread] CPU Core CRASHED (jumped to 0). Final PC: 0x80004000, LR: 0x80004004\n',(0,0,0,1)),
-            (b'prefix [Thread] CPU Core started. pc=0x80004000\n',(0,0,0,0)),
+            (b'prefix [Thread] CPU Core started. pc=80004000\n',(0,0,0,0)),
         )
         for raw,flags in cases:
             with self.subTest(raw=raw[:24]):

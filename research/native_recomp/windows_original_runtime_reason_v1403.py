@@ -29,7 +29,7 @@ def observe(raw:bytes,rc:int)->str:
 # Presence-only lifecycle observations from the pinned public NWiiRuntime.
 # They are advisory: a missing line is not proof that guest code never ran.
 SECTION=b'[Loader] Loading section at 0x'
-CPU_START=b'[Thread] CPU Core started. pc=0x'
+CPU_START=b'[Thread] CPU Core started. pc='
 CPU_EXIT=b'[Thread] CPU Core exited: shutdown requested'
 CPU_CRASH=b'[Thread] CPU Core CRASHED (jumped to 0). Final PC: 0x'
 
