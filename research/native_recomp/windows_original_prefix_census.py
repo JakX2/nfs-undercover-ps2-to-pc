@@ -25,6 +25,7 @@ from windows_success_handler_return_v1430 import (
 from windows_success_rfi_v1440 import inspect as rfi, VECTOR
 from windows_success_dispatch_v1450 import inspect as dispatch, DISPATCH
 from windows_success_ack_v1460 import inspect as ack, ACK
+from windows_success_ack_helper_v1461 import inspect as helper, HELPER
 
 # The only dynamic terminal is V1095: its original-label authenticated
 # suffix count is a canonical 1..256 integer. All other terminals are exact.
@@ -40,6 +41,7 @@ STAGES = (
     ('v1440', VECTOR, rfi),
     ('v1450', DISPATCH, dispatch),
     ('v1460', ACK, ack),
+    ('v1461', HELPER, helper),
 )
 
 

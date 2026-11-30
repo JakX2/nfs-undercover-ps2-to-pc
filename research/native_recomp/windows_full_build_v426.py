@@ -46,6 +46,7 @@ from windows_success_handler_return_v1430 import inspect as inspect_success_hand
 from windows_success_rfi_v1440 import inspect as inspect_success_rfi
 from windows_success_dispatch_v1450 import inspect as inspect_success_dispatch
 from windows_success_ack_v1460 import inspect as inspect_success_ack
+from windows_success_ack_helper_v1461 import inspect as inspect_success_ack_helper
 from windows_progression_matrix_v757 import run as run_progression, run_native_rfi as run_post_rfi, ProgressionFailure, full_image_environment, stage_environment, STAGES
 
 HOST=Path(__file__).resolve().parent
@@ -343,7 +344,7 @@ def progression_contract(env: dict[str, str]) -> dict[str, str]:
     return prepared
 
 
-def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False,owner_native_transfer_abi=False,owner_native_success_third=False,owner_native_success_alarm=False,owner_native_success_callback=False,owner_native_success_time=False,owner_native_success_wireless_frontier=False,owner_native_success_wireless=False,owner_native_success_suffix=False,owner_native_success_handler_return=False,owner_native_success_rfi=False,owner_native_success_dispatch=False,owner_native_success_ack=False):
+def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False,owner_native_transfer_abi=False,owner_native_success_third=False,owner_native_success_alarm=False,owner_native_success_callback=False,owner_native_success_time=False,owner_native_success_wireless_frontier=False,owner_native_success_wireless=False,owner_native_success_suffix=False,owner_native_success_handler_return=False,owner_native_success_rfi=False,owner_native_success_dispatch=False,owner_native_success_ack=False,owner_native_success_ack_helper=False):
     if os.name!='nt':raise BuildError('windows_required')
     root=root.resolve();work=work.absolute()
     if work.exists() or work.is_symlink() or root==work or root in work.resolve().parents:raise BuildError('fresh_work')
@@ -461,6 +462,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             not owner_native_success_handler_return or not owner_native_success_time or
             owner_progression_matrix or synthetic or scope!='os-si-handler-time')):
         raise BuildError('success_ack_scope')
+    if type(owner_native_success_ack_helper) is not bool or (owner_native_success_ack_helper and (
+            not owner_native_success_ack or not owner_native_success_dispatch or
+            not owner_native_success_rfi or not owner_native_success_time or
+            owner_progression_matrix or synthetic or scope!='os-si-handler-time')):
+        raise BuildError('success_ack_helper_scope')
     transfer_abi_scope(
         owner_native_transfer_abi,
         frontier=owner_native_second_frontier, time=owner_native_second_time,
@@ -581,7 +587,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                         # not attempt a second V975 installation.
                         if owner_native_success_frontier:
                             # Reuse one private V960 source, not a second installer.
-                            if owner_native_success_ack:
+                            if owner_native_success_ack_helper:
+                                run_stage('success_ack_helper_observer',
+                                          [sys.executable,HOST/'prepare_windows_success_ack_helper_v1461.py',
+                                           dol,elf,generated],work,600)
+                            elif owner_native_success_ack:
                                 run_stage('success_ack_observer',
                                           [sys.executable,HOST/'prepare_windows_success_ack_v1460.py',
                                            dol,elf,generated],work,600)
@@ -670,8 +680,14 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         if private.is_symlink() or not private.is_file() or private.stat().st_size>1024*1024 or \
            private.read_text(encoding='utf-8').count('#define UNDERCOVER_V1167_PRIVATE_THIRD_ACK 1\n')!=1:
             raise BuildError('success_ack_activation')
+    if owner_native_success_ack_helper:
+        # Prove the V1175 native observer was installed, not just requested.
+        private=generated/'nWiiRuntime/include/undercover/v958_private_second_ack.h'
+        if private.is_symlink() or not private.is_file() or private.stat().st_size>1024*1024 or \
+           private.read_text(encoding='utf-8').count('#define UNDERCOVER_V1175_PRIVATE_ACK_HELPER 1\n')!=1:
+            raise BuildError('success_ack_helper_activation')
     out=work/'native-build'
-    run_stage('native_config',['cmake','-S',generated,'-B',out,*gen,'-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG /bigobj /utf-8 /Zc:__cplusplus /DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+('0' if legacy_ticks else '1')+(' /DUNDERCOVER_V1402_EXPECT_CALLBACK=1' if owner_native_success_callback else '')+(' /DUNDERCOVER_V1403_EXPECT_TIME=1' if owner_native_success_time else '')+(' /DUNDERCOVER_V1460_EXPECT_ACK=1' if owner_native_success_ack else ''),'-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG'],work,600)
+    run_stage('native_config',['cmake','-S',generated,'-B',out,*gen,'-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG /bigobj /utf-8 /Zc:__cplusplus /DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+('0' if legacy_ticks else '1')+(' /DUNDERCOVER_V1402_EXPECT_CALLBACK=1' if owner_native_success_callback else '')+(' /DUNDERCOVER_V1403_EXPECT_TIME=1' if owner_native_success_time else '')+(' /DUNDERCOVER_V1460_EXPECT_ACK=1' if owner_native_success_ack else '')+(' /DUNDERCOVER_V1461_EXPECT_HELPER=1' if owner_native_success_ack_helper else ''),'-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG'],work,600)
     run_stage('native_build',['cmake','--build',out,'--config','Release','--target','UndercoverWiiLocal','--parallel','2'],work,5400)
     exe=out/'Release/UndercoverWiiLocal.exe';validate_pe(exe)
     print(f'V426_WINDOWS_LINK linked=1 platform=windows-x64 synthetic={int(synthetic)} boot_verified=0',flush=True)
@@ -742,10 +758,14 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                                                                             env['UNDERCOVER_V1158_HELD_DISPATCH']='1'
                                                                             if owner_native_success_ack:
                                                                                 env['UNDERCOVER_V1167_THIRD_ACK']='1'
+                                                                                if owner_native_success_ack_helper:
+                                                                                    env['UNDERCOVER_V1175_ACK_HELPER']='1'
     if owner_native_success_callback:
         callback_activation_contract(generated,env,include_time=owner_native_success_time)
     if owner_native_success_ack and env.get('UNDERCOVER_V1167_THIRD_ACK')!='1':
         raise BuildError('success_ack_activation')
+    if owner_native_success_ack_helper and env.get('UNDERCOVER_V1175_ACK_HELPER')!='1':
+        raise BuildError('success_ack_helper_activation')
     if requires_exi_profile(scope):
         profile=launch/'exi-test-profile.txt'
         sram=sram_fixture() if requires_sram_profile(scope) else bytes(64)
@@ -801,7 +821,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         ok=(not launch_status['expired'] and rc==0 and
             markers==[b'V426_SYNTHETIC_SWAP verified=1'])
     else:
-        if owner_native_success_ack:
+        if owner_native_success_ack_helper:
+            row,ok=inspect_success_ack_helper(raw,rc,launch_status['expired'])
+        elif owner_native_success_ack:
             row,ok=inspect_success_ack(raw,rc,launch_status['expired'])
         elif owner_native_success_dispatch:
             row,ok=inspect_success_dispatch(raw,rc,launch_status['expired'])
@@ -921,7 +943,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             diag=diagnostic(raw,rc)
             if diag:print(diag,flush=True)
         if scope=='os-si-handler-time':
-            if owner_native_success_ack:
+            if owner_native_success_ack_helper:
+                from windows_success_ack_helper_v1461 import diagnostic as handler_time_diagnostic
+            elif owner_native_success_ack:
                 from windows_success_ack_v1460 import diagnostic as handler_time_diagnostic
             elif owner_native_success_dispatch:
                 from windows_success_dispatch_v1450 import diagnostic as handler_time_diagnostic

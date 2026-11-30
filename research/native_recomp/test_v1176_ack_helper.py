@@ -45,7 +45,7 @@ class AckHelperTree(unittest.TestCase):
         (root/'main_output.cpp').write_text(''.join(f'case 0x{a:X}: fn_{a:X}(ctx); break;\n' for a,_,_ in spans))
         return (spans,edges,rows,msr,expected,ack,prior),dest
     @staticmethod
-    def snapshot(root):return {str(p.relative_to(root)):p.read_bytes() for p in root.rglob('*') if p.is_file()}
+    def snapshot(root):return {p.relative_to(root).as_posix():p.read_bytes() for p in root.rglob('*') if p.is_file()}
     def run_install(self,root,data):
         with patch.object(ins,'metadata',return_value=data[0]):ins.install(b'',b'',root,HOST)
     def test_complete(self):
