@@ -163,6 +163,15 @@ class CallTrace(unittest.TestCase):
 
 
 class OptionalIntegration(unittest.TestCase):
+    def test_build_uses_module_re_not_unbound_local(self):
+        # Original V1402 owner run 46324585606 linked and launched the image,
+        # then crashed while checking its trace because this function had an
+        # unrelated later 'import re' in a diagnostic branch.
+        # This source-only invariant prevents repeat loss of a private run.
+        self.assertNotIn('re', win.build.__code__.co_varnames)
+        self.assertIsNotNone(win.re.fullmatch(r'V[0-9]+', 'V1402'))
+
+
     def test_native_trace_disabled_unless_explicit_opt_in(self):
         for value, expected in ((None, False), ('', False), ('0', False),
                                 ('true', False), ('1', True)):

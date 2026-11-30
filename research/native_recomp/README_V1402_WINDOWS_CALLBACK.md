@@ -49,3 +49,34 @@ run **source gates only**. The V1401 original return has been independently veri
 no V1402 original result is asserted until its owner job and bounded
 same-process marker are checked. A verified callback prologue is not full
 boot or gameplay.
+
+
+## November 30, 2026 original Windows execution findings
+
+The first completed V1402 owner-original Windows run,
+[46315933376](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46315933376),
+linked and launched the complete original AOT Windows image. Its strict
+same-process audit authenticated the entire V1401 fifth-alarm return
+(v1401_alarm_prefix_valid=1) but did **not** authenticate the V1095
+callback (original_callback_prefix=0, exit zero). No callback fault
+witness appeared in its bounded public result. This is evidence of a
+post-alarm continuation/observation gap, not evidence that the callback
+returned.
+
+A second authenticated owner run,
+[46324585606](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46324585606),
+again completed translator, native Windows link and launch, then suffered
+a **host Python crash before the callback auditor could execute**:
+the older driver used re.fullmatch() in the build function while a
+separate late diagnostic branch contained a function-local import re,
+making re an unbound local. A previous original-game V1402 result
+cannot be inferred from this run. The current driver has removed the
+mandatory diagnostic gate, uses bounded nonfatal tracing, and explicitly
+removes the shadowing import. An original-free regression checks that
+build() does not bind re locally.
+
+The next owner-original V1402 run must verify the exact original V1095
+callback terminal with the strict prior V1401 proof. If absent, report
+the bounded trace and the last authenticated prefix without publishing
+guest registers, original instruction words, or private paths. Do not
+advance V1403 or assert game boot from source-only or host-only passes.
