@@ -1,0 +1,34 @@
+name: Wii Native Same-Image Trace Flag Comparator (Original-Free)
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-native-same-image-flag-compare-source.yml'
+      - 'research/native_recomp/same_image_flag_compare.py'
+      - 'research/native_recomp/test_same_image_flag_compare.py'
+      - 'research/native_recomp/SAME_IMAGE_FLAG_COMPARISON.md'
+      - 'research/native_recomp/windows_full_build_v426.py'
+permissions:
+  contents: read
+concurrency:
+  group: same-image-trace-compare-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  source-only:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate same-binary per-run trace-flag isolation with synthetic files
+        shell: pwsh
+        run: |
+          python -m unittest discover -s research/native_recomp -p test_same_image_flag_compare.py -v
+          if ($LASTEXITCODE -ne 0) { exit 1 }
