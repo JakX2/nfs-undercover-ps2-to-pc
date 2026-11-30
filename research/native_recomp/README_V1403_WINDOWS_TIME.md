@@ -220,7 +220,8 @@ The failed original V1403 run can have a nonzero process exit without any
 authenticated guest continuation marker. The read-only V1403 failure report
 now includes `V1403_WINDOWS_HOST_OBSERVATIONS`: two fixed binary
 observations for the public NWiiRecomp strings `UNKNOWN DISPATCH TO 0x`
-and `[run_game] PC=0 (branch to NULL)`. These are **presence flags**,
+and `[run_game] PC=0 (branch to NULL)`, plus a binary indicator for
+process exit code 126 (a possible observer refusal, not proof of one). These are **presence flags**,
 not failure diagnoses: the former may be followed by a successful fallback.
 No original addresses, instruction bytes, stack trace, paths or private
 raw-log lines leave the owner runner. The existing strict guest witness

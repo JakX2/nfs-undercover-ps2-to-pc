@@ -988,7 +988,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             # Public upstream dispatcher signatures are source-defined
             # observations only, never original guest execution proof.
             from windows_original_runtime_reason_v1403 import observe as original_host_observe
-            print(original_host_observe(raw),flush=True)
+            print(original_host_observe(raw,rc),flush=True)
             if not owner_native_success_dispatch:
                 import windows_original_prefix_census
                 print(windows_original_prefix_census.summary(raw,rc,launch_status['expired']),flush=True)

@@ -18,23 +18,26 @@ class OriginalWindowsHostObservations(unittest.TestCase):
             (b'prefix UNKNOWN DISPATCH TO 0x80004000\n',0,0),
         ):
             with self.subTest(raw=raw[:12]):
-                line=observe(raw)
-                self.assertEqual(line,
-                    f'V1403_WINDOWS_HOST_OBSERVATIONS unknown_dispatch_seen={unknown} '
-                    f'null_pc_seen={null} boot_verified=0')
-                self.assertNotIn('0x',line)
-                self.assertNotIn('80004000',line)
+                for rc in (0,1,126):
+                    line=observe(raw,rc)
+                    self.assertEqual(line,
+                        f'V1403_WINDOWS_HOST_OBSERVATIONS unknown_dispatch_seen={unknown} '
+                        f'null_pc_seen={null} exit_126_seen={int(rc==126)} boot_verified=0')
+                    self.assertNotIn('0x',line)
+                    self.assertNotIn('80004000',line)
 
     def test_refuses_unbounded_or_nonbytes(self):
         for raw in ('text',None,bytearray(b'abc'),b'x'*(MAX_LOG+1)):
             with self.subTest(type=str(type(raw))),self.assertRaises(ValueError):
-                observe(raw)
+                observe(raw,1)
 
     def test_observations_do_not_override_original_time_audit(self):
+        with self.assertRaises(ValueError):
+            observe(b'',True)
         from windows_full_build_v426 import build
         src=inspect.getsource(build)
         self.assertIn("from windows_original_runtime_reason_v1403 import observe",src)
-        self.assertIn("print(original_host_observe(raw),flush=True)",src)
+        self.assertIn("print(original_host_observe(raw,rc),flush=True)",src)
         self.assertIn("row,ok=inspect_success_time(raw,rc",src)
         self.assertLess(src.index("row,ok=inspect_success_time(raw,rc"),
                         src.index("from windows_original_runtime_reason_v1403 import observe"))
