@@ -25,6 +25,14 @@ static void resumed_function(CPU& ctx) {
     NWII_TRACE_EXIT(17);
 }
 
+[[noreturn]] static void deep_stop(CPU& ctx,std::uint32_t level) {
+    const auto fn=0x80007000u+level*4u;
+    ctx.pc=fn;
+    NWII_TRACE_SCOPE(fn,ctx,0);
+    if (level==40u) NWII_TRACE_EXIT(44);
+    deep_stop(ctx,level+1u);
+}
+
 int main(int argc,char** argv) {
     if (argc!=2) return 2;
     CPU ctx{};
@@ -41,6 +49,9 @@ int main(int argc,char** argv) {
     if (std::strcmp(argv[1],"disabled")==0) NWII_TRACE_EXIT(0);
     if (std::strcmp(argv[1],"normal")==0) return 0;
     if (std::strcmp(argv[1],"host-exit")==0) std::exit(5);
+    if (std::strcmp(argv[1],"deep-stop")==0) {
+        deep_stop(ctx,0u);
+    }
     if (std::strcmp(argv[1],"stop-inside")==0) {
         ctx.pc=0x80006000u;
         stop_inside_scope(ctx);

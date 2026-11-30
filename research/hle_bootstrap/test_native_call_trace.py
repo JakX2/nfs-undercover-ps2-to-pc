@@ -175,6 +175,20 @@ class NativeTrace(unittest.TestCase):
             self.assertIn('last=enter depth=1',nested)
             self.assertIn('frame0=0x80006000',nested)
             private.unlink()
+            # Recursive synthetic native scopes must saturate at 32 frames.
+            # The next nine frames are deliberately not published anywhere.
+            p=subprocess.run([exe,'deep-stop'],env=env,capture_output=True,timeout=15)
+            self.assertEqual(p.returncode,44,p.stdout+p.stderr)
+            self.assertNotIn(b'0x8000',p.stdout)
+            self.assertTrue(private.is_file())
+            deep=private.read_text(encoding='utf-8')
+            self.assertIn('stop=explicit_nonzero code=44',deep)
+            self.assertIn('last=enter depth=32',deep)
+            self.assertEqual(sum(row.startswith('frame') for row in deep.splitlines()),32)
+            self.assertIn('frame0=0x80007000',deep)
+            self.assertIn('frame31=0x8000707c',deep)
+            self.assertNotIn('frame32=',deep)
+            private.unlink()
             # Host normal termination must be distinguishable from a PPC
             # guest function returning, and its original exit code retained.
             for mode,exitcode in (('normal',0),('host-exit',5)):
