@@ -236,11 +236,94 @@ class WindowsTimeOwner(unittest.TestCase):
                         exe,dol,config,launch,flags,run=fake_run,
                         trace_enabled=wrong)
 
+
+    def test_matched_original_v1402_debug_call_logging_control(self):
+        # The authenticated V1402 owner configured [CALL] logging but the
+        # failed V1403 native-scope runs did not. Compare exact launch flags.
+        old=(HERE.parents[1]/'.github/workflows/wii-v1402-windows-callback-owner.yml')
+        self.assertIn("UNDERCOVER_NATIVE_TRACE_SUMMARY: '1'",
+                      old.read_text(encoding='utf-8'))
+        from windows_full_build_v426 import native_call_trace_launch_flag
+        from unittest.mock import patch
+        with patch.dict('os.environ',{'UNDERCOVER_NATIVE_TRACE_SUMMARY':'1'}):
+            self.assertEqual(native_call_trace_launch_flag(False,False),'1')
+        from test_windows_success_callback_v1402 import SUCCESS
+        flags={
+            'NWII_TRACE':'1', 'NWII_TRACE_CALLS':'0',
+            'UNDERCOVER_V1103_POSTALARM_TIME':'1',
+            'UNDERCOVER_V1095_AFTER_ALARM':'1',
+            'UNDERCOVER_V1048_THIRD_ALARM':'1',
+            'UNDERCOVER_V1400_SUCCESS_THIRD':'1',
+        }
+        prefix=b'[CALL] 0x80004000 lr=0x80004004\n'
+        cases=(
+            (prefix+SUCCESS,'verified=1 reason=matched'),
+            (prefix+SUCCESS+b'BAD\n','verified=0 reason=callback_extra'),
+            (prefix+SUCCESS+prefix,'verified=0 reason=callback_extra'),
+            (prefix+b'no success\n','verified=0 reason=alarm_cardinality'),
+        )
+        for raw,expected in cases:
+            with self.subTest(expected=expected),TemporaryDirectory() as td:
+                root=Path(td);launch=root/'launch';launch.mkdir()
+                original=flags.copy()
+                outputs=[]
+                def fake_run(args,log,deadline,*,env,cwd,timeout_status):
+                    outputs.append((args,dict(env),cwd))
+                    log.write_bytes(raw)
+                    timeout_status['expired']=False
+                    return 0
+                from io import StringIO
+                from contextlib import redirect_stdout
+                public=StringIO()
+                with redirect_stdout(public):
+                    result=trace_v1402_callback_control(
+                        root/'owner.exe',root/'private.dol',
+                        root/'config.toml',launch,flags,
+                        run=fake_run,trace_enabled=False,call_debug=True)
+                self.assertIn(expected,result)
+                self.assertIn('trace=0 time_disabled=1 ',result)
+                self.assertIn('calls=1 boot_verified=0',result)
+                self.assertEqual(original,flags)
+                self.assertEqual(len(outputs),1)
+                args,env,cwd=outputs[0]
+                self.assertEqual(env['NWII_TRACE'],'0')
+                self.assertEqual(env['NWII_TRACE_CALLS'],'1')
+                self.assertNotIn('UNDERCOVER_V1103_POSTALARM_TIME',env)
+                self.assertEqual(cwd,launch/'v1402-control-debug-calls')
+                self.assertEqual(env['NWII_TRACE_OUT'],str(cwd))
+                self.assertNotIn('0x8000',result+public.getvalue())
+                self.assertNotIn('private.dol',result+public.getvalue())
+                self.assertIn('V1403_CONTROL_NATIVE_SCOPE_TRACE status=absent',
+                              public.getvalue())
+                with self.assertRaisesRegex(BuildError,'v1403_control_replay'):
+                    trace_v1402_callback_control(
+                        root/'owner.exe',root/'private.dol',
+                        root/'config.toml',launch,flags,
+                        run=fake_run,trace_enabled=False,call_debug=True)
+        with TemporaryDirectory() as td:
+            root=Path(td);launch=root/'launch';launch.mkdir()
+            for bad in (None,1,'true'):
+                with self.subTest(bad=bad),self.assertRaisesRegex(
+                        BuildError,'v1403_control_activation'):
+                    trace_v1402_callback_control(
+                        root/'owner.exe',root/'private.dol',
+                        root/'config.toml',launch,flags,
+                        run=lambda *args,**kwargs:None,
+                        trace_enabled=False,call_debug=bad)
+            with self.assertRaisesRegex(BuildError,'v1403_control_activation'):
+                trace_v1402_callback_control(
+                    root/'owner.exe',root/'private.dol',
+                    root/'config.toml',launch,flags,
+                    run=lambda *args,**kwargs:None,
+                    trace_enabled=True,call_debug=True)
+            self.assertFalse(any(launch.iterdir()))
+
     def test_v1402_control_only_runs_in_traced_failed_v1403(self):
         src=inspect.getsource(build)
         self.assertIn('if owner_native_success_time and not ok and trace_capture:',src)
         self.assertIn('trace_v1402_callback_control(',src)
         self.assertIn('exe,dol,config,launch,env,trace_enabled=False)',src)
+        self.assertIn('call_debug=True),flush=True)',src)
         self.assertLess(src.index('row,ok=inspect_success_time(raw,rc'),
                         src.index('if owner_native_success_time and not ok and trace_capture:'))
         self.assertLess(src.index('if owner_native_success_time and not ok and trace_capture:'),

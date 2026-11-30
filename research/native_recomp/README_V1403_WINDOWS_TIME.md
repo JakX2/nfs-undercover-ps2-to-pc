@@ -423,3 +423,28 @@ appear in the public category. Private reports record a numeric
 strings. This does not claim that a guest PPC return occurred or prove
 that the game booted. Original-free generated-shard workflows compile
 both traced and untraced instrumentation paths.
+
+
+### Preserve the older V1402 debug-[CALL] launch option as a third control
+
+The independently successful original V1402 owner workflow (run
+`46342388692`) explicitly configured
+`UNDERCOVER_NATIVE_TRACE_SUMMARY='1'`, which the existing build
+runner converts to `NWII_TRACE_CALLS=1` without C++ scope
+tracing. The resulting public call summary reported zero canonical
+`[CALL]` entries, so that flag has **not** been proven to
+explain the V1403 difference. The failed V1403 runs instead had
+`NWII_TRACE_CALLS=0` and `NWII_TRACE=1`.
+
+The next same-PE V1402 check therefore adds a third launch with
+`NWII_TRACE=0, NWII_TRACE_CALLS=1`, alongside the existing
+(traced, no debug calls) and (untraced, no debug calls) controls. It
+keeps the original source executable, asset input, previous success-route
+flags and V1103 runtime flag OFF in all three controls. Only canonical
+native `[CALL]` rows are removed using the
+already-tested strict `trace_calls.audit_view` filter,
+which retains malformed lines and post-terminal call activity. Every
+control independently uses the V1402 callback-success verifier and
+publishes only fixed categories/boolean status. Game code and private
+call traces remain in ephemeral owner scratch. No V1403 or game-boot
+success is inferred from any of the controls.
