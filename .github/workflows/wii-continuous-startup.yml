@@ -632,7 +632,7 @@ jobs:
             "$RUNNER_TEMP/private-v38.log" "$RUNNER_TEMP/continuous-v38.json"
   fast-owner-startup:
     # Independent source-only and private checkpoints run concurrently for faster feedback.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && contains(github.event.head_commit.message, '[legacy-fast-owner-run]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

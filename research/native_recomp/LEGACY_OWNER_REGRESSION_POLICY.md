@@ -1,0 +1,24 @@
+# Historical owner regression launch policy (isolated candidate)
+
+The current original Windows V1421 retry (46525576831) runs alongside
+the old fast-owner-startup regression (46525576858, job 142231926505).
+The latter is automatically launched by any native_recomp source push,
+even an unrelated original-free change. It repeats earlier original
+startup checkpoints rather than advancing the current frontier.
+
+On this experimental branch only, four legacy report/arena/IRQ
+workflows retain push-triggered original-free tests but require explicit
+manual workflow_dispatch for their private original jobs. The broad
+continuous-startup synthetic job remains automatic; its full original
+suite remains manual, and its fast original suite now requires the
+explicit [legacy-fast-owner-run] commit marker. No jobs, source tests,
+private input authentication or cleanup steps are removed. Current
+V1421 and successor owner workflow authorizations are unchanged.
+
+This is a candidate scheduling policy, not a runtime fix. It does not
+cancel in-progress workflows or guarantee that all other historical
+owner triggers across the repository have been gated. Promote only
+after current owner execution and the original-free gate checks have
+completed, with a branch lease. The motivation is to let new source
+changes be validated without accidentally scheduling these five older
+owner jobs; manual regression capability remains available.

@@ -17,6 +17,12 @@ on:
       - 'research/native_recomp/test_generated_owner_index_v1421.py'
       - 'research/native_recomp/generated_label_query.py'
       - 'research/native_recomp/test_generated_label_query.py'
+      - 'research/native_recomp/test_legacy_owner_launch_gates.py'
+      - '.github/workflows/wii-continuous-startup.yml'
+      - '.github/workflows/wii-v594-report-translation.yml'
+      - '.github/workflows/wii-v603-full-report.yml'
+      - '.github/workflows/wii-v609-full-arena.yml'
+      - '.github/workflows/wii-v616-full-irq.yml'
       - 'research/native_recomp/prepare_v603_boot_report.py'
       - 'research/native_recomp/prepare_v609_arena_clear.py'
       - 'research/native_recomp/prepare_v616_irq_enable.py'
@@ -53,7 +59,8 @@ jobs:
                               'test_v594_boot_report.py',
                               'test_v603_boot_report.py',
                               'test_v609_arena_clear.py',
-                              'test_v616_irq_enable.py')) {
+                              'test_v616_irq_enable.py',
+                              'test_legacy_owner_launch_gates.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
