@@ -56,3 +56,16 @@ at-most-64-root construction contract. This avoids holding declarations
 for thousands of unrelated translated Wii functions in memory.
 The primary branch now contains the source-gated indexed installer, but
 no authenticated original Windows result has exercised that revision.
+
+
+## Reuse for the OS-time predecessor (source-only)
+
+V1106 now shares the same bounded ownership index for its five requested
+callback/time/OS-leaf roots, with a newly constructed snapshot after the
+previous installer has finished. The existing `postalarm time tree` and
+`postalarm time owner` refusal categories are preserved by a fixed stage
+selector. Exact function bodies, original instructions, direct call edges,
+resume hooks, native coverage and total label counts remain checked as
+before. Tests cover stage-specific errors, co-located roots and a changed
+snapshot. No persistent cache or original-game speed measurement is
+introduced; the already running owner job remains pinned to earlier code.

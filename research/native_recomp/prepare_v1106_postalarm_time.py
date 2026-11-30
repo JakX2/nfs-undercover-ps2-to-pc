@@ -10,7 +10,7 @@ from prepare_v789_alarm_suffix import expectations
 from prepare_v667_si_dispatch import exact
 from prepare_owner_scheduler_v722 import reachable
 from prepare_v680_si_helper import exact_function,verify_direct
-from prepare_v709_os_leaves import owns_root,entry_count
+from generated_owner_index_v1421 import GeneratedRootIndex
 from prepare_v625_ipc_client import audit_native
 from prepare_v850_callback_return import BLOCK_END
 from prepare_v1029_third_transfer import replace_body,include_once
@@ -63,16 +63,14 @@ def install(dol,elf,root,host):
     if len(paths)<20 or any(x.is_symlink() or not x.is_file() or x.stat().st_size>64*1024*1024 for x in paths+[main]):
         raise ValueError('postalarm time tree')
     src={x:x.read_text() for x in paths};outer=main.read_text();changes={}
-    def owner(addr):
-        hits=[x for x,s in src.items() if owns_root(s,addr)]
-        if len(hits)!=1 or sum(entry_count(s,addr) for s in src.values())!=1:
-            raise ValueError('postalarm time owner')
-        return hits[0]
+    # Build from this installer's current snapshot only. No index survives
+    # the subsequent generated-source writes or another installer stage.
+    index=GeneratedRootIndex(src,tuple({C,T,D,U,R}),stage='time')
     pcs={pc for pc in reachable(C,roots[C]) if resume<=pc<=ts+4}
     if len(pcs)!=13 or resume not in pcs or ts+4 not in pcs:raise ValueError('postalarm time geometry')
     total=0
     for addr in (C,T,D,U,R):
-        p=owner(addr);source=changes.get(p,src[p]);body=exact_function(source,addr);out=body
+        p=index.owner(addr);source=changes.get(p,src[p]);body=exact_function(source,addr);out=body
         labels=pcs if addr==C else reachable(addr,roots[addr])
         for a,t in ([(ts,T)] if addr==C else [(x[0],x[1]) for x in leaves] if addr==T else []):
             verify_direct(body,a,t)

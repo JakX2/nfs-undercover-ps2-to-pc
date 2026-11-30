@@ -12,6 +12,7 @@ on:
       - 'research/native_recomp/test_windows_success_staged_dry_run.py'
       - 'research/native_recomp/test_windows_success_frontier_build_v1420.py'
       - 'research/native_recomp/prepare_v1119_postalarm_wireless.py'
+      - 'research/native_recomp/prepare_v1106_postalarm_time.py'
       - 'research/native_recomp/generated_owner_index_v1421.py'
       - 'research/native_recomp/test_generated_owner_index_v1421.py'
       - 'research/native_recomp/V1421_WIRELESS_OWNER_STAGING.md'

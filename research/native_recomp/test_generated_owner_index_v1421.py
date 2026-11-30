@@ -126,6 +126,63 @@ class GeneratedOwnerIndexTests(unittest.TestCase):
         self.assertNotIn('sum(entry_count(s,x)',s)
         self.assertNotIn('owns_root(s,x)',s)
 
+    def test_time_stage_preserves_fixed_refusal_categories(self):
+        path=Path('output_0.cpp')
+        target=0x80004000
+        with self.assertRaisesRegex(ValueError,'^postalarm time tree
+    unittest.main()
+):
+            GeneratedRootIndex({},(target,),stage='time')
+        for bad in ((), (target, []), (target,target)):
+            with self.subTest(bad=bad), self.assertRaisesRegex(
+                    ValueError,'^postalarm time owner
+    unittest.main()
+):
+                GeneratedRootIndex({path:row(target)},bad,stage='time')
+        with self.assertRaisesRegex(ValueError,'^postalarm time owner
+    unittest.main()
+):
+            GeneratedRootIndex({path:row(target,trace=False)},(target,),
+                               stage='time').owner(target)
+        with self.assertRaisesRegex(ValueError,'^generated owner index stage
+    unittest.main()
+):
+            GeneratedRootIndex({path:row(target)},(target,),stage='other')
+
+    def test_time_five_roots_same_shard_and_fresh_snapshot(self):
+        roots=tuple(0x80004000+i*4 for i in range(5))
+        a,b=Path('output_0.cpp'),Path('output_1.cpp')
+        sources={a:''.join(row(x) for x in roots[:3]),
+                 b:''.join(row(x,symbol='func') for x in roots[3:])}
+        index=GeneratedRootIndex(sources,roots,stage='time')
+        for x in roots:
+            self.assertEqual(index.owner(x),legacy(sources,x))
+        # One later installer sees a changed snapshot and must build anew.
+        sources[b]+=row(roots[0])
+        with self.assertRaisesRegex(ValueError,'^postalarm time owner
+    unittest.main()
+):
+            GeneratedRootIndex(sources,roots,stage='time').owner(roots[0])
+        # The first index is a snapshot, not an implicitly mutable cache.
+        self.assertEqual(index.owner(roots[0]),a)
+
+    def test_live_time_installer_retains_semantic_audits(self):
+        import inspect
+        import prepare_v1106_postalarm_time as target
+        source=inspect.getsource(target.install)
+        self.assertIn("index=GeneratedRootIndex(src,tuple({C,T,D,U,R}),stage='time')",source)
+        self.assertIn('p=index.owner(addr);source=changes.get(p,src[p])',source)
+        for guard in ('exact_function(source,addr)',
+                      'verify_direct(body,a,t)',
+                      'audit_native([body],outer,expected)',
+                      'verify_resume(out,pc,w)',
+                      'patch_label(out,pc,w)',
+                      'total-len(pcs)!=45',
+                      'postalarm time coverage'):
+            self.assertIn(guard,source)
+        self.assertNotIn('owns_root(',source)
+        self.assertNotIn('entry_count(',source)
+
 
 if __name__=='__main__':
     unittest.main()
