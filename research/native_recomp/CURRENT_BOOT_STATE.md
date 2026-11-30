@@ -34,10 +34,24 @@ and [`49f7385`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/49f7385
 resolved that composition error. The second original run reached the
 native V1420 witness and exposed the separate stale audit count.
 
-The original-free audit is being updated to require exactly the observed
-**23** and reject historical 17 and synthetic four. Source gates must
-pass before **one** further owner run can certify the corrected strict
-Windows gate. No third original owner run is currently requested.
+The exact read-only terminal has been corrected to require the
+**authentically observed 23** visits, rejecting historical 17 and
+synthetic four, without altering the per-PPC-label original C++ witness.
+[Source correction `02b3608`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/02b3608d52f648d5c42e0607cd21e3007c2d439f)
+passed Windows and Ubuntu V1420/V1421/V1422 source audits
+[#46497952357](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952357),
+[#46497952526](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952526),
+[#46497952521](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952521)
+and the existing V1420 owner source gates
+[#46497952401](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46497952401);
+the untagged owner job was skipped.
+
+**One corrected original Windows V1420 rerun is now requested** by
+[commit `ad5ab897`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/ad5ab897cb703b82faab7c06588f856e94effdeb)
+through existing [Actions run #46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267).
+At the latest check its Windows/Ubuntu source gates were queued/in progress.
+**No corrected strict owner success may be claimed until its original
+Windows execution job completes. Do not start a duplicate rerun.**
 
 ## Latest verified original Windows continuation
 
@@ -79,25 +93,26 @@ The failing main V1403 and its traced callback control yielded the same bounded 
 
 ## Next single development action
 
-**Validate the strict auditor against the authentically observed 23-visit
-V1420 callback path, without relaxing any guest-code witness.** The
-completed original retry #46489677335 is evidence of newly reached PPC
-code, but its original Windows gate did not pass.
+**Inspect the terminal result of the single requested corrected original
+V1420 Windows run #46498342267.** No new original-owner request or
+instrumentation is needed while this run is active.
 
-- Update exactly one shared V1114 terminal expectation to 23 visits.
-  Both Windows V1420 and later V1421/V1422 auditors import it.
-  Require the old predicted 17, compact synthetic 4, wrong stores/ordinal,
-  forged prerequisites and duplicated after-terminal rows to be rejected
-  in original-free mutation tests. Run Windows/Ubuntu source CI first.
-- Only after that verification, separately request **one** authenticated
-  V1420 rerun using the already built private owner workflow. The new
-  strict original guest-code witness must pass before any full success
-  claim or further wireless setter/callback code activation.
-- [Issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
-  remains an independent, unresolved debug-call flag issue. The successful
-  **original-free** [same-image A/B harness CI
+- If the exact V1420 strict gate now accepts the observed original 23-label
+  wireless callsite, record the immutable Windows owner result and proceed
+  to the *actual* wireless setter/callback hardware interaction. The V1420
+  stop explicitly has `wireless_call_executed=0 boot_verified=0`.
+- If it still refuses, distinguish installer, compiler, host exit, actual
+  PowerPC witness failure, and read-only audit mismatch using the existing
+  redacted owner result, before editing code. Retain all original game
+  material in private CI scratch and refuse forged witness counts.
+- Keep the separate [issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
+  runtime debug-call dependency unresolved. The original-free
+  [same-image A/B harness CI
   #46496479045](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46496479045)
-  is only an optional later diagnostic, never a game-code milestone.
+  is ready as an optional future comparator, but cannot independently
+  prove any original-game behavior until an owner-original test uses it.
+  Any divergence in one A/B pair should be reproduced with a second
+  pair to exclude run-order or timing noise.
 
 **No local user gameplay test is presently needed.** Current blockers require authenticated original-game CI.
 
