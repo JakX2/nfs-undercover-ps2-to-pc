@@ -1,5 +1,7 @@
 # Lane B: HLE bootstrap (experimental)
 
+**Parent operating agreement:** [Continuous Boot Framework](../native_recomp/CONTINUOUS_BOOT_FRAMEWORK.md) and [current authenticated evidence](../native_recomp/CURRENT_BOOT_STATE.md). This lane remains optional and may not replace or reinterpret the faithful original-owner gates.
+
 **Status: scaffold only.** No handler is implemented, nothing here has been run
 against the game, and no milestone is claimed. This lane exists to find out how
 far the original game gets when the hardware boundary is replaced, and what

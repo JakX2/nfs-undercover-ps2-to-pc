@@ -1,5 +1,7 @@
 # Need for Speed: Undercover (PS2/Wii) native PC port research
 
+**Development guidance (updated November 30, 2026):** Start with [the continuous native boot framework](research/native_recomp/CONTINUOUS_BOOT_FRAMEWORK.md), [current original-execution evidence ledger](research/native_recomp/CURRENT_BOOT_STATE.md) and [repository agent instructions](AGENTS.md). Historical V-number summaries below describe earlier bounded experiments; the latest strict V1403 owner result and `NWII_TRACE_CALLS` control finding are recorded in the ledger. **Do not treat older "in progress" lines as current job status.**
+
 Research project prioritizing **ahead-of-time static recompilation of the original Wii PowerPC game into native Windows C++**, with PS2/Wii comparisons and Carbon PC engine/asset research as secondary workstreams. This is **not yet a playable PC port**.
 
 ## Native Wii recompilation status (2026-11-29)
