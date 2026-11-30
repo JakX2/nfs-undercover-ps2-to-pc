@@ -8,7 +8,8 @@ from test_same_image_flag_compare import input_files, env
 from test_windows_success_wireless_return_v1421 import SUCCESS as WIRELESS
 from test_windows_success_suffix_v1422 import SUCCESS as SUFFIX
 
-CALL = b'[CALL] 0x80004000\n'
+CALL = (b'[CALL] 0x80004000 lr=0x80004004 r3=0x1 r4=0x2 '
+        b'r5=0x3 r6=0x4 r7=0x5 r13=0x6 r1=0x7\n')
 
 
 def flags(root, stage):
@@ -40,7 +41,13 @@ class StrictReturnComparison(unittest.TestCase):
                     self.assertEqual(env['NWII_TRACE'], '0')
                     self.assertEqual(env['UNDERCOVER_V501_EXI_PROFILE'],
                                      base['UNDERCOVER_V501_EXI_PROFILE'])
-                    log.write_bytes(success)
+                    # Insert a canonical debug row just before the terminal:
+                    # only the debug-ON audit view may normalize it.
+                    prefix, separator, terminal = success[:-1].rpartition(b'\n')
+                    self.assertEqual(separator,b'\n')
+                    raw = (prefix+b'\n'+CALL+terminal+b'\n'
+                           if env['NWII_TRACE_CALLS']=='1' else success)
+                    log.write_bytes(raw)
                     timeout_status['expired'] = False
                     return 0
                 pair = compare(exe,dol,config,root/'private',base,
@@ -49,6 +56,8 @@ class StrictReturnComparison(unittest.TestCase):
                 self.assertTrue(all(x.strict_return for x in pair))
                 summary = strict_public_summary(pair,stage)
                 self.assertIn('both_pass=1 path_equivalence=0',summary[0])
+                with self.assertRaisesRegex(ValueError,'private_strict_comparison_contract'):
+                    strict_public_summary(pair,'v1421' if stage=='v1422' else 'v1422')
                 self.assertTrue(all('boot_verified=0' in row for row in summary))
                 self.assertNotIn(str(root),'\n'.join(summary))
 

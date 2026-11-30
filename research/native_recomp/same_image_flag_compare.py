@@ -34,6 +34,7 @@ class Trial:
     trace: str
     log_bounded: bool
     strict_return: bool | None = None
+    strict_stage: str | None = None
 
 
 def _digest(path: Path) -> bytes:
@@ -111,6 +112,14 @@ def _strict_profiles(flags, stage, inputs):
     return tuple(profiles)
 
 
+def _snapshot(paths):
+    # Revalidate file shape as well as bytes: a same-content symlink
+    # replacement must not count as an unchanged private input.
+    for path in paths:
+        _validated_file(path)
+    return tuple(_digest(p) for p in paths)
+
+
 def _strict_return(raw, rc, timed_out, mode, stage):
     from trace_calls import audit_view
     if mode == "0" and any(row.startswith(b"[CALL] ") for row in raw.splitlines()):
@@ -173,13 +182,13 @@ def compare(
     inputs = (exe, dol, config)
     profiles = _strict_profiles(flags, strict_stage, inputs) if strict_stage is not None else ()
     immutable = (*inputs, *profiles)
-    baseline = tuple(_digest(p) for p in immutable)
+    baseline = _snapshot(immutable)
     config_bytes = config.read_bytes()
     scratch.mkdir()
     results: dict[str, Trial] = {}
 
     for mode in order:
-        if tuple(_digest(p) for p in immutable) != baseline:
+        if _snapshot(immutable) != baseline:
             raise ValueError("private_input_modified")
         launch = scratch / ("calls_" + mode)
         launch.mkdir()
@@ -206,7 +215,7 @@ def compare(
                     timeout_status=status)
         if (type(rc) is not int or type(status.get("expired")) is not bool):
             raise ValueError("private_runner_contract")
-        if tuple(_digest(p) for p in immutable) != baseline:
+        if _snapshot(immutable) != baseline:
             raise ValueError("private_input_modified")
         if (_digest(target_config) != baseline[2] or
                 not (launch / "private.log").is_file() or
@@ -222,7 +231,7 @@ def compare(
             strict_return = _strict_return((launch / "private.log").read_bytes(),
                                            rc, status["expired"], mode, strict_stage)
         results[mode] = Trial(mode, _exit_status(rc, status["expired"]),
-                              status["expired"], trace, log_bounded, strict_return)
+                              status["expired"], trace, log_bounded, strict_return, strict_stage)
     # The returned comparison is always 0,1 even if the second experiment
     # reverses launch order to check for warm-up and order dependencies.
     return results["0"], results["1"]
@@ -259,6 +268,7 @@ def strict_public_summary(pair: tuple[Trial, Trial], stage: str) -> tuple[str, s
             type(pair) is not tuple or len(pair) != 2 or
             any(type(t) is not Trial for t in pair) or
             tuple(t.flag for t in pair) != ("0", "1") or
+            any(t.strict_stage != stage for t in pair) or
             any(type(t.strict_return) is not bool and t.strict_return is not None
                 for t in pair)):
         raise ValueError("private_strict_comparison_contract")
