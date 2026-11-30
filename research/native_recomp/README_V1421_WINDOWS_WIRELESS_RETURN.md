@@ -110,3 +110,20 @@ all other 56 bytes, earlier scope fixtures, actual original SRAM reads
 and writes, device behavior, and strict audit acceptance. Source tests
 check both modes and their paired observer selector. Original-game
 confirmation is pending.
+
+
+The historical Linux [V1196 fixture note](V1196_CONTINUOUS_SRAM_FIXTURE.md)
+documents the exact same V1160 original route-12/witness-0/stage-7
+failure, and [V1224](V1224_COLD_SRAM_PROFILE_IDENTITY.md) explains why
+selecting the zero-ID payload alone failed the earlier cold SRAM read.
+The Windows fix therefore selects the payload and read expectation as a
+pair. The corrected OS-time index independently passed Windows/Ubuntu
+installer source CI [#46519646330](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46519646330)
+and owner source gates [#46519646128](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46519646128).
+The earlier original owner job is finished. Request exactly one new
+V1421 original Windows execution, dependent on fresh Windows and Ubuntu
+source gates. The fixture selection is the intended behavioral change;
+the previously source-tested installer optimization is also present
+in this revision, so this is not a same-image one-variable experiment.
+Do not start V1422 or claim the root cause established until the
+authenticated strict predecessor and setter result are available.
