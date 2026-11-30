@@ -96,7 +96,7 @@ def native_scope_trace_public(launch:Path)->str:
         with path.open('rb') as f:
             heading=f.readline(80)
             row=f.readline(256).rstrip(b'\r\n')
-        if heading!=b'PRIVATE OWNER TRACE. Never publish or upload.\n':
+        if heading.rstrip(b'\r\n')!=b'PRIVATE OWNER TRACE. Never publish or upload.':
             return prefix+'status=invalid boot_verified=0'
         hit=re.fullmatch(
             rb'stop=(explicit_zero|explicit_nonzero) code=(-?[0-9]{1,11}) '

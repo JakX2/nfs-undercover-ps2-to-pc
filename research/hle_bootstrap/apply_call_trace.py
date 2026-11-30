@@ -30,11 +30,11 @@ CHANGES=(
      r'          out << "    NWII_TRACE_SCOPE(0x" << std::hex << std::uppercase' + '\n' +
      r'              << start_addr << std::dec << ", ctx, 1);\n";', 1),
     # Direct HLE dispatch is used in both split and unsplit generators.
-    (r'               << start_addr << std::dec << ": " << hle_target' + '\n' +
-     r'               << "(ctx); ctx.pc = ctx.lr; break;\n";',
-     r'               << start_addr << std::dec << ": { NWII_TRACE_SCOPE(0x" << std::hex' + '\n' +
-     r'               << std::uppercase << start_addr << std::dec << ", ctx, 1); " << hle_target' + '\n' +
-     r'               << "(ctx); ctx.pc = ctx.lr; } break;\n";', 2),
+    (r'              << start_addr << std::dec << ": " << hle_target' + '\n' +
+     r'              << "(ctx); ctx.pc = ctx.lr; break;\n";',
+     r'              << start_addr << std::dec << ": { NWII_TRACE_SCOPE(0x" << std::hex' + '\n' +
+     r'              << std::uppercase << start_addr << std::dec << ", ctx, 1); " << hle_target' + '\n' +
+     r'              << "(ctx); ctx.pc = ctx.lr; } break;\n";', 2),
     # Unknown-dispatch cases in both split and unsplit generators.
     (r'    out << "            default: {\n";',
      r'    out << "            default: {\n";' + '\n' +
