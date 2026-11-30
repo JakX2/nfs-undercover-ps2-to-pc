@@ -985,6 +985,10 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             # cardinalities, not actual private instruction data or addresses.
             from windows_original_fault_census_v1403 import profile as original_fault_profile
             print(original_fault_profile(raw,rc,launch_status['expired']),flush=True)
+            # Public upstream dispatcher signatures are source-defined
+            # observations only, never original guest execution proof.
+            from windows_original_runtime_reason_v1403 import observe as original_host_observe
+            print(original_host_observe(raw),flush=True)
             if not owner_native_success_dispatch:
                 import windows_original_prefix_census
                 print(windows_original_prefix_census.summary(raw,rc,launch_status['expired']),flush=True)
