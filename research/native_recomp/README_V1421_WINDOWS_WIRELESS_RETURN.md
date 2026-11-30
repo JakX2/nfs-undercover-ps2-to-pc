@@ -127,3 +127,13 @@ the previously source-tested installer optimization is also present
 in this revision, so this is not a same-image one-variable experiment.
 Do not start V1422 or claim the root cause established until the
 authenticated strict predecessor and setter result are available.
+
+## Authenticated successful retry
+
+[Run 46525576831](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46525576831),
+job 142229224040, commit `bf896992ff2ad9abb970214b352cb785f44a7d02`,
+passed both source gates and the complete original Windows job. Exact
+terminal: setter=1, unlock=1, changed=0, visits=66, stores=12,
+token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0.
+The paired fixture/read expectation is validated in this configuration.
+The next existing original owner target is V1422; no full boot claim.

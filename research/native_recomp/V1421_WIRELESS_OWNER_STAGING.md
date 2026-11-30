@@ -161,3 +161,20 @@ explicitly on manual dispatch, primary and existing private-enable,
 with their existing private input and cleanup steps unchanged.
 Source tests retain all existing manual coverage contracts.
 No current owner workflow, runtime or primary branch is changed.
+
+
+## Integration and whole-tree equivalence candidate
+
+The three additional legacy SC launch conditions passed both source
+gates (46537563742). Merge the current primary b38dfba into the
+existing isolated optimization branch, preserving its newer evidence
+ledger, V1421/V1422 readmes and V1422 source prerequisite. The only
+overlapping files are the source workflow and static legacy-gate test;
+their candidate versions retain the primary assertions and extend
+them. No primary push or owner request is made. Add a differential
+test using the complete independently authored V1146 and V1152
+generated-tree fixtures: run the existing installers with the exact
+legacy root query and with the new index; compare every resulting
+file byte for byte. Test separate shards and multiple edited roots
+co-located in a single shard, plus duplicate trace entries with no
+writes on refusal. Source-only test, not original-image equivalence.

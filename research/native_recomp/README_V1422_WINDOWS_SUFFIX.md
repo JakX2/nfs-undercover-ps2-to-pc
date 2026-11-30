@@ -59,3 +59,17 @@ This preparatory change is isolated from the active V1421 owner run.
 **No V1422 original owner run has been requested**, and no original
 post-wireless callback suffix, handler/RFI/main or game frame may be
 claimed from this source-only update.
+
+## Authorized next original Windows execution
+
+The strict original V1421 prerequisite has now passed in [owner run
+46525576831](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46525576831)
+at immutable `bf896992ff2ad9abb970214b352cb785f44a7d02`: original
+setter and unlock returned unchanged, 66 visits, 12 stores, held token
+3 and 38 preserved fields. V1422 source gates passed on that revision
+(46525576834); its owner job was skipped. This tagged commit requests
+one V1422 original Windows execution after fresh source gates. Preserve
+the authenticated runtime flags and exact predecessor/terminal checks.
+No experimental transport or installer changes are included. Historical
+CI launch restrictions prevent redundant original regressions. No V1422
+original result or boot is claimed yet.
