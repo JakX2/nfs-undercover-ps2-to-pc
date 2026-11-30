@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """No-original trace controls and owner-private summary tests."""
 import inspect
+import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -9,6 +11,7 @@ import unittest
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'native_recomp'))
 from windows_full_build_v426 import build,native_scope_trace_public
+import apply_host_main_trace as host_main
 
 
 class OwnerTraceContract(unittest.TestCase):
@@ -19,6 +22,8 @@ class OwnerTraceContract(unittest.TestCase):
             "not synthetic and",
             "run_stage('native_trace_emitter'",
             "'hle_bootstrap/apply_call_trace.py'",
+            "run_stage('native_trace_host_entry'",
+            "'hle_bootstrap/apply_host_main_trace.py'",
             "run_stage('native_trace_exits'",
             "'--require-owner-observer'",
             "'hle_bootstrap/apply_generated_exit_trace.py'",
@@ -31,10 +36,76 @@ class OwnerTraceContract(unittest.TestCase):
             with self.subTest(marker=marker):self.assertIn(marker,src)
         self.assertLess(src.index("run_stage('native_trace_emitter'"),
                         src.index("run_stage('translator_config'"))
+        self.assertLess(src.index("run_stage('native_trace_host_entry'"),
+                        src.index("run_stage('native_trace_exits'"))
         self.assertLess(src.index("run_stage('native_trace_exits'"),
                         src.index("run_stage('native_config'"))
         self.assertLess(src.index("run_stage('native_trace_exits'"),
                         src.index("rc=command([exe,dol,config]"))
+
+
+    def test_trace_host_main_returns_before_guest_scope(self):
+        # Actual C++ translation is not needed to exercise a host main exit.
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)/'generated'
+            core=root/'nWiiRuntime/src/core'
+            includes=root/'nWiiRuntime/include'
+            core.mkdir(parents=True)
+            (includes/'runtime').mkdir(parents=True)
+            (includes/'runtime/call_trace.h').write_bytes(
+                (HERE/'call_trace.h').read_bytes())
+            source=core/'main.cpp'
+            good='void SDL_SetMainReady() {}\n'+host_main.MAIN+'\n  return 13;\n}\n'
+            source.write_text('int main() {return 1;}\n',encoding='utf-8')
+            with self.assertRaisesRegex(ValueError,'host_main_seam'):
+                host_main.install(root)
+            self.assertEqual(source.read_text(), 'int main() {return 1;}\n')
+            source.write_text(good,encoding='utf-8')
+            host_main.install(root)
+            patched=source.read_text()
+            self.assertIn(host_main.ACTIVATE,patched)
+            self.assertEqual(patched.count(host_main.INCLUDE),1)
+            with self.assertRaisesRegex(ValueError,'host_main_seam'):
+                host_main.install(root)
+            self.assertEqual(source.read_text(),patched)
+            cmake=root/'CMakeLists.txt'
+            cmake.write_text(
+                'cmake_minimum_required(VERSION 3.20)\n'
+                'project(HostMainTrace LANGUAGES CXX)\n'
+                'set(CMAKE_CXX_STANDARD 20)\n'
+                +''.join(
+                    f'add_executable(host_{flag} "{source.as_posix()}")\n'
+                    f'target_include_directories(host_{flag} PRIVATE "{includes.as_posix()}")\n'
+                    f'target_compile_definitions(host_{flag} PRIVATE NWII_CALL_TRACE={flag})\n'
+                    for flag in (0,1)),
+                encoding='utf-8')
+            args=['cmake','-S',str(root),'-B',str(root/'build')]
+            if os.name=='nt':args+=['-G','Visual Studio 17 2022','-A','x64']
+            proc=subprocess.run(args,capture_output=True,timeout=90)
+            self.assertEqual(proc.returncode,0,proc.stdout+proc.stderr)
+            proc=subprocess.run(
+                ['cmake','--build',str(root/'build'),'--config','Release','--parallel','2'],
+                capture_output=True,timeout=180)
+            self.assertEqual(proc.returncode,0,proc.stdout+proc.stderr)
+            report=root/'native_trace.private.txt'
+            env=os.environ.copy()
+            env.update(NWII_TRACE_OUT=str(root))
+            for flag,enabled in ((1,'1'),(1,'0'),(0,'1')):
+                with self.subTest(trace_compile=flag,trace_env=enabled):
+                    env['NWII_TRACE']=enabled
+                    exe=root/'build'/(
+                        f'Release/host_{flag}.exe' if os.name=='nt' else f'host_{flag}')
+                    proc=subprocess.run([exe],env=env,capture_output=True,timeout=15)
+                    self.assertEqual(proc.returncode,13,proc.stdout+proc.stderr)
+                    self.assertNotIn(b'PRIVATE OWNER TRACE',proc.stdout)
+                    expected=(flag==1 and enabled=='1')
+                    self.assertEqual(report.exists(),expected)
+                    if expected:
+                        data=report.read_text(encoding='utf-8')
+                        self.assertIn('stop=normal_process_exit code=-1',data)
+                        self.assertIn('entries=0 leaves=0 hle=0 resumes=0',data)
+                        self.assertIn('last=none depth=0',data)
+                        report.unlink()
 
     def test_public_summary_never_prints_original_addresses_or_names(self):
         with tempfile.TemporaryDirectory() as td:

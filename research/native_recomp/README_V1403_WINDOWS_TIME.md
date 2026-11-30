@@ -278,3 +278,18 @@ private. Missing text is not proof that the corresponding native operation
 never happened, and the strict V1403 guest witness remains unchanged.
 This code is original-free and is not included in the already immutable
 diagnostic run 46361473234.
+
+
+### Trace opt-in host-main initialization (source-only)
+
+The pinned public NWiiRuntime starts in host `main()` and can return before
+entering the translated CPU thread. Function-scope tracing previously enabled
+its process-exit callback only on the first guest scope entry. New opt-in
+`apply_host_main_trace.py` registers that callback immediately after the
+runtime's existing `SDL_SetMainReady` preamble, without changing the normal
+untraced executable or guest semantics. A host-main early return can therefore
+produce a **private** `normal_process_exit` report with `entries=0`
+instead of an ambiguous absent file. The strict V1403 auditor remains the
+only guest success authority. Original-free C++ tests compile and run
+traced/untraced variants with exit-code preservation.
+This code is not part of immutable original trace 46361473234.

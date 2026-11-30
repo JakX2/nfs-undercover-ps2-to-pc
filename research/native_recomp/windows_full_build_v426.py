@@ -593,6 +593,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         swaps+=source.count(SWAP_NEW)
     if synthetic and swaps!=2:raise BuildError('synthetic_swap')
     generated_patch(generated,synthetic)
+    if trace_capture:
+        # Host main() may return before the first translated CPU scope.
+        run_stage('native_trace_host_entry',
+                  [sys.executable,HOST.parent/'hle_bootstrap/apply_host_main_trace.py',
+                   generated],work,60)
     if not synthetic:
         observer_inputs=[dol,elf,generated] if scope in REPORT_SCOPES else [dol,generated]
         run_stage('startup_observer',[sys.executable,HOST/observer,*observer_inputs],work,1200 if scope in EXTERNAL_SCOPES else 900 if scope=='os-arena-clear' else 600 if scope=='os-report' else 180)
