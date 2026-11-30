@@ -70,20 +70,30 @@ class LiveStartupWorkflow(unittest.TestCase):
             self.assertNotIn(forbidden, flow)
 
     def test_short_synthetic_alarm_scenarios_do_not_claim_owner_activation(self):
-        # The V1402/1403/1460 EXPECT macros belong to the private full-image
-        # build, not the mixed early-alarm + later-ACK synthetic executable.
-        # Applying them to all short scenarios changes expected zero exits
-        # into the correctly fail-closed V1402_CALLBACK_INACTIVE (126).
+        # Owner EXPECT macros must not affect the mixed short-case probe.
+        # A distinct synthetic executable tests the V1403 compile/run
+        # activation contract without changing alarm-only expected exits.
         code = DRIVER.read_text(encoding='utf-8')
         flow = FLOW.read_text(encoding='utf-8')
         production = (ROOT / 'research/native_recomp/windows_full_build_v426.py').read_text(encoding='utf-8')
+        mixed = code.split("'target_compile_definitions(probe PRIVATE ", 1)[1].split(
+            "'target_compile_options(probe PRIVATE ", 1)[0]
+        guarded = code.split("'target_compile_definitions(probe_v1403 PRIVATE ", 1)[1].split(
+            "'target_compile_options(probe_v1403 PRIVATE ", 1)[0]
         for macro in ('UNDERCOVER_V1402_EXPECT_CALLBACK=1',
-                      'UNDERCOVER_V1403_EXPECT_TIME=1',
-                      'UNDERCOVER_V1460_EXPECT_ACK=1'):
+                      'UNDERCOVER_V1403_EXPECT_TIME=1'):
             with self.subTest(macro=macro):
-                self.assertNotIn(macro, code)
-                self.assertNotIn(macro, flow)
+                self.assertNotIn(macro, mixed)
+                self.assertIn(macro, guarded)
                 self.assertIn(macro, production)
+                self.assertNotIn(macro, flow)
+        self.assertNotIn('UNDERCOVER_V1460_EXPECT_ACK=1', code)
+        self.assertIn('UNDERCOVER_V1460_EXPECT_ACK=1', production)
+        for marker in ('guarded_exe', "v1403_owner_compile='time'",
+                       "v1403_owner_compile='time-fault'",
+                       "v1403_owner_compile='callback-inactive'",
+                       'V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0'):
+            self.assertIn(marker, code)
         # Native short-case checks continue to prove the alarm return without
         # requesting the later original callback route.
         self.assertIn("for fault in ('','-word','-frame','-target'", code)

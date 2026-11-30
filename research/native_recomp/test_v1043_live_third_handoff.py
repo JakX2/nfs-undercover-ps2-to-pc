@@ -138,7 +138,14 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     'target_include_directories(probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")\n'
                     'target_compile_definitions(probe PRIVATE NOMINMAX UNDERCOVER_V1199_TEST_SRAM=1 '
                     'UNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only+')\n'
-                    'target_compile_options(probe PRIVATE /bigobj /utf-8 /Zc:__cplusplus)\n',encoding='utf-8')
+                    'target_compile_options(probe PRIVATE /bigobj /utf-8 /Zc:__cplusplus)\n'
+                    'add_executable(probe_v1403 probe.cpp)\n'
+                    'target_compile_features(probe_v1403 PRIVATE cxx_std_20)\n'
+                    'target_include_directories(probe_v1403 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")\n'
+                    'target_compile_definitions(probe_v1403 PRIVATE NOMINMAX UNDERCOVER_V1199_TEST_SRAM=1 '
+                    'UNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only+' '
+                    'UNDERCOVER_V1402_EXPECT_CALLBACK=1 UNDERCOVER_V1403_EXPECT_TIME=1)\n'
+                    'target_compile_options(probe_v1403 PRIVATE /bigobj /utf-8 /Zc:__cplusplus)\n',encoding='utf-8')
                 for args in (
                     ['cmake','-S',str(root),'-B',str(root/'build'),'-G','Visual Studio 17 2022','-A','x64'],
                     ['cmake','--build',str(root/'build'),'--config','Release','--parallel','2'],
@@ -146,12 +153,23 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     build=subprocess.run(args,capture_output=True,timeout=180)
                     self.assertEqual(build.returncode,0,(build.stdout+build.stderr).decode(errors='replace'))
                 exe=root/'build/Release/probe.exe'
+                guarded_exe=root/'build/Release/probe_v1403.exe'
             else:
                 build=subprocess.run([cc,'-DUNDERCOVER_V1199_TEST_SRAM=1',
                     '-DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only,
                     '-std=c++20','-O1','-Wall','-Wextra','-Werror','-fsanitize=address,undefined',
                     '-fno-pie','-no-pie','-I'+str(root),str(root/'probe.cpp'),'-o',str(exe)],capture_output=True,timeout=90)
                 self.assertEqual(build.returncode,0,build.stderr.decode(errors='replace'))
+                guarded_exe=root/'probe_v1403'
+                guarded_build=subprocess.run([cc,'-DUNDERCOVER_V1199_TEST_SRAM=1',
+                    '-DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+guest_only,
+                    '-DUNDERCOVER_V1402_EXPECT_CALLBACK=1',
+                    '-DUNDERCOVER_V1403_EXPECT_TIME=1',
+                    '-std=c++20','-O1','-Wall','-Wextra','-Werror','-fsanitize=address,undefined',
+                    '-fno-pie','-no-pie','-I'+str(root),str(root/'probe.cpp'),
+                    '-o',str(guarded_exe)],capture_output=True,timeout=140)
+                self.assertEqual(guarded_build.returncode,0,
+                                 guarded_build.stderr.decode(errors='replace'))
             env={k:v for k,v in os.environ.items() if not k.startswith('UNDERCOVER_V')}
             for key in ('V958_SECOND_ACK','V967_POST_ACK','V989_SHARED_COMPLETION','V975_SECOND_TIME','V981_SECOND_FRONTIER','V995_SUCCESS_FRONTIER','V1015_ERROR_COMPLETION','V1021_ERROR_FRONTIER','V1034_QUEUE_DETAIL','V1040_SIX_ARGS','V1028_THIRD_TRANSFER'):
                 env['UNDERCOVER_'+key]='1'
@@ -321,6 +339,31 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     else:
                         self.assertEqual(got.returncode,0,got.stdout)
                         self.assertEqual(rows[-1],expected_time)
+            # Owner-compile activation is tested in a *separate* synthetic
+            # image: early alarm-only short cases above keep their own
+            # unguarded executable. This also catches false successful zero
+            # exits if V1402 callback was requested but its runtime flag is
+            # absent. Only original-free synthetic instruction fixtures run.
+            with self.subTest(v1403_owner_compile='time'):
+                got=subprocess.run([str(guarded_exe),'success-abi-live-alarm-callback-time'],
+                                   env=success_time_env,capture_output=True,timeout=10)
+                self.assertEqual(got.returncode,0,got.stdout+got.stderr)
+                self.assertEqual(got.stderr,b'')
+                rows=got.stdout.splitlines()
+                self.assertEqual(rows.count(expected_callback),1)
+                self.assertEqual(rows[-1],expected_time)
+            with self.subTest(v1403_owner_compile='time-fault'):
+                got=subprocess.run([str(guarded_exe),'success-abi-live-alarm-callback-time-offset'],
+                                   env=success_time_env,capture_output=True,timeout=10)
+                self.assertEqual(got.returncode,126,got.stdout+got.stderr)
+                self.assertRegex(got.stdout.splitlines()[-1],
+                                 rb'^V1103_POSTALARM_TIME_FAULT route=[7-9] witness=[0-7] stage=[34]$')
+            with self.subTest(v1403_owner_compile='callback-inactive'):
+                got=subprocess.run([str(guarded_exe),'success-abi-live-alarm'],
+                                   env=success_alarm_env,capture_output=True,timeout=10)
+                self.assertEqual(got.returncode,126,got.stdout+got.stderr)
+                self.assertEqual(got.stdout.splitlines()[-1],
+                    b'V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0')
             # Carry the *successful*-response timing-tail/class-2 SI path
             # one genuine production observer farther: post-alarm callback
             # system-time return -> next wireless callsite (without call).
