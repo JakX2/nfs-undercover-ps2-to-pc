@@ -8,12 +8,65 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import re
 
 OLD='std::_Exit('
 NEW='NWII_TRACE_EXIT('
 INCLUDE='#include "runtime/call_trace.h"\n'
 MAX_SIZE=64*1024*1024
 MAX_SITES=20_000
+
+
+TOKEN=re.compile(r'R"|//|/\*|["\x27]|std::_Exit\(')
+
+
+def rewrite_native_exits(source:str)->tuple[str,int]:
+    """Rewrite only C++ calls, never occurrences in literals or comments."""
+    sites=[]
+    skip_until=0
+    for hit in TOKEN.finditer(source):
+        at=hit.start()
+        if at<skip_until:continue
+        token=hit.group()
+        if token=='//':
+            end=source.find('\n',at+2)
+            skip_until=len(source) if end<0 else end+1
+        elif token=='/*':
+            end=source.find('*/',at+2)
+            if end<0:raise ValueError('generated_comment')
+            skip_until=end+2
+        elif token=='R"':
+            opening=source.find('(',at+2,at+20)
+            if opening<0:raise ValueError('generated_quote')
+            delimiter=source[at+2:opening]
+            if len(delimiter)>16 or any(c.isspace() or c in '()\\' for c in delimiter):
+                raise ValueError('generated_quote')
+            closing=')'+delimiter+'"'
+            end=source.find(closing,opening+1)
+            if end<0:raise ValueError('generated_quote')
+            skip_until=end+len(closing)
+        elif token in ('"',"'"):
+            i=at+1
+            while i<len(source):
+                if source[i]=='\\':i+=2
+                elif source[i]==token:
+                    i+=1
+                    break
+                else:i+=1
+            else:
+                raise ValueError('generated_quote')
+            skip_until=i
+        elif token==OLD:
+            if at and (source[at-1].isalnum() or source[at-1]=='_'):
+                continue
+            sites.append(at)
+    if not sites:return source,0
+    chunks=[];start=0
+    for at in sites:
+        chunks.extend((source[start:at],NEW))
+        start=at+len(OLD)
+    chunks.append(source[start:])
+    return ''.join(chunks),len(sites)
 
 
 def sources(generated:Path)->tuple[Path,...]:
@@ -43,21 +96,22 @@ def install(generated:Path)->int:
         old=path.read_text(encoding='utf-8')
         if OLD not in old:continue
         if NEW in old:raise ValueError('generated_partial')
-        count=old.count(OLD)
+        new,count=rewrite_native_exits(old)
+        if not count:continue
         found+=count
         if found>MAX_SITES:raise ValueError('generated_sites')
         # Inject the include directly into the affected file instead of
         # globally changing unrelated translator/runtime code.
-        new=old.replace(OLD,NEW)
         if INCLUDE not in old:
             new=INCLUDE+new
-        changes[path]=new
+        changes[path]=(new,count)
     if not found:raise ValueError('generated_sites')
     # Preflight all destination files before modifying even one file.
-    for path,data in changes.items():
-        if OLD in data or data.count(NEW)!=path.read_text(encoding='utf-8').count(OLD):
+    for path,(data,count) in changes.items():
+        original=path.read_text(encoding='utf-8')
+        if data.count(NEW)!=original.count(NEW)+count:
             raise ValueError('generated_result')
-    for path,data in changes.items():
+    for path,(data,_) in changes.items():
         path.write_text(data,encoding='utf-8')
     return found
 

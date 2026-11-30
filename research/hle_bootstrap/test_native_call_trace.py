@@ -74,6 +74,24 @@ class NativeTrace(unittest.TestCase):
                 exits.install(root)
             self.assertEqual(shard.read_bytes(),before)
 
+    def test_generated_exit_lexer_ignores_comments_and_literals(self):
+        src = (
+            '// std::_Exit(1) inside a line comment\n'
+            '/* std::_Exit(2) inside a block comment */\n'
+            'const char *s = "std::_Exit(3)";\n'
+            'const char *r = R"tag(std::_Exit(4))tag";\n'
+            "const char q = '\\'';\n"
+            'void synthetic() {std::_Exit(7);}\n'
+        )
+        rewritten,count=exits.rewrite_native_exits(src)
+        self.assertEqual(count,1)
+        self.assertIn('NWII_TRACE_EXIT(7)',rewritten)
+        for n in range(1,5):
+            self.assertIn(f'std::_Exit({n})',rewritten)
+        self.assertEqual(rewritten.count('NWII_TRACE_EXIT('),1)
+        with self.assertRaisesRegex(ValueError,'generated_comment'):
+            exits.rewrite_native_exits('/* unterminated std::_Exit(3)')
+
     def test_compile_and_execute_bounded_original_free_native_trace(self):
         with tempfile.TemporaryDirectory() as td:
             dest=Path(td)
