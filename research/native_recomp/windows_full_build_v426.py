@@ -930,6 +930,14 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             import windows_original_prefix_census
             print(windows_original_prefix_census.summary(raw,rc,launch_status['expired']),flush=True)
         if owner_native_success_time and not ok:
+            # Failures do not erase an independently validated earlier guest
+            # return. Both summaries contain ONLY fixed categories/capped
+            # cardinalities, not actual private instruction data or addresses.
+            from windows_original_fault_census_v1403 import profile as original_fault_profile
+            print(original_fault_profile(raw,rc,launch_status['expired']),flush=True)
+            if not owner_native_success_dispatch:
+                import windows_original_prefix_census
+                print(windows_original_prefix_census.summary(raw,rc,launch_status['expired']),flush=True)
             # Diagnostic categories cannot authenticate OS-time execution.
             # Only fixed enums and bounded mismatch bits leave the owner job.
             from windows_success_time_v1403 import refusal_category as time_refusal_category, time_metadata_mask

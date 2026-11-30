@@ -97,3 +97,38 @@ requests one private-image experiment; no V1403 execution milestone is
 claimed without its actual job result. Source-only V1403 tests now
 include the observed 11-suffix count. Private inputs, translated game
 functions and full logs remain unavailable to the public repository.
+
+## Authenticated V1403 owner outcome and diagnostic next step (November 30)
+
+After the verified original V1402 callback prefix, the explicit
+[V1403 original Windows run 46347102308](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46347102308)
+passed both source gates, authenticated private DOL/ELF, pinned translator,
+original-game label installers and a full native MSVC Windows x64 link.
+The native process then exited **nonzero** before the strict V1402 callback
+prefix terminal appeared in the V1403 execution log:
+
+```text
+V1403_WINDOWS_SUCCESS_TIME exit=other v1402_callback_prefix_valid=0 original_time_return=0 token_held=0 boot_verified=0
+V1403_WINDOWS_TIME_DIAG reason=callback_cardinality boot_verified=0
+```
+
+This is a genuine V1403 **failed continuation**, not a regression in the
+independently authenticated V1402-only original run 46342388692 and
+not evidence that the actual OS-time return was reached. Compilation,
+translation and installer gates passed; the first missing proof in this
+extended process is its callback-prefix witness. Do not infer the cause
+from the callback-cardinality classification alone.
+
+The new `windows_original_fault_census_v1403.py` advisory report now emits
+only the capped 0/1/2 presence of canonical V1400/V1401/V1402/V1403
+guest-return rows, a fixed runtime fault family (if recognized), the
+process exit category and a log-present bit. On V1403 failure the
+full Windows driver also reports the longest independently authenticated
+original prefix, even when the process later faults. Neither diagnostic
+can override the existing strict success auditor. No original registers,
+guest addresses, game-derived instruction words, private files or logs
+are printed. Source-only negative tests guard category stability and
+ensure the V1403 original-only workflow stays explicitly gated.
+
+A fresh authenticated V1403 Windows execution is needed after these
+diagnostics pass their source-only Windows and Ubuntu CI gates.
