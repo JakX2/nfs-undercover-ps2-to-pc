@@ -91,7 +91,15 @@ jobs:
           #include <cstdlib>
           void synthetic_explicit_stop() { std::_Exit(7); }
           EOF
-          python research/hle_bootstrap/apply_generated_exit_trace.py "$tmp/generated"
+          mkdir -p "$tmp/generated/nWiiRuntime/include/undercover"
+          cat > "$tmp/generated/nWiiRuntime/include/undercover/wii_second_ack_live_v958.h" <<'EOF'
+          #pragma once
+          #include <cstdlib>
+          inline void synthetic_owner_observer() { std::_Exit(42); }
+          EOF
+          python research/hle_bootstrap/apply_generated_exit_trace.py "$tmp/generated" --require-owner-observer
+          grep -q 'NWII_TRACE_EXIT(42)' \
+            "$tmp/generated/nWiiRuntime/include/undercover/wii_second_ack_live_v958.h"
           grep -q 'NWII_TRACE_EXIT(9)' \
             "$tmp/generated/nWiiRuntime/include/runtime/native_trace_exit_fixture.h"
           grep -q 'std::_Exit(code)' \

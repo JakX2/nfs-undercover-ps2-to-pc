@@ -752,7 +752,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         # snapshot the bounded private call stack without changing return code.
         run_stage('native_trace_exits',
                   [sys.executable,HOST.parent/'hle_bootstrap/apply_generated_exit_trace.py',
-                   generated],work,120)
+                   generated,'--require-owner-observer'],work,120)
     out=work/'native-build'
     run_stage('native_config',['cmake','-S',generated,'-B',out,*gen,'-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG /bigobj /utf-8 /Zc:__cplusplus /DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+('0' if legacy_ticks else '1')+(' /DUNDERCOVER_V1402_EXPECT_CALLBACK=1' if owner_native_success_callback else '')+(' /DUNDERCOVER_V1403_EXPECT_TIME=1' if owner_native_success_time else '')+(' /DUNDERCOVER_V1460_EXPECT_ACK=1' if owner_native_success_ack else '')+(' /DUNDERCOVER_V1461_EXPECT_HELPER=1' if owner_native_success_ack_helper else '')+(' /DUNDERCOVER_V1462_EXPECT_ACK_CALLBACK=1' if owner_native_success_ack_callback else '')+(' /DNWII_CALL_TRACE=1' if trace_capture else ''),'-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG'],work,600)
     run_stage('native_build',['cmake','--build',out,'--config','Release','--target','UndercoverWiiLocal','--parallel','2'],work,5400)

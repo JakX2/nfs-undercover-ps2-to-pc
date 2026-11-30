@@ -55,7 +55,7 @@ class NativeTrace(unittest.TestCase):
             (runtime/'include/runtime').mkdir(parents=True)
             tracer=runtime/'include/runtime/call_trace.h'
             tracer.write_text('#pragma once\nvoid trace_exit_wrapper(){std::_Exit(99);}\n')
-            header=runtime/'include/undercover/native_original_free_observer.h'
+            header=runtime/'include/undercover/wii_second_ack_live_v958.h'
             header.parent.mkdir(parents=True)
             header.write_text('#pragma once\nvoid observer(){std::_Exit(9);}\n')
             shard=root/'output_0.cpp'
@@ -64,7 +64,15 @@ class NativeTrace(unittest.TestCase):
             shard.write_text('void a(){std::_Exit(0);}\n')
             main.write_text('void b(){}\n')
             core.write_text('void c(){std::_Exit(7);}\n')
-            self.assertEqual(exits.install(root),3)
+            # Fail before touching any source if the real owner observer
+            # header has not been composed into the generated runtime.
+            header.unlink()
+            with self.assertRaisesRegex(ValueError,'generated_owner_observer'):
+                exits.install(root,require_owner=True)
+            self.assertIn('std::_Exit(7)',core.read_text())
+            self.assertIn('std::_Exit(0)',shard.read_text())
+            header.write_text('#pragma once\nvoid observer(){std::_Exit(9);}\n')
+            self.assertEqual(exits.install(root,require_owner=True),3)
             self.assertIn('NWII_TRACE_EXIT(9)',header.read_text())
             self.assertIn('#include "runtime/call_trace.h"',header.read_text())
             # The tracer must NEVER rewrite its own stop wrapper.

@@ -96,8 +96,12 @@ def sources(generated:Path)->tuple[Path,...]:
     return tuple(shards+[main]+sources+headers)
 
 
-def install(generated:Path)->int:
+def install(generated:Path,require_owner:bool=False)->int:
+    if type(require_owner) is not bool:raise ValueError('generated_owner_observer')
     files=sources(generated)
+    owners=[p for p in files if p.name=='wii_second_ack_live_v958.h']
+    if require_owner and len(owners)!=1:
+        raise ValueError('generated_owner_observer')
     changes={}
     found=0
     for path in files:
@@ -116,6 +120,16 @@ def install(generated:Path)->int:
             new=INCLUDE+new
         changes[path]=(new,count)
     if not found:raise ValueError('generated_sites')
+    if require_owner:
+        # The real post-alarm/ACK observer exits are inline C++ in this
+        # exact owner header. A .cpp-only patch must never be treated as a
+        # working private call trace, even if other exit sites were patched.
+        observer=owners[0]
+        if observer not in changes or not changes[observer][1]:
+            raise ValueError('generated_owner_observer')
+        instrumented=changes[observer][0]
+        if NEW not in instrumented or rewrite_native_exits(instrumented)[1]:
+            raise ValueError('generated_owner_observer')
     # Preflight all destination files before modifying even one file.
     for path,(data,count) in changes.items():
         original=path.read_text(encoding='utf-8')
@@ -129,8 +143,9 @@ def install(generated:Path)->int:
 def main()->int:
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('generated',type=Path)
+    ap.add_argument('--require-owner-observer',action='store_true')
     args=ap.parse_args()
-    try:count=install(args.generated)
+    try:count=install(args.generated,require_owner=args.require_owner_observer)
     except (OSError,ValueError,UnicodeError):
         print('NATIVE_TRACE_EXIT_PATCH installed=0 reason=source_contract')
         return 1

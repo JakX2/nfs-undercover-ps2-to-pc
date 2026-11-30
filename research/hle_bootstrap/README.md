@@ -131,7 +131,10 @@ remain unchanged. The builder:
 2. Rewrites native `std::_Exit` calls in both generated C++ units and
    generated runtime/owner **headers** after applying the existing observers.
    The tracer's own `runtime/call_trace.h` is deliberately excluded to avoid
-   self-recursion; the final exit code remains unchanged.
+   self-recursion; the final exit code remains unchanged. The owner build
+   additionally uses `--require-owner-observer`, failing before MSVC compile
+   unless the real `wii_second_ack_live_v958.h` header contains at least one
+   instrumented exit. This prevents a false-positive .cpp-only trace.
 3. Compiles the generated executable with `NWII_CALL_TRACE=1`, launches with
    `NWII_TRACE=1` and `NWII_TRACE_CALLS=0`, and saves the bounded report in
    the private launch directory (`NWII_TRACE_OUT`).
