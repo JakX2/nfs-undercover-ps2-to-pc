@@ -22,7 +22,8 @@ MAX_UNIQUE = 4_096
 MAX_FIRST_SEEN = 128
 HEAD = 24
 TAIL = 24
-CALL = re.compile(rb'^\[CALL\] 0x([0-9a-fA-F]{1,8}) lr=0x([0-9a-fA-F]{1,8})(?:\s|$)')
+# Exact pinned NWiiRecomp trace_call() row, not arbitrary guest/debug text.
+CALL = re.compile(rb'\[CALL\] 0x([0-9a-fA-F]{1,8}) lr=0x([0-9a-fA-F]{1,8}) r3=0x[0-9a-fA-F]{1,8} r4=0x[0-9a-fA-F]{1,8} r5=0x[0-9a-fA-F]{1,8} r6=0x[0-9a-fA-F]{1,8} r7=0x[0-9a-fA-F]{1,8} r13=0x[0-9a-fA-F]{1,8} r1=0x[0-9a-fA-F]{1,8}')
 STOP = b'NATIVE_TRACE_STOP kind=deliberate_exit'
 ALARM = b'V1048_THIRD_ALARM_RETURN '
 EVENT = re.compile(rb'^V[0-9]{1,5}_[A-Z0-9_]{1,70}(?:\s|$)')
@@ -71,6 +72,29 @@ class Trace:
                   'mid-function resumes are not necessarily traced.\n')
 
 
+def call_entry(row: bytes) -> tuple[int, int] | None:
+    """Parse only canonical translated-function entries from pinned NWiiRecomp."""
+    match = CALL.fullmatch(row.removesuffix(b'\r'))
+    if match is None:
+        return None
+    pc, lr = (int(value, 16) for value in match.groups())
+    if not (0x80000000 <= pc < 0x94000000) or pc % 4:
+        return None
+    return pc, lr
+
+
+def audit_view(raw: bytes) -> bytes:
+    """Exclude only canonical runtime trace rows from exact execution auditors.
+
+    The private raw file remains unchanged for diagnostics. Unknown or
+    malformed rows are retained so original-game auditors still fail closed.
+    """
+    if type(raw) is not bytes or len(raw) > MAX_LOG:
+        raise ValueError('audit_view_input')
+    return b'\n'.join(row for row in raw.split(b'\n')
+                      if call_entry(row) is None)
+
+
 def load_symbols(csv_source: str) -> dict[int, str]:
     if type(csv_source) is not str or len(csv_source) > 16 * 1024 * 1024:
         raise ValueError('symbols_input')
@@ -115,11 +139,9 @@ def analyze(raw: bytes, csv_source: str, rc: int, timed_out: bool = False) -> Tr
     overflow = main_seen = deliberate = alarm_seen = False
     last_observer = 'none'
     for row in raw.splitlines():
-        match = CALL.match(row)
-        if match:
-            pc, lr = (int(value, 16) for value in match.groups())
-            if not (0x80000000 <= pc < 0x94000000):
-                continue
+        entry_pc = call_entry(row)
+        if entry_pc is not None:
+            pc, lr = entry_pc
             name = names.get(pc, 'unmapped')
             total += 1
             if alarm_seen:

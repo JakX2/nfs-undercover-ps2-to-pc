@@ -185,3 +185,18 @@ continuation, but zero cannot rule out instructions executed within one
 function. Anonymized owner CSV names cannot reliably indicate main() entry.
 An exit-zero without an explicit trace stop marker is ambiguous. No
 instrumentation result claims complete boot, frame, frontend or gameplay.
+
+
+## Trace/audit separation
+
+When native function-entry tracing is active, pinned NWiiRecomp emits
+[CALL] records to the same private launch log as the original-game
+witnesses. The V1402/V1403 auditors require exact witness adjacency.
+The owner Windows driver now retains the original full private log for the
+bounded trace analyzer but passes an independent audit view that removes
+**only complete canonical NWiiRecomp trace-call rows**, with the expected
+register fields and aligned guest function PC. Malformed/unknown lines
+remain untouched and still invalidate exact-sequence audits. This is a
+log-observation correction only, not a bypass of callback, time, return
+or hardware gates. The change is verified by original-free unit tests;
+a new owner-original run is required for original-code claims.

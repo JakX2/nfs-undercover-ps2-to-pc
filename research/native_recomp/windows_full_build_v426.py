@@ -713,6 +713,12 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                timeout_status=launch_status)
     if (launch/'private.log').stat().st_size>8*1024*1024:raise BuildError('launch_log')
     raw=(launch/'private.log').read_bytes()
+    # Do not let NWiiRecomp [CALL] instrumentation alter exact guest-witness
+    # ordering. Keep the original raw file exclusively for private diagnosis;
+    # strip only canonical pinned-runtime trace rows from the audit view.
+    if not synthetic and env.get('NWII_TRACE_CALLS')=='1':
+        from trace_calls import audit_view
+        raw=audit_view(raw)
     # Optional diagnostics must never mask the original guest execution audit.
     if not synthetic and os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY')=='1':
         print(optional_call_trace(work,launch,symbols,rc,launch_status['expired']),

@@ -11,8 +11,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import trace_calls as t
 
 CSV = 'Name,Location,Size\n__start,8000403C,32\nOSInit,80005000,64\nmain,80006000,128\n'
-LINE1 = b'[CALL] 0x8000403C lr=0x8000401C r3=0x1234 r4=0x0'
-LINE2 = b'[CALL] 0x80005000 lr=0x80004060 r3=0xdeadbeef'
+LINE1 = b'[CALL] 0x8000403C lr=0x8000401C r3=0x1234 r4=0x0 r5=0x0 r6=0x0 r7=0x0 r13=0x0 r1=0x80000000'
+LINE2 = b'[CALL] 0x80005000 lr=0x80004060 r3=0xdeadbeef r4=0x1 r5=0x2 r6=0x3 r7=0x4 r13=0x5 r1=0x80000000'
 
 
 class CallTrace(unittest.TestCase):
@@ -47,7 +47,7 @@ class CallTrace(unittest.TestCase):
         trace = t.analyze(LINE2 + b'\n', csv, 0)
         self.assertEqual(trace.tail[0].name, 'ambiguous')
         self.assertEqual(trace.mapped, 0)
-        self.assertEqual(t.analyze(b'[CALL] 0x80007000 lr=0x80006000\n', CSV, 0).mapped, 0)
+        self.assertEqual(t.analyze(b'[CALL] 0x80007000 lr=0x80006000 r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x0 r13=0x0 r1=0x0' + b'\n', CSV, 0).mapped, 0)
 
     def test_invalid_symbols_rejected(self):
         for csv in ('', 'bad\n', 'Name,Location,Size\ninvalid,FFFF,100\n',
@@ -67,7 +67,7 @@ class CallTrace(unittest.TestCase):
 
     def test_no_evidence_of_main_without_traced_entry(self):
         self.assertFalse(t.analyze(LINE1, CSV, 0).main_observed)
-        self.assertTrue(t.analyze(b'[CALL] 0x80006000 lr=0x80004060\n', CSV, 0).main_observed)
+        self.assertTrue(t.analyze(b'[CALL] 0x80006000 lr=0x80004060 r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x0 r13=0x0 r1=0x0' + b'\n', CSV, 0).main_observed)
 
     def test_rejects_unbounded_or_wrong_input(self):
         with self.assertRaises(ValueError):
@@ -99,6 +99,50 @@ class CallTrace(unittest.TestCase):
             self.assertNotIn('8000403C', out.getvalue())
             self.assertEqual(t.main(['--log', str(base / 'log'), '--symbols', str(base / 'symbols'),
                                      '--exit-code', '0', '--private-report', str(base / 'private')]), 1)
+
+
+    def test_exact_runtime_trace_is_invisible_to_execution_audit(self):
+        # The private trace still sees both calls. The strict callback
+        # auditor sees only the original guest execution witnesses.
+        alarm = t.ALARM + b'original_return=1'
+        callback = b'V1095_AFTER_ALARM_PREFIX original_indirect=1'
+        raw = LINE1 + b'\r\n' + alarm + b'\n' + LINE2 + b'\n' + callback + b'\n'
+        self.assertEqual(t.audit_view(raw), alarm + b'\n' + callback + b'\n')
+        native = t.analyze(raw, CSV, 0)
+        self.assertEqual(native.total, 2)
+        self.assertEqual(native.after_alarm_entries, 1)
+        self.assertEqual(native.tail[-1].name, 'OSInit')
+
+    def test_malformed_trace_lines_cannot_hide_audit_failure(self):
+        # Only the exact pinned runtime format may be omitted. An unknown
+        # debug line must remain present, not silently authenticate a prefix.
+        alarm = t.ALARM + b'original_return=1'
+        invalid = (
+            LINE1 + b' injected=1',
+            b'[CALL] 0x8000403C lr=0x8000401C',
+            LINE1.replace(b'r13=0x0', b'r13=0xG'),
+            LINE1.replace(b'0x8000403C', b'0x1000403C', 1),
+            LINE1.replace(b'0x8000403C', b'0x8000403D', 1),
+            b'prefix ' + LINE1,
+            b'[NullCall] no-op',
+            b'V1095_AFTER_ALARM_FAULT route=1 prefix=0 stage=0',
+        )
+        for row in invalid:
+            with self.subTest(row=row):
+                raw = alarm + b'\n' + row + b'\n'
+                self.assertEqual(t.audit_view(raw), raw)
+                if row.startswith(b'[CALL]'):
+                    self.assertEqual(t.analyze(row, CSV, 0).total, 0)
+        with self.assertRaises(ValueError):
+            t.audit_view(b'0' * (t.MAX_LOG + 1))
+        with self.assertRaises(ValueError):
+            t.audit_view('not bytes')
+
+    def test_trace_view_retains_original_rows_and_log_bytes(self):
+        raw = b'V995_RESULT ok=1\r\n' + LINE2 + b'\r\n' + b'V1402_RESULT ok=1\r\n'
+        self.assertEqual(t.audit_view(raw), b'V995_RESULT ok=1\r\nV1402_RESULT ok=1\r\n')
+        self.assertIn(LINE2, raw)
+
 
 
 class OptionalIntegration(unittest.TestCase):
