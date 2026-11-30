@@ -48,7 +48,7 @@ class LaterOriginalRuntimeParity(unittest.TestCase):
                 self.assertIn('if: github.ref == \'refs/heads/research/wii-native-recomp-preflight\'',flow)
                 self.assertIn("vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",flow)
                 self.assertIn('cancel-in-progress: false',flow)
-                self.assertIn("'test_successor_trace_launch_parity.py',",flow)
+                self.assertIn("'test_successor_trace_launch_parity.py')) {",flow)
                 self.assertIn("'research/native_recomp/test_successor_trace_launch_parity.py'",flow)
                 self.assertNotIn('UNDERCOVER_NATIVE_TRACE_CAPTURE:',flow)
                 self.assertNotIn('upload-artifact',flow)
