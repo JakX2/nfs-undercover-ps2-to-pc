@@ -124,6 +124,7 @@ class WindowsThirdAckAudit(unittest.TestCase):
             def good_dispatch(dol,elf,out,host):
                 observed.append('dispatch')
                 private.write_text(owner.DISPATCH_MODE,encoding='utf-8')
+                (dest/owner.EPILOGUE_WITNESS).write_bytes((host/owner.EPILOGUE_WITNESS).read_bytes())
             def good_ack(dol,elf,out,host):
                 observed.append('ack')
                 self.assertEqual(private.read_text(),owner.DISPATCH_MODE)

@@ -18,6 +18,7 @@ from prepare_windows_success_dispatch_v1450 import (
 from prepare_v1169_third_ack import install as install_ack
 
 ACK_MODE='#define UNDERCOVER_V1167_PRIVATE_THIRD_ACK 1\n'
+EPILOGUE_WITNESS='wii_held_pending_epilogue_v1149.h'
 
 
 def preflight(root: Path,host: Path=HERE)->None:
@@ -29,11 +30,34 @@ def preflight(root: Path,host: Path=HERE)->None:
             raise ValueError('Windows V1460 source contract')
     directory=root/'nWiiRuntime/include/undercover'
     for name in ('wii_second_completion_ack_v950.h',
-                 'wii_bounded_ack_call_route_v956.h',
-                 'wii_held_pending_epilogue_v1149.h'):
+                 'wii_bounded_ack_call_route_v956.h'):
         path=directory/name
         if directory.is_symlink() or path.is_symlink() or not path.is_file() or path.stat().st_size>1024*1024:
             raise ValueError('Windows V1460 ACK predecessor')
+
+
+    # V1152 creates this file during install_dispatch(), and refuses
+    # an already-existing destination. Validate the public source now;
+    # authenticate the installed copy only after that predecessor runs.
+    witness=host/EPILOGUE_WITNESS
+    staged=directory/EPILOGUE_WITNESS
+    if (witness.is_symlink() or not witness.is_file() or
+            not 0<witness.stat().st_size<=1024*1024 or
+            staged.exists() or staged.is_symlink()):
+        raise ValueError('Windows V1460 ACK predecessor')
+
+
+def validate_epilogue_witness(root:Path,host:Path=HERE)->None:
+    directory=root/'nWiiRuntime/include/undercover'
+    witness=host/EPILOGUE_WITNESS
+    staged=directory/EPILOGUE_WITNESS
+    if (directory.is_symlink() or not directory.is_dir() or
+            witness.is_symlink() or not witness.is_file() or
+            not 0<witness.stat().st_size<=1024*1024 or
+            staged.is_symlink() or not staged.is_file() or
+            staged.stat().st_size!=witness.stat().st_size or
+            staged.read_bytes()!=witness.read_bytes()):
+        raise ValueError('Windows V1460 ACK predecessor')
 
 
 def validate_dispatch(root: Path)->None:
@@ -52,6 +76,7 @@ def install(dol:bytes,elf:bytes,root:Path,host:Path=HERE)->None:
     preflight(root,host)
     install_dispatch(dol,elf,root,host)
     validate_dispatch(root)
+    validate_epilogue_witness(root,host)
     install_ack(dol,elf,root,host)
 
 

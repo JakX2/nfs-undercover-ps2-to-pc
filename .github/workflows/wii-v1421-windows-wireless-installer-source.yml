@@ -16,6 +16,12 @@ on:
       - 'research/native_recomp/generated_owner_index_v1421.py'
       - 'research/native_recomp/test_generated_owner_index_v1421.py'
       - 'research/native_recomp/test_installer_owner_equivalence.py'
+      - 'research/native_recomp/prepare_windows_success_ack_v1460.py'
+      - 'research/native_recomp/prepare_windows_success_ack_helper_v1461.py'
+      - 'research/native_recomp/test_windows_success_ack_v1460.py'
+      - 'research/native_recomp/test_successor_staged_ack_dry_run.py'
+      - 'research/native_recomp/test_windows_success_ack_helper_v1461.py'
+      - 'research/native_recomp/test_windows_success_ack_callback_v1462.py'
       - 'research/native_recomp/prepare_v1134_postalarm_return.py'
       - 'research/native_recomp/prepare_v1146_postalarm_handler_return.py'
       - 'research/native_recomp/prepare_v1152_held_epilogue.py'
@@ -81,6 +87,10 @@ jobs:
                               'test_windows_success_wireless_build_v1421.py',
                               'test_generated_owner_index_v1421.py',
                               'test_installer_owner_equivalence.py',
+                              'test_successor_staged_ack_dry_run.py',
+                              'test_windows_success_ack_v1460.py',
+                              'test_windows_success_ack_helper_v1461.py',
+                              'test_windows_success_ack_callback_v1462.py',
                               'test_v847_wireless_wrapper.py',
                               'test_generated_label_query.py',
                               'test_v594_boot_report.py',

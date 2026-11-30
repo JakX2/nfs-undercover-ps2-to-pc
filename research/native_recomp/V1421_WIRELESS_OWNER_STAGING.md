@@ -178,3 +178,21 @@ legacy root query and with the new index; compare every resulting
 file byte for byte. Test separate shards and multiple edited roots
 co-located in a single shard, plus duplicate trace entries with no
 writes on refusal. Source-only test, not original-image equivalence.
+
+
+## Third-ACK staging contradiction
+
+V1460 and V1461 wrapper preflights required the private
+wii_held_pending_epilogue_v1149.h destination before the nested
+V1152 installer. V1152 explicitly requires the destination absent
+and creates it during the RFI route. Therefore the deeper route's
+old preflight and installer were mutually exclusive. Validate the
+original-free public witness and absent destination before composition;
+validate the exact copied file immediately after V1450 and before
+V1169. V1461 inherits this check rather than requiring it prematurely.
+No original instruction, bus audit or terminal acceptance is changed.
+Exercise the real nested V1430 through V1462 wrapper preflights and
+macro validators with mocked original-dependent leaves, including
+preexisting, missing and changed witness refusals. Original-free
+only, no original execution request. The earlier whole-tree
+V1146/V1152 differential passed both platforms in 46539245251.

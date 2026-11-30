@@ -28,9 +28,10 @@ def preflight(root:Path,host:Path=HERE)->None:
         if needle not in source:
             raise ValueError('Windows V1461 source contract')
     directory=root/'nWiiRuntime/include/undercover'
+    # The nested V1460 preflight and its post-dispatch validator own
+    # the V1152-created epilogue witness; it cannot exist yet here.
     for name in ('wii_second_completion_ack_v950.h',
-                 'wii_bounded_ack_call_route_v956.h',
-                 'wii_held_pending_epilogue_v1149.h'):
+                 'wii_bounded_ack_call_route_v956.h'):
         path=directory/name
         if directory.is_symlink() or path.is_symlink() or not path.is_file() or path.stat().st_size>1024*1024:
             raise ValueError('Windows V1461 helper predecessor')
