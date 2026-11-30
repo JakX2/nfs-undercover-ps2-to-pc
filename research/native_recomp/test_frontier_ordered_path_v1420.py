@@ -27,10 +27,14 @@ class OrderedFrontierSource(unittest.TestCase):
                 'set(CMAKE_CXX_STANDARD_REQUIRED ON)\n'
                 f'add_executable(frontier_path "{(HERE/"test_frontier_ordered_path_v1420.cpp").as_posix()}")\n'
                 f'target_include_directories(frontier_path PRIVATE "{HERE.as_posix()}")\n'
+                f'add_executable(frontier_witness_path "{(HERE/"test_callback_frontier_ordered_path_v1420.cpp").as_posix()}")\n'
+                f'target_include_directories(frontier_witness_path PRIVATE "{HERE.as_posix()}")\n'
                 'if(MSVC)\n'
                 '  target_compile_options(frontier_path PRIVATE /W4 /WX /utf-8 /Zc:__cplusplus)\n'
+                '  target_compile_options(frontier_witness_path PRIVATE /W4 /WX /utf-8 /Zc:__cplusplus)\n'
                 'else()\n'
                 '  target_compile_options(frontier_path PRIVATE -Wall -Wextra -Werror)\n'
+                '  target_compile_options(frontier_witness_path PRIVATE -Wall -Wextra -Werror)\n'
                 'endif()\n', encoding='utf-8')
             args=['cmake','-S',str(root),'-B',str(root/'build')]
             if os.name=='nt':
@@ -45,6 +49,17 @@ class OrderedFrontierSource(unittest.TestCase):
             proc=subprocess.run([exe],capture_output=True,timeout=15)
             self.assertEqual(proc.returncode,0,(proc.stdout+proc.stderr)[-3000:])
             self.assertEqual(proc.stdout.strip(),EXPECTED)
+            self.assertEqual(proc.stderr,b'')
+            witness=(root/'build'/
+                     ('Release/frontier_witness_path.exe' if os.name=='nt'
+                      else 'frontier_witness_path'))
+            proc=subprocess.run([witness],capture_output=True,timeout=15)
+            self.assertEqual(proc.returncode,0,(proc.stdout+proc.stderr)[-3000:])
+            self.assertEqual(proc.stdout.strip(),
+                             b"FRONTIER_WITNESS_PATH synthetic=1 "
+                             b"valid_23_visits=2 stores=3 ordinal=3 "
+                             b"different_23_paths=1 repeated_path_equal=1 "
+                             b"original_execution=0")
             self.assertEqual(proc.stderr,b'')
 
 

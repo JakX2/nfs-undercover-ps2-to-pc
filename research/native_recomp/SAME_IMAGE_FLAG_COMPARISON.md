@@ -71,3 +71,16 @@ ordered path nor adds execution overhead to the in-progress V1420 build.
 Future private integration requires separately verifying exact label
 identity, retaining the ordered sequence only in ephemeral private
 output, and deriving a baseline from reproducible owner runs.
+
+### Synthetic integration with the existing callback witness
+
+`test_callback_frontier_ordered_path_v1420.cpp` uses an independently
+constructed 27-label PPC fixture with two branch outcomes. Both exercise
+`CallbackFrontierWitness`, arrive at the same ordinal-3 terminal with
+exactly **23 visits** and **three verified stores**, and preserve the
+expected token-channel and zero-ID conditions. However, the routes take
+different middle labels. The ordered-path helper must distinguish them
+while accepting a repeat of the same route. This is a true native C++
+witness integration test, **not an execution of proprietary game code**.
+The C++ fixture and standalone helper are built on both Windows and Linux
+by `test_frontier_ordered_path_v1420.py` in the existing source-only CI.
