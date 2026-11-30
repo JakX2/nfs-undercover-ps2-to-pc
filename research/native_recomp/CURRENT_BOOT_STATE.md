@@ -151,3 +151,10 @@ Lane B's [HLE scaffold](../hle_bootstrap/README.md), on [`experiment/hle-bootstr
 ## Evidence update checklist
 
 For every newly verified original result, replace this dated entry with: immutable SHA, workflow run/job, original Windows build/launch status, strict original witness and refusal, exact tracer/diagnostic configuration, scope of what was **not** reached, one minimal next action and current active job. Never include original game code, game-derived translated code, exact original guest addresses, raw private trace/log files or assets in this public ledger.
+
+
+### V1421 source gate correction and opt-in timing contract
+
+The first source-gated [V1421 request #46506848554](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46506848554) failed an original-free timing test and **never executed the original game**. The test originally mocked `command()` without setting its timeout witness; [`adbc63b`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/adbc63b75a9efc921b7581cbc38b3d624b601de2) corrected the test. The next revision also ensures the timing instrumentation does not access optional timeout metadata at all when disabled, preserving the historical `run_stage()` success contract. The private timing opt-in still reports fixed redacted stage names only, and the original execution/auditor behavior is unchanged.
+
+The latest **single corrected V1421 request** is identified by the newest `[v1421-owner-run]` commit in branch history; inspect its Windows/Ubuntu source gate result before claiming any owner-original game execution. Earlier canceled or failed gated requests must not be mistaken for a wireless setter failure.

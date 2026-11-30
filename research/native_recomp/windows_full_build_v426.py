@@ -344,7 +344,10 @@ def run_stage(name,args,work,seconds,**kwargs):
     stage_outcome='exception'
     try:
         rc=command(args,work/(name+'.log'),seconds,timeout_status=status,**kwargs)
-        stage_outcome=private_timing_outcome(rc,status['expired'])
+        # Default-off timing must be observationally inert. The original
+        # run_stage() successful-return path did not inspect status at all.
+        if stage_timer is not None:
+            stage_outcome=private_timing_outcome(rc,status['expired'])
     finally:
         private_timing_finish(name,stage_timer,stage_outcome)
     if rc:
@@ -1102,7 +1105,8 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
     try:
         rc=command([exe,dol,config],launch/'private.log',20,env=env,cwd=launch,
                    timeout_status=launch_status)
-        launch_outcome=private_timing_outcome(rc,launch_status['expired'])
+        if launch_timer is not None:
+            launch_outcome=private_timing_outcome(rc,launch_status['expired'])
     finally:
         private_timing_finish('native_execution',launch_timer,launch_outcome)
     if (launch/'private.log').stat().st_size>8*1024*1024:raise BuildError('launch_log')

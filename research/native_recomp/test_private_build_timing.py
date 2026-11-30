@@ -109,6 +109,20 @@ class PrivateBuildTiming(unittest.TestCase):
                 driver.run_stage('translation',['fake'],Path(td),5)
             self.assertNotIn('V426_WINDOWS_DURATION',output.getvalue())
 
+    def test_opt_out_keeps_legacy_success_contract_even_with_minimal_mock(self):
+        # Before timing existed, a mocked successful command() could leave
+        # its optional timeout witness empty. Do not introduce a new status
+        # lookup or runtime requirement when the telemetry opt-in is off.
+        with TemporaryDirectory() as td, \
+             patch.dict(os.environ, {'UNDERCOVER_PRIVATE_BUILD_TIMING':'0'}), \
+             patch.object(driver,'command', return_value=0):
+            output=io.StringIO()
+            with redirect_stdout(output):
+                driver.run_stage('translation',['fake'],Path(td),5)
+            self.assertIn('V426_WINDOWS_STAGE stage=translation passed=1',
+                          output.getvalue())
+            self.assertNotIn('V426_WINDOWS_DURATION',output.getvalue())
+
     def test_time_clamps_and_validation(self):
         with patch.object(timing.time,'perf_counter_ns',return_value=2**63):
             out=io.StringIO()
