@@ -448,3 +448,33 @@ control independently uses the V1402 callback-success verifier and
 publishes only fixed categories/boolean status. Game code and private
 call traces remain in ephemeral owner scratch. No V1403 or game-boot
 success is inferred from any of the controls.
+
+
+## November 30: single authenticated three-control native trace launch
+
+This documentation-only marker requests **one** original-owner
+V1403 Windows execution after the current source gates passed Windows
+and Ubuntu (run `46374843992`). Public synthetic native
+trace compilation also passed on both platforms (run
+`46374336835`), and the previous authenticated owner run
+`46367007919` is already terminal. The immutable
+owner job runs the same original native PE with native tracing enabled
+to check the strict V1403 continuation. Only on a strict V1403 failure,
+it executes three independently verified V1402 controls against the same
+PE and private original inputs:
+
+- `trace=1 calls=0`: reproduce the native-scope-traced
+  V1402 baseline with V1103 OS-time continuation disabled;
+- `trace=0 calls=0`: isolate C++ scope recording overhead;
+- `trace=0 calls=1`: match the earlier verified V1402
+  workflow's pinned debug-call logging option, with only canonical
+  pre-terminal logging rows excluded by the strict audit filter.
+
+The bounded `NATIVE_TRACE_OWNER_SITE` and
+`NATIVE_TRACE_EXIT_ORIGIN` classify the explicit exit
+without reporting original game addresses, functions or generated C++.
+Strict V1403 and V1402 auditors remain the *only* guest witness
+authorities; diagnostic counters and controls are never proof of boot.
+Private game inputs, translated executable, generated C++ and exact
+trace frames must be cleaned even on owner failure. No concurrent
+original run or new hourly task is requested.
