@@ -49,6 +49,7 @@ from windows_success_ack_v1460 import inspect as inspect_success_ack
 from windows_success_ack_helper_v1461 import inspect as inspect_success_ack_helper
 from windows_success_ack_callback_v1462 import inspect as inspect_success_ack_callback
 from windows_progression_matrix_v757 import run as run_progression, run_native_rfi as run_post_rfi, ProgressionFailure, full_image_environment, stage_environment, STAGES
+from private_build_timing import begin as private_timing_begin, finish as private_timing_finish, outcome as private_timing_outcome
 
 HOST=Path(__file__).resolve().parent
 PIN='595f176f1d24cc54ff2e8389feed12d7fb553cc2'
@@ -339,7 +340,13 @@ def run_stage(name,args,work,seconds,**kwargs):
     # same explicit timeout witness as the native execution auditor.
     status={}
     print(f'V426_WINDOWS_STAGE_BEGIN stage={name}',flush=True)
-    rc=command(args,work/(name+'.log'),seconds,timeout_status=status,**kwargs)
+    stage_timer=private_timing_begin(name)
+    stage_outcome='exception'
+    try:
+        rc=command(args,work/(name+'.log'),seconds,timeout_status=status,**kwargs)
+        stage_outcome=private_timing_outcome(rc,status['expired'])
+    finally:
+        private_timing_finish(name,stage_timer,stage_outcome)
     if rc:
         reason='timeout' if status['expired'] else 'failed'
         print(f'V426_WINDOWS_STAGE stage={name} passed=0 reason={reason}',flush=True)
@@ -1090,8 +1097,14 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         print('V441_WINDOWS_TICKS corrected=1 launch_verified=1 boot_verified=0',flush=True)
         return
     launch_status={}
-    rc=command([exe,dol,config],launch/'private.log',20,env=env,cwd=launch,
-               timeout_status=launch_status)
+    launch_timer=private_timing_begin('native_execution')
+    launch_outcome='exception'
+    try:
+        rc=command([exe,dol,config],launch/'private.log',20,env=env,cwd=launch,
+                   timeout_status=launch_status)
+        launch_outcome=private_timing_outcome(rc,launch_status['expired'])
+    finally:
+        private_timing_finish('native_execution',launch_timer,launch_outcome)
     if (launch/'private.log').stat().st_size>8*1024*1024:raise BuildError('launch_log')
     raw=(launch/'private.log').read_bytes()
     if trace_capture:

@@ -183,6 +183,19 @@ class WindowsWirelessOwner(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker,src)
 
+    def test_private_owner_timing_is_observational_only(self):
+        flow = (HERE.parents[1] /
+                '.github/workflows/wii-v1421-windows-wireless-owner.yml'
+                ).read_text(encoding='utf-8')
+        self.assertEqual(flow.count("UNDERCOVER_PRIVATE_BUILD_TIMING: '1'"), 1)
+        self.assertIn("'test_private_build_timing.py',",flow)
+        self.assertIn("'research/native_recomp/private_build_timing.py'",flow)
+        src=inspect.getsource(build)
+        self.assertIn("private_timing_begin('native_execution')",src)
+        self.assertIn("private_timing_finish('native_execution',launch_timer,",src)
+        self.assertIn("rc=command([exe,dol,config]",src)
+        self.assertIn("run_stage('native_build',['cmake','--build',out",src)
+
     def test_owner_workflows_keep_private_inputs_separate(self):
         for version,name,entry,mode in (
             (1420,'wii-v1420-windows-frontier-owner.yml',

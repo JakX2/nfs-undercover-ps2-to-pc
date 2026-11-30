@@ -86,3 +86,30 @@ From the prior Claude investigation (also independently checked against reposito
 Every development handoff or PR comment should answer, in plain language: **What original guest execution really passed? What did not? What exact SHA/run proves it? What is the first failing native operation and the relevant flag/control comparison? Which minimal code fix and synthetic/owner tests passed? What single next experiment advances the uninterrupted run?** Keep raw traces private.
 
 Cross-references: [current state](CURRENT_BOOT_STATE.md), [existing detailed historical runbook](BOOT_FIRST_RUNBOOK.md), [HLE experiment](../hle_bootstrap/README.md), [toolchain and license cautions](EXTERNAL_WII_TOOLCHAIN_INTEGRATION.md), [PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36).
+
+
+## Optional private per-stage turnaround measurement (November 30)
+
+Before implementing any private object cache, use the default-off,
+independently authored `private_build_timing.py` wall-clock diagnostic.
+`UNDERCOVER_PRIVATE_BUILD_TIMING=1` makes the existing private Windows
+builder report sanitized `V426_WINDOWS_DURATION` records for
+`translator_config`, `translator_build`, `translation`,
+`startup_observer`, `native_config`, `native_build` and
+`native_execution`. Each includes a bounded integer elapsed time and
+`passed|failed|timeout|exception` outcome. The code does not change any
+PPC instruction, guest runtime flag, translated file, compiler flag,
+execution timeout or build command; the original strict auditors remain
+unchanged. The next *separately authorized* V1421 owner job enables this
+telemetry. The currently running V1420 original owner job is immutable and
+cannot acquire the new measurement retroactively.
+
+**Important limitation:** `native_build` is the CMake/MSBuild invocation
+that compiles **and links** `UndercoverWiiLocal`. Its duration is a
+combined compile-and-link wall time, **not two independently measured
+figures**. The translator's own `translator_build` also combines its
+compile and link. Do not invent separate figures. After observing
+actual owner timings, instrument MSVC compiler/linker boundaries with
+verified private-only output, then investigate a correctly invalidated
+cache if compilation is the dominant cost. Avoid storing proprietary
+generated code in public or untrusted Actions caches.
