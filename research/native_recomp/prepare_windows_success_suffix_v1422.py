@@ -24,8 +24,10 @@ def preflight(root: Path, host: Path=HERE) -> None:
         if needle not in source:
             raise ValueError('Windows V1422 source contract')
     directory=root/'nWiiRuntime/include/undercover'
+    # V1047 is installed in the nested V1403 stage, after this preflight.
+    # The post-V1421 validator below checks its exact identity instead.
     for name in ('v847_private_wireless_wrapper.h','wii_wireless_wrapper_v844.h',
-                 'v831_private_callback_frontier.h','wii_third_alarm_suffix_v1047.h'):
+                 'v831_private_callback_frontier.h'):
         target=directory/name
         if directory.is_symlink() or not directory.is_dir() or target.is_symlink() or (
                 not target.is_file() or target.stat().st_size>1024*1024):
@@ -35,7 +37,7 @@ def preflight(root: Path, host: Path=HERE) -> None:
             not 0<witness.stat().st_size<=1024*1024):
         raise ValueError('Windows V1422 source witness')
 
-def validate_wireless(root: Path) -> None:
+def validate_wireless(root: Path, host: Path=HERE) -> None:
     directory=root/'nWiiRuntime/include/undercover'
     private=directory/'v958_private_second_ack.h'
     if (directory.is_symlink() or not directory.is_dir() or private.is_symlink() or
@@ -46,6 +48,12 @@ def validate_wireless(root: Path) -> None:
               TIME_MODE,FRONTIER_MODE,WIRELESS_MODE)
     if any(content.count(flag)!=1 for flag in required) or SUFFIX_MODE in content:
         raise ValueError('Windows V1422 private identity')
+    suffix=directory/'wii_third_alarm_suffix_v1047.h'
+    witness=host/'wii_third_alarm_suffix_v1047.h'
+    if (suffix.is_symlink() or not suffix.is_file() or
+            suffix.stat().st_size>1024*1024 or witness.is_symlink() or
+            not witness.is_file() or suffix.read_bytes()!=witness.read_bytes()):
+        raise ValueError('Windows V1422 suffix predecessor')
 
 def ensure_witness(root: Path, host: Path=HERE) -> None:
     directory=root/'nWiiRuntime/include/undercover'
@@ -70,7 +78,7 @@ def install(dol: bytes, elf: bytes, root: Path, host: Path=HERE) -> None:
         raise ValueError('Windows V1422 original input size')
     preflight(root,host)
     install_wireless(dol,elf,root,host)
-    validate_wireless(root)
+    validate_wireless(root,host)
     ensure_witness(root,host)
     install_suffix(dol,elf,root,host)
 

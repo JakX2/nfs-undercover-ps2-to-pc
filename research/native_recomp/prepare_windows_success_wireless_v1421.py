@@ -31,10 +31,12 @@ def preflight(root: Path, host: Path=HERE) -> None:
         if needle not in source:
             raise ValueError('Windows V1421 source contract')
     directory=root/'nWiiRuntime/include/undercover'
+    # These three headers are staged by the legacy Windows transfer plan.
+    # V1047 is created later by the chained V1403 installer, so it must
+    # not be required until the V1420 return path has been installed.
     headers=('v847_private_wireless_wrapper.h',
              'wii_wireless_wrapper_v844.h',
-             'v831_private_callback_frontier.h',
-             'wii_third_alarm_suffix_v1047.h')
+             'v831_private_callback_frontier.h')
     if directory.is_symlink() or not directory.is_dir() or any(
             (directory/name).is_symlink() or
             not (directory/name).is_file() or
@@ -43,7 +45,7 @@ def preflight(root: Path, host: Path=HERE) -> None:
         raise ValueError('Windows V1421 wireless predecessor')
 
 
-def validate_frontier(root: Path) -> None:
+def validate_frontier(root: Path, host: Path=HERE) -> None:
     directory=root/'nWiiRuntime/include/undercover'
     private=directory/'v958_private_second_ack.h'
     if (directory.is_symlink() or not directory.is_dir() or
@@ -53,8 +55,15 @@ def validate_frontier(root: Path) -> None:
     content=private.read_text(encoding='utf-8')
     prerequisites=(THIRD_ROUTE,GATE,THIRD_MODE,ALARM_MODE,
                    CALLBACK_MODE,TIME_MODE,FRONTIER_MODE)
-    if any(content.count(flag)!=1 for flag in prerequisites) or             WIRELESS_MODE in content:
+    if any(content.count(flag)!=1 for flag in prerequisites) or WIRELESS_MODE in content:
         raise ValueError('Windows V1421 private identity')
+    witness=directory/'wii_third_alarm_suffix_v1047.h'
+    reference=host/'wii_third_alarm_suffix_v1047.h'
+    if (witness.is_symlink() or not witness.is_file() or
+            witness.stat().st_size>1024*1024 or reference.is_symlink() or
+            not reference.is_file() or
+            witness.read_bytes()!=reference.read_bytes()):
+        raise ValueError('Windows V1421 wireless predecessor')
 
 
 def install(dol: bytes, elf: bytes, root: Path, host: Path=HERE) -> None:
@@ -63,7 +72,7 @@ def install(dol: bytes, elf: bytes, root: Path, host: Path=HERE) -> None:
         raise ValueError('Windows V1421 original input size')
     preflight(root,host)
     install_frontier(dol,elf,root,host)
-    validate_frontier(root)
+    validate_frontier(root,host)
     install_wireless(dol,elf,root,host)
 
 

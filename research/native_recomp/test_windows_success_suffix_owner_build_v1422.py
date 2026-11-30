@@ -16,8 +16,10 @@ def fixture(root):
     d=root/'nWiiRuntime/include/undercover'
     d.mkdir(parents=True)
     for n in ('v847_private_wireless_wrapper.h','wii_wireless_wrapper_v844.h',
-              'v831_private_callback_frontier.h','wii_third_alarm_suffix_v1047.h'):
+              'v831_private_callback_frontier.h'):
         (d/n).write_text('#pragma once\n')
+    name='wii_third_alarm_suffix_v1047.h'
+    (d/name).write_bytes((HERE/name).read_bytes())
     private=d/'v958_private_second_ack.h'
     private.write_text(a.THIRD_ROUTE+a.GATE+a.THIRD_MODE+a.ALARM_MODE+
                        a.CALLBACK_MODE+a.TIME_MODE+a.FRONTIER_MODE+a.WIRELESS_MODE)
@@ -39,6 +41,17 @@ class WindowsSuffixOwner(unittest.TestCase):
                 (d/'v847_private_wireless_wrapper.h').unlink()
                 with self.assertRaisesRegex(ValueError,'Windows V1422 suffix predecessor'):
                     a.preflight(root,HERE)
+                (d/'v847_private_wireless_wrapper.h').write_text('#pragma once\n')
+                suffix=d/'wii_third_alarm_suffix_v1047.h'
+                suffix.unlink()
+                a.preflight(root,HERE)
+                with self.assertRaisesRegex(ValueError,'Windows V1422 suffix predecessor'):
+                    a.validate_wireless(root,HERE)
+                suffix.write_bytes((HERE/suffix.name).read_bytes())
+                a.validate_wireless(root,HERE)
+                suffix.write_text('#pragma once\n')
+                with self.assertRaisesRegex(ValueError,'Windows V1422 suffix predecessor'):
+                    a.validate_wireless(root,HERE)
 
     def test_composition_and_private_modes(self):
         with TemporaryDirectory() as td:

@@ -17,9 +17,10 @@ def fixture(root):
     d.mkdir(parents=True)
     for name in ('v847_private_wireless_wrapper.h',
                  'wii_wireless_wrapper_v844.h',
-                 'v831_private_callback_frontier.h',
-                 'wii_third_alarm_suffix_v1047.h'):
+                 'v831_private_callback_frontier.h'):
         (d/name).write_text('#pragma once\n')
+    name='wii_third_alarm_suffix_v1047.h'
+    (d/name).write_bytes((HERE/name).read_bytes())
     private=d/'v958_private_second_ack.h'
     private.write_text(a.THIRD_ROUTE+a.GATE+a.THIRD_MODE+a.ALARM_MODE+
                        a.CALLBACK_MODE+a.TIME_MODE+a.FRONTIER_MODE)
@@ -49,13 +50,22 @@ class WindowsWirelessStage(unittest.TestCase):
                 a.preflight(root,HERE)
                 for name in ('v847_private_wireless_wrapper.h',
                              'wii_wireless_wrapper_v844.h',
-                             'v831_private_callback_frontier.h',
-                             'wii_third_alarm_suffix_v1047.h'):
+                             'v831_private_callback_frontier.h'):
                     p=d/name
                     p.unlink()
                     with self.assertRaisesRegex(ValueError,'Windows V1421 wireless predecessor'):
                         a.preflight(root,HERE)
                     p.write_text('#pragma once\n')
+                suffix=d/'wii_third_alarm_suffix_v1047.h'
+                suffix.unlink()
+                a.preflight(root,HERE)
+                with self.assertRaisesRegex(ValueError,'Windows V1421 wireless predecessor'):
+                    a.validate_frontier(root,HERE)
+                suffix.write_bytes((HERE/suffix.name).read_bytes())
+                a.validate_frontier(root,HERE)
+                suffix.write_text('#pragma once\n')
+                with self.assertRaisesRegex(ValueError,'Windows V1421 wireless predecessor'):
+                    a.validate_frontier(root,HERE)
 
     def test_exact_v1420_to_v1119_and_private_macro_fail_closed(self):
         with TemporaryDirectory() as td:
