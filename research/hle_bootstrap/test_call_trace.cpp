@@ -37,6 +37,18 @@ int main(int argc,char** argv) {
     if (std::strcmp(argv[1],"normal")==0) return 0;
     if (std::strcmp(argv[1],"host-exit")==0) std::exit(5);
 #if defined(NWII_CALL_TRACE) && NWII_CALL_TRACE == 1
+    if (std::strcmp(argv[1],"overflow")==0) {
+        for (std::uint32_t i=0;i<5000u;++i) {
+            ctx.pc=0x80010000u+4u*i;
+            undercover::native_trace::Scope scope(ctx.pc,ctx,0u);
+        }
+        const auto& s=undercover::native_trace::state();
+        if (s.seen.size()!=undercover::native_trace::UNIQUE ||
+            s.first_count!=undercover::native_trace::FIRST ||
+            s.overflow==0u || s.head_count!=undercover::native_trace::HEAD)
+            return 82;
+        NWII_TRACE_EXIT(0);
+    }
     if (std::strcmp(argv[1],"check")==0) {
         const auto& s=undercover::native_trace::state();
         if (s.entries!=2 || s.hle_entries!=1 || s.scope_leaves!=3 ||

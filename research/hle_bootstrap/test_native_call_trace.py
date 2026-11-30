@@ -151,6 +151,19 @@ class NativeTrace(unittest.TestCase):
             self.assertIn('stop=explicit_zero code=0',data)
             self.assertIn('unknown=1 last=leave',data)
             private.unlink()
+            # Thousands of distinct synthetic native functions must retain
+            # bounded memory and report sizes, not an unbounded call history.
+            p=subprocess.run([exe,'overflow'],env=env,capture_output=True,timeout=15)
+            self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+            self.assertNotIn(b'0x8000',p.stdout)
+            self.assertTrue(private.is_file())
+            self.assertLess(private.stat().st_size,32768)
+            overflow=private.read_text(encoding='utf-8')
+            self.assertEqual(overflow.count('first seq='),128)
+            self.assertEqual(overflow.count('head seq='),24)
+            self.assertEqual(overflow.count('tail seq='),64)
+            self.assertIn('last=leave',overflow)
+            private.unlink()
             # Host normal termination must be distinguishable from a PPC
             # guest function returning, and its original exit code retained.
             for mode,exitcode in (('normal',0),('host-exit',5)):
