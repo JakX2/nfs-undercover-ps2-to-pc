@@ -54,3 +54,30 @@ The authenticated [V1420 original Windows run #46489677335](https://github.com/J
 The V1421 existing private owner workflow previously launched with `UNDERCOVER_NATIVE_TRACE_SUMMARY` unset (meaning `NWII_TRACE_CALLS=0`), unlike the verified V1403/V1420 trace-enabled path. A tagged future `[v1421-owner-run]` now sets `UNDERCOVER_NATIVE_TRACE_SUMMARY=1` for the *single existing* translation/link/execute step, retaining the already validated `NWII_TRACE_CALLS=1` debug-call launch behavior, and automatically applying the existing canonical `[CALL]` audit filter. It does **not** enable `NWII_CALL_TRACE=1` scope instrumentation. Untagged/manual runs retain the trace-off default. This is a controlled diagnostic dependency, **not** a production requirement or resolution of [issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41).
 
 The original-free `test_windows_success_wireless_owner_build_v1421.py` validates the tagged gate, launch flags, strict original V1421 audit under preterminal canonical debug entries and rejection of malformed or after-terminal trace chatter. **No V1421 owner-original run is requested by this source-only preparation.**
+
+
+## Bounded failure classification for first original V1421 run
+
+The genuine original V1420 held-third-token frontier reported 23
+visits where the previous V1114 source had predicted 17. To avoid
+needing a second expensive original V1421 translation merely to learn
+whether the next predicted `66 visits/12 stores` is stale, the
+independently authored V1421 read-only auditor now provides
+`refusal_category()` and `wireless_metadata_mask()` diagnostic helpers.
+They **cannot approve execution**. Only `inspect()` admits the exact,
+unchanged V1121 terminal after the authenticated V1420 predecessor.
+
+For a single altered V1118 setter/unlock-return terminal with a fully
+verified predecessor and zero exit, only compact mismatch bits are
+released: `1` for visits, `2` for stores, `4` for wrong terminal
+shape/other fields. Other reasons are fixed enums such as
+`wireless_absent`, `wireless_fault`, `nonzero_exit`,
+`wireless_extra`, `trace_tail`, `frontier_prefix`, and `timeout`.
+No raw private instructions, addresses or guest symbols are printed.
+
+The full Windows owner builder emits these bounded diagnostics only
+on **failed V1421 mode**, excluding all later successor modes. The
+new original-free mutation tests prove metadata changes still fail
+strictly, malformed predecessors and oversized inputs refuse, and the
+public output remains constrained to enums/mask bits. This is source
+preparation; no new authenticated V1421 owner job is requested.

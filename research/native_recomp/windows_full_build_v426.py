@@ -1245,6 +1245,27 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             if reason=='time_metadata':
                 mask=time_metadata_mask(raw,rc,launch_status['expired'])
                 print(f'V1403_WINDOWS_TIME_FIELDS mismatch_mask={mask} boot_verified=0',flush=True)
+        if (owner_native_success_wireless and
+                not (owner_native_success_suffix or
+                     owner_native_success_handler_return or
+                     owner_native_success_rfi or
+                     owner_native_success_dispatch or
+                     owner_native_success_ack or
+                     owner_native_success_ack_helper or
+                     owner_native_success_ack_callback) and not ok):
+            # The first genuine wireless setter continuation may differ
+            # from historical visit/store predictions. Strict original
+            # inspect() still exclusively determines acceptance.
+            from windows_success_wireless_return_v1421 import (
+                refusal_category as wireless_refusal_category,
+                wireless_metadata_mask,
+            )
+            reason=wireless_refusal_category(raw,rc,launch_status['expired'])
+            print('V1421_WINDOWS_WIRELESS_DIAG reason='+reason+
+                  ' boot_verified=0',flush=True)
+            if reason=='wireless_metadata':
+                mask=wireless_metadata_mask(raw,rc,launch_status['expired'])
+                print(f'V1421_WINDOWS_WIRELESS_FIELDS mismatch_mask={mask} boot_verified=0',flush=True)
         if owner_native_success_callback and not owner_native_success_time and not ok:
             # Original-free bounded classification only; inspect() remains
             # authoritative and no malformed/guest-origin row is printed.

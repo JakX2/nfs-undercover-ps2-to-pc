@@ -88,6 +88,59 @@ class WindowsSuccessWirelessReturn(unittest.TestCase):
                 self.assertFalse(ok,row)
                 self.assertIn('v1420_frontier_prefix_valid=0 ',row)
 
+
+    def test_bounded_wireless_refusal_categories_and_masks(self):
+        from windows_success_wireless_return_v1421 import (
+            refusal_category, wireless_metadata_mask,
+        )
+        self.assertEqual(refusal_category(SUCCESS,0),'wireless_extra')
+        samples=(
+            (PREFIX,0,False,'wireless_absent',4),
+            (PREFIX+FAULT+b'\n',126,False,'wireless_fault',0),
+            (PREFIX+WIRELESS.replace(b'visits=66',b'visits=23')+b'\n',
+             0,False,'wireless_metadata',1),
+            (PREFIX+WIRELESS.replace(b'stores=12',b'stores=9')+b'\n',
+             0,False,'wireless_metadata',2),
+            (PREFIX+WIRELESS.replace(b'visits=66',b'visits=71').replace(
+                b'stores=12',b'stores=15')+b'\n',
+             0,False,'wireless_metadata',3),
+            (PREFIX+WIRELESS.replace(b'changed=0',b'changed=1')+b'\n',
+             0,False,'wireless_metadata',4),
+            (PREFIX+WIRELESS.replace(b'original_unlock=1',b'original_unlock=0')+b'\n',
+             0,False,'wireless_metadata',4),
+            (PREFIX+WIRELESS+b'\nEXTRA\n',0,False,'wireless_extra',4),
+            (PREFIX+WIRELESS+b'\n',126,False,'nonzero_exit',0),
+            (PREFIX+WIRELESS+b'\n',0,True,'timeout',0),
+            (PREFIX+b'[CALL] 0x80000000\n',0,False,'trace_tail',4),
+            (PREFIX+b'GUEST_PC 0x80004000\n',0,False,'other_tail',4),
+            (PREFIX.replace(FRONTIER,FRONTIER.replace(
+                b'visits=23',b'visits=17'))+WIRELESS+b'\n',
+             0,False,'frontier_cardinality',0),
+            (PREFIX.replace(TIME,TIME.replace(
+                b'leaves=3',b'leaves=2'))+WIRELESS+b'\n',
+             0,False,'frontier_prefix',0),
+            (PREFIX.replace(FRONTIER,b'V1118_EARLY\n'+FRONTIER)+WIRELESS+b'\n',
+             0,False,'early_wireless',0),
+        )
+        for raw,rc,timeout,want,mask in samples:
+            with self.subTest(want=want,mask=mask,raw=raw[-70:]):
+                got=refusal_category(raw,rc,timeout)
+                self.assertEqual(got,want)
+                self.assertEqual(wireless_metadata_mask(raw,rc,timeout),mask)
+                self.assertFalse(inspect(raw,rc,timeout)[1])
+
+    def test_diagnostics_never_accept_unbounded_or_forged_inputs(self):
+        from windows_success_wireless_return_v1421 import (
+            refusal_category,wireless_metadata_mask,
+        )
+        for item in ((b'',0,'false'),(b'',1.0,False),
+                     (b'',0,0),('not bytes',0,False),
+                     (b'x'*(MAX_LOG+1),0,False)):
+            with self.subTest(item=str(item)[:30]),self.assertRaises(ValueError):
+                refusal_category(*item)
+            with self.subTest(item=str(item)[:30]),self.assertRaises(ValueError):
+                wireless_metadata_mask(*item)
+
     def test_source_workflow_never_enables_owner_game_execution(self):
         flow=(Path(__file__).resolve().parents[2]/
               '.github/workflows/wii-v1421-windows-wireless-return-source.yml').read_text(encoding='utf-8')

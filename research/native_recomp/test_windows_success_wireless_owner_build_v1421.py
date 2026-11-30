@@ -161,6 +161,28 @@ class WindowsWirelessOwner(unittest.TestCase):
         self.assertFalse(verify(audit_view(SUCCESS + b'[CALL] invalid' + bytes([10])), 0)[1])
         self.assertFalse(verify(audit_view(SUCCESS + b'UNRECOGNIZED' + bytes([10])), 0)[1])
 
+
+    def test_v1421_first_original_failure_emits_only_redacted_metadata(self):
+        from windows_success_wireless_return_v1421 import (
+            refusal_category,wireless_metadata_mask,
+        )
+        from test_windows_success_wireless_return_v1421 import PREFIX,WIRELESS
+        altered=PREFIX+WIRELESS.replace(b'visits=66',b'visits=82')+b'\n'
+        self.assertEqual(refusal_category(altered,0,False),'wireless_metadata')
+        self.assertEqual(wireless_metadata_mask(altered,0,False),1)
+        self.assertFalse(audit21.inspect(altered,0,False)[1])
+        src=inspect.getsource(build)
+        for marker in (
+            'if (owner_native_success_wireless and',
+            'not (owner_native_success_suffix or',
+            'wireless_refusal_category(raw,rc',
+            'wireless_metadata_mask(raw,rc',
+            'V1421_WINDOWS_WIRELESS_DIAG reason=',
+            'V1421_WINDOWS_WIRELESS_FIELDS mismatch_mask=',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker,src)
+
     def test_owner_workflows_keep_private_inputs_separate(self):
         for version,name,entry,mode in (
             (1420,'wii-v1420-windows-frontier-owner.yml',
