@@ -11,6 +11,12 @@ ENTRY=0x8000403c;REG=0x800041a8;HW=0x800042e0
 EXPECTED_GPRS=tuple({1:0x80751cb8,2:0x80715ee0,13:0x8070e8e0}.get(i,0) for i in range(32))
 HEADER='#include "runtime/cpu_context.h"'
 INCLUDE=HEADER+'\n#include "undercover/wii_full_start_probe_v419.h"'
+TRACE_GATE='''bool g_trace_calls = []() {
+  const char *env = std::getenv("NWII_TRACE_CALLS");
+  return env && env[0] == '1';
+}();'''
+TRACE_GATE_NEW=TRACE_GATE.replace("return env && env[0] == '1';",
+    "return undercover::wii::v419::enabled() || (env && env[0] == '1');")
 TRACE='void trace_call(uint32_t func_addr, CPUContext &ctx) {'
 TRACE_NEW=TRACE+'''
   if (undercover::wii::v419::enabled()) {
@@ -59,6 +65,13 @@ def patch(source:str,old:str,new:str)->str:
     if result.replace(new,old,1).replace(INCLUDE,HEADER,1)!=source:raise ValueError('source seam')
     return result
 
+def patch_trace_transport(source:str)->str:
+    # Generated entries and installed resume labels share the pinned trace
+    # boolean. Keep their observation transport active in explicit owner
+    # mode even when ordinary debug logging was requested OFF. The patched
+    # trace_call still intercepts owner mode before the ordinary logger.
+    return replace_exact(source,TRACE_GATE,TRACE_GATE_NEW)
+
 def prepare(data:bytes,generated:Path,host:Path,digest:str=OWNER_SHA)->None:
     expected=expectations(data,digest)
     # Require exactly one real generated AOT trace seam at each original
@@ -73,7 +86,7 @@ def prepare(data:bytes,generated:Path,host:Path,digest:str=OWNER_SHA)->None:
             counts[pc]+=content.count(needle)
     if any(v!=1 for v in counts.values()):raise ValueError('native entry trace missing')
     rt=generated/'nWiiRuntime';stubs=rt/'src/core/os_hle_stubs.cpp';interpreter=rt/'src/hle/interpreter.cpp';dest=rt/'include/undercover'
-    updates={stubs:patch(stubs.read_text(encoding='utf-8'),TRACE,TRACE_NEW),interpreter:patch(interpreter.read_text(encoding='utf-8'),INTERPRET,INTERPRET_NEW)}
+    updates={stubs:patch_trace_transport(patch(stubs.read_text(encoding='utf-8'),TRACE,TRACE_NEW)),interpreter:patch(interpreter.read_text(encoding='utf-8'),INTERPRET,INTERPRET_NEW)}
     files={dest/'v419_private_start_expectations.h':expected}
     for name in ('wii_full_start_witness.h','wii_full_start_probe_v419.h'):files[dest/name]=(host/name).read_text(encoding='utf-8')
     if dest.is_symlink() or any(p.is_symlink() for p in updates) or any(p.exists() or p.is_symlink() for p in files):raise ValueError('private destination exists')

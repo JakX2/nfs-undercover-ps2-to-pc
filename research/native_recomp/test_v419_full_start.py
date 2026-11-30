@@ -4,7 +4,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
-from prepare_v419_full_start import ENTRY,REG,HW,HEADER,TRACE,INTERPRET,prepare,expectations
+from prepare_v419_full_start import ENTRY,REG,HW,HEADER,TRACE,INTERPRET,prepare,expectations,TRACE_GATE,TRACE_GATE_NEW,patch_trace_transport
 from audit_v419_full_start import inspect,STAGES,RESULT
 
 HOST=Path(__file__).parent
@@ -30,18 +30,26 @@ class Tests(unittest.TestCase):
     def test_patch_rejects_missing_aot_and_existing_output(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);rt=root/'nWiiRuntime';stubs=rt/'src/core/os_hle_stubs.cpp';interp=rt/'src/hle/interpreter.cpp';dest=rt/'include';dest.mkdir(parents=True);stubs.parent.mkdir(parents=True);interp.parent.mkdir(parents=True)
-            stubs.write_text(HEADER+'\n'+TRACE+'\n}');interp.write_text(HEADER+'\n'+INTERPRET+'\n}')
+            original_stubs=HEADER+'\n'+TRACE_GATE+'\n'+TRACE+'\n}'
+            stubs.write_text(original_stubs);interp.write_text(HEADER+'\n'+INTERPRET+'\n}')
             shard=root/'output_0.cpp'
             source='\n'.join(f'if (nwii::runtime::g_trace_calls && ctx.pc == 0x{pc:X}) nwii::runtime::trace_call(0x{pc:X}, ctx);' for pc in (ENTRY,REG,HW))
             data=dol_fixture();digest=hashlib.sha256(data).hexdigest()
             shard.write_text(source+'\n'+source)
             with self.assertRaises(ValueError):prepare(data,root,HOST,digest)
-            self.assertEqual(stubs.read_text(),HEADER+'\n'+TRACE+'\n}')
+            self.assertEqual(stubs.read_text(),original_stubs)
             shard.write_text(source);prepare(data,root,HOST,digest)
             self.assertIn('v419::observe',stubs.read_text());self.assertIn('v419::reject_interpreter',interp.read_text())
+            self.assertIn(TRACE_GATE_NEW,stubs.read_text())
             self.assertTrue((dest/'undercover/v419_private_start_expectations.h').exists())
             self.assertEqual(shard.read_text(),source)
             with self.assertRaises(ValueError):prepare(data,root,HOST,digest)
+    def test_transport_gate_requires_one_pinned_initializer(self):
+        self.assertEqual(patch_trace_transport(TRACE_GATE),TRACE_GATE_NEW)
+        for bad in ('', TRACE_GATE+TRACE_GATE, TRACE_GATE_NEW,
+                    TRACE_GATE.replace("env[0]", "env[1]")):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                patch_trace_transport(bad)
     def test_gate_exact_order_and_failure(self):
         good=b'\n'.join(STAGES+[RESULT])+b'\n'
         row,ok=inspect(good,0);self.assertTrue(ok);self.assertIn('stages=3 fallback=0 malformed=0 verified=1',row)

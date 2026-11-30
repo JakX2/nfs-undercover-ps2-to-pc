@@ -1,0 +1,35 @@
+# Observer transport versus debug logging (issue #41)
+
+Source-only experiment; no original owner execution requested.
+
+The pinned emitter at BlackLineInteractive/NWiiRecomp commit
+595f176f1d24cc54ff2e8389feed12d7fb553cc2 emits function entry calls
+guarded by g_trace_calls. The upstream os_hle_stubs.cpp initializes
+that boolean from NWII_TRACE_CALLS. The project V419 startup installer
+intercepts trace_call before the ordinary debug logger, dispatches to
+the active startup witness, then returns. Later composed installers
+extend that observer. Thus debug-off does not necessarily mean
+"same observation, less output": it can disable the observation
+transport entirely. Zero canonical CALL rows are also expected when
+the active observer intercepts all calls; buffering is not the only
+possible explanation. This is a concrete source-level dependency, not
+yet proof of the sole cause of the original V1403 refusal.
+
+The candidate exact initializer replacement enables the existing
+transport when the explicit V419 owner observer is active, regardless
+of ordinary debug request. The non-owner initializer behavior remains
+unchanged. This is deliberately not a sweeping rewrite of generated
+entry and resume seams, which are still audited exactly by all
+predecessor installers. No original instruction or observer success
+criterion changes. It does mean g_trace_calls remains true in explicit
+owner mode; other upstream uses of that boolean must be reviewed before
+claiming logging is fully independent.
+
+The compiled synthetic control uses an independently authored CPU and
+observer/logger counters, the same initializer and interception seam.
+25 combinations of unset, 0, 1, 10 and true for each environment flag
+compare old and proposed behavior (50 process launches).
+Next: source-only Windows/Linux test, then a separately authorized
+same-PE debug-off/on control with the same observer transport on,
+after the active V1421 retry finishes. Keep the primary branch and
+currently running owner revision unchanged until then.
