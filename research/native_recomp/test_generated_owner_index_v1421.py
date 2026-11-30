@@ -129,24 +129,16 @@ class GeneratedOwnerIndexTests(unittest.TestCase):
     def test_time_stage_preserves_fixed_refusal_categories(self):
         path=Path('output_0.cpp')
         target=0x80004000
-        with self.assertRaisesRegex(ValueError,'^postalarm time tree
-    unittest.main()
-):
+        with self.assertRaisesRegex(ValueError,'^postalarm time tree$'):
             GeneratedRootIndex({},(target,),stage='time')
         for bad in ((), (target, []), (target,target)):
             with self.subTest(bad=bad), self.assertRaisesRegex(
-                    ValueError,'^postalarm time owner
-    unittest.main()
-):
+                    ValueError,'^postalarm time owner$'):
                 GeneratedRootIndex({path:row(target)},bad,stage='time')
-        with self.assertRaisesRegex(ValueError,'^postalarm time owner
-    unittest.main()
-):
+        with self.assertRaisesRegex(ValueError,'^postalarm time owner$'):
             GeneratedRootIndex({path:row(target,trace=False)},(target,),
                                stage='time').owner(target)
-        with self.assertRaisesRegex(ValueError,'^generated owner index stage
-    unittest.main()
-):
+        with self.assertRaisesRegex(ValueError,'^generated owner index stage$'):
             GeneratedRootIndex({path:row(target)},(target,),stage='other')
 
     def test_time_five_roots_same_shard_and_fresh_snapshot(self):
@@ -159,9 +151,7 @@ class GeneratedOwnerIndexTests(unittest.TestCase):
             self.assertEqual(index.owner(x),legacy(sources,x))
         # One later installer sees a changed snapshot and must build anew.
         sources[b]+=row(roots[0])
-        with self.assertRaisesRegex(ValueError,'^postalarm time owner
-    unittest.main()
-):
+        with self.assertRaisesRegex(ValueError,'^postalarm time owner$'):
             GeneratedRootIndex(sources,roots,stage='time').owner(roots[0])
         # The first index is a snapshot, not an implicitly mutable cache.
         self.assertEqual(index.owner(roots[0]),a)
