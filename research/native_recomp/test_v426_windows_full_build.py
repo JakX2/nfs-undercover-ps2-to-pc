@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from windows_full_build_v426 import (BuildError,CTX,CTX_NEW,SWAP,SWAP_NEW,MAIN,MAIN_NEW,CMAKE,CMAKE_NEW,TRACE,INTERPRETER,ENTRY,NEXT,synthetic_dol,portable_patch,generated_patch,validate_pe,command,bounded_msvc_errors)
 from windows_full_build_v426 import run_stage
-from windows_full_build_v426 import native_call_trace_launch_flag, SYNTH_TARGET, SYNTH_DISPATCH
+from windows_full_build_v426 import native_call_trace_launch_flag, SYNTH_FUNCTION_ANCHOR, SYNTH_FUNCTION
 from unittest.mock import patch
 
 def pe_fixture():
@@ -23,13 +23,13 @@ def pe_fixture():
 
 class Tests(unittest.TestCase):
     def test_synthetic_swap_is_independent_of_debug_call_tracing(self):
-        # The translated synthetic exercises the same call-logging-OFF
-        # dispatch mode as the native owner. The final BL-target witness
-        # observes real guest registers and PPC endian-swap memory effects.
-        self.assertIn('V426_SYNTHETIC_SWAP verified=',SYNTH_DISPATCH)
-        self.assertIn('ctx.mmu.read32(0x80001000u) == 0x78563412u',SYNTH_DISPATCH)
-        self.assertIn('target == 0x80004020u',SYNTH_DISPATCH)
-        self.assertIn('ctx.lr == 0x8000401cu',SYNTH_DISPATCH)
+        # Recompiled PowerPC bl may call another C++ function directly,
+        # bypassing run_game dispatch. Validate at the native target entry.
+        self.assertIn('nwii::runtime::trace_call(0x80004020, ctx)',SYNTH_FUNCTION_ANCHOR)
+        self.assertIn('V426_SYNTHETIC_SWAP verified=',SYNTH_FUNCTION)
+        self.assertIn('ctx.mmu.read32(0x80001000u) == 0x78563412u',SYNTH_FUNCTION)
+        self.assertIn('ctx.pc == 0x80004020u',SYNTH_FUNCTION)
+        self.assertIn('ctx.lr == 0x8000401cu',SYNTH_FUNCTION)
         with patch.dict(os.environ, {'UNDERCOVER_NATIVE_TRACE_SUMMARY':'0'}):
             self.assertEqual(native_call_trace_launch_flag(True,False),'0')
             self.assertEqual(native_call_trace_launch_flag(False,False),'0')
@@ -137,23 +137,41 @@ class Tests(unittest.TestCase):
             portable_patch(root);self.assertEqual(ctx.read_text(),CTX_NEW);self.assertEqual(rec.read_text().count(SWAP_NEW),2);portable_patch(root)
     def test_generated_patch_atomic_validation(self):
         with tempfile.TemporaryDirectory() as td:
-            root=Path(td);main=root/'nWiiRuntime/src/core/main.cpp';cm=root/'CMakeLists.txt';stubs=root/'nWiiRuntime/src/core/os_hle_stubs.cpp';interp=root/'nWiiRuntime/src/hle/interpreter.cpp';dispatch=root/'main_output.cpp'
+            root=Path(td);main=root/'nWiiRuntime/src/core/main.cpp';cm=root/'CMakeLists.txt';stubs=root/'nWiiRuntime/src/core/os_hle_stubs.cpp';interp=root/'nWiiRuntime/src/hle/interpreter.cpp';shard=root/'output_0.cpp'
             for p in (main,stubs,interp):p.parent.mkdir(parents=True,exist_ok=True)
             main.write_text(MAIN);cm.write_text(CMAKE);stubs.write_text(TRACE)
-            dispatch.write_text(SYNTH_TARGET);interp.write_text(INTERPRETER[0])
+            shard.write_text(SYNTH_FUNCTION_ANCHOR);interp.write_text(INTERPRETER[0])
             with self.assertRaises(BuildError):generated_patch(root,True)
             self.assertEqual(main.read_text(),MAIN);self.assertEqual(cm.read_text(),CMAKE)
-            self.assertEqual(dispatch.read_text(),SYNTH_TARGET)
+            self.assertEqual(shard.read_text(),SYNTH_FUNCTION_ANCHOR)
             self.assertEqual(stubs.read_text(),TRACE)
             interp.write_text('\n'.join(INTERPRETER));generated_patch(root,True)
             self.assertEqual(main.read_text(),MAIN_NEW);self.assertEqual(cm.read_text(),CMAKE_NEW)
-            self.assertIn('V426_SYNTHETIC_SWAP verified=',dispatch.read_text())
+            self.assertIn('V426_SYNTHETIC_SWAP verified=',shard.read_text())
             self.assertEqual(stubs.read_text(),TRACE)
             self.assertEqual(interp.read_text().count('std::_Exit(83)'),2)
-            # A second patch must fail closed, never double-install a witness.
-            before=dispatch.read_bytes()
+            before=shard.read_bytes()
             with self.assertRaises(BuildError):generated_patch(root,True)
-            self.assertEqual(dispatch.read_bytes(),before)
+            self.assertEqual(shard.read_bytes(),before)
+
+    def test_synthetic_function_unique_owner_or_fail_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);main=root/'nWiiRuntime/src/core/main.cpp';cm=root/'CMakeLists.txt';interp=root/'nWiiRuntime/src/hle/interpreter.cpp'
+            for p in (main,interp):p.parent.mkdir(parents=True,exist_ok=True)
+            main.write_text(MAIN);cm.write_text(CMAKE)
+            interp.write_text('\n'.join(INTERPRETER))
+            with self.assertRaisesRegex(BuildError,'synthetic_function_seam'):
+                generated_patch(root,True)
+            self.assertEqual(main.read_text(),MAIN)
+            a=root/'output_0.cpp';b=root/'output_1.cpp'
+            a.write_text(SYNTH_FUNCTION_ANCHOR)
+            b.write_text(SYNTH_FUNCTION_ANCHOR)
+            with self.assertRaisesRegex(BuildError,'synthetic_function_seam'):
+                generated_patch(root,True)
+            self.assertEqual(a.read_text(),SYNTH_FUNCTION_ANCHOR)
+            self.assertEqual(b.read_text(),SYNTH_FUNCTION_ANCHOR)
+            self.assertEqual(main.read_text(),MAIN)
+
     def test_synthetic_encodings(self):
         raw=synthetic_dol();self.assertEqual(struct.unpack_from('>I',raw,0xe0)[0],ENTRY)
         w=struct.unpack_from('>9I',raw,256)

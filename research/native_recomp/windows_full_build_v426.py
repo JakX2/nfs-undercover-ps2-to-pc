@@ -76,19 +76,21 @@ endif()
 '''
 TRACE='void trace_call(uint32_t func_addr, CPUContext &ctx) {'
 INTERPRETER=('void interpret_step(CPUContext& ctx) {','void micro_interpret(CPUContext& ctx, uint32_t opcode, uint32_t pc) {')
-SYNTH_TARGET='        uint32_t target = ctx.pc;'
-SYNTH_DISPATCH=SYNTH_TARGET+'''
-        // An independent original-free PPC swap witness. A synthetic
-        // translated instruction sequence must reach the native dispatcher
-        // at the BL target with the expected guest registers and memory.
-        // This is intentionally independent of NWII_TRACE_CALLS.
-        if (std::getenv("UNDERCOVER_V426_SYNTHETIC") && target == 0x80004020u) {
-            const bool ok = ctx.pc == target && ctx.lr == 0x8000401cu &&
-                ctx.gpr[6] == 0x12345678u &&
-                ctx.mmu.read32(0x80001000u) == 0x78563412u;
-            std::cout << "V426_SYNTHETIC_SWAP verified=" << unsigned(ok) << std::endl;
-            std::_Exit(ok ? 0 : 82);
-        }'''
+# The SHA-pinned emitter can compile PPC bl into a direct C++ call.
+# Witness the recompiled target's *function entry*, not dispatch(target).
+SYNTH_FUNCTION_ANCHOR=(
+    '    if (nwii::runtime::g_trace_calls && ctx.pc == 0x80004020) '
+    'nwii::runtime::trace_call(0x80004020, ctx);')
+SYNTH_FUNCTION=SYNTH_FUNCTION_ANCHOR+'''
+    // Original-free translated PPC branch target; checked regardless of
+    // whether native call-log instrumentation is enabled.
+    if (std::getenv("UNDERCOVER_V426_SYNTHETIC") && ctx.pc == 0x80004020u) {
+        const bool ok = ctx.lr == 0x8000401cu &&
+            ctx.gpr[6] == 0x12345678u &&
+            ctx.mmu.read32(0x80001000u) == 0x78563412u;
+        std::cout << "V426_SYNTHETIC_SWAP verified=" << unsigned(ok) << std::endl;
+        std::_Exit(ok ? 0 : 82);
+    }'''
 
 class BuildError(Exception):
     pass
@@ -143,11 +145,23 @@ def generated_patch(root,synthetic):
     main=root/'nWiiRuntime/src/core/main.cpp';cm=root/'CMakeLists.txt'
     changes={main:one(main.read_text(encoding='utf-8'),MAIN,MAIN_NEW),cm:one(cm.read_text(encoding='utf-8'),CMAKE,CMAKE_NEW)}
     if synthetic:
-        # Validate in the dispatch loop, not in the optional debug logger.
-        # All mutations are staged before writing to preserve the atomic
-        # source-seam guard tested by test_v426_windows_full_build.py.
-        dispatch=root/'main_output.cpp'
-        changes[dispatch]=one(dispatch.read_text(encoding='utf-8'),SYNTH_TARGET,SYNTH_DISPATCH)
+        # A bl can be emitted as a direct native function call. Patch the
+        # translated target function's original-free entry, preserving its
+        # optional debug logger but not depending on it to verify the swap.
+        shards=sorted(root.glob('output_*.cpp'))
+        if not shards or len(shards)>1024:
+            raise BuildError('synthetic_function_seam')
+        matches=[]
+        for shard in shards:
+            if shard.is_symlink() or not shard.is_file() or shard.stat().st_size>64*1024*1024:
+                raise BuildError('synthetic_function_seam')
+            body=shard.read_text(encoding='utf-8')
+            if SYNTH_FUNCTION_ANCHOR in body:
+                matches.append((shard,body))
+        if len(matches)!=1 or matches[0][1].count(SYNTH_FUNCTION_ANCHOR)!=1:
+            raise BuildError('synthetic_function_seam')
+        target,source=matches[0]
+        changes[target]=one(source,SYNTH_FUNCTION_ANCHOR,SYNTH_FUNCTION)
         interp=root/'nWiiRuntime/src/hle/interpreter.cpp';s=interp.read_text(encoding='utf-8')
         for anchor in INTERPRETER:
             s=one(s,anchor,anchor+'\n  if (std::getenv("UNDERCOVER_V426_SYNTHETIC")) std::_Exit(83);')
