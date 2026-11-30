@@ -75,7 +75,11 @@ class PrivateBuildTiming(unittest.TestCase):
             self.assertIsNotNone(timing.begin('native_execution'))
         with TemporaryDirectory() as td, \
              patch.dict(os.environ,{'UNDERCOVER_PRIVATE_BUILD_TIMING':'0'}), \
-             patch.object(driver,'command',return_value=0):
+             patch.object(driver,'command') as runner:
+            def fake(_args,_log,_seconds,timeout_status=None,**kwargs):
+                timeout_status['expired']=False
+                return 0
+            runner.side_effect=fake
             output=io.StringIO()
             with redirect_stdout(output):
                 driver.run_stage('translation',['fake'],Path(td),5)
