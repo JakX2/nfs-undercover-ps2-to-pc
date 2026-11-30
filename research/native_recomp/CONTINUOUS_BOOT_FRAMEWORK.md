@@ -46,13 +46,28 @@ Port the **Wii/PS2 version of Need for Speed: Undercover** to native Windows x64
 
 **Fast iteration:** use content-addressed private cache keys that include original input identity, pinned translator/runtime SHA, patch/observer hashes, all C++ compiler definitions and relevant guest/host dispatch configuration. Never reuse compiled objects across different macro/ABI states, publish private generated C++ as an artifact, or treat a cached image as fresh original execution. Prefer independent same-image runtime controls before another complete image rebuild. A future reproducible private cache may be implemented only with isolation, invalidation tests and authorization.
 
-## Immediate evidence-driven blocker (Nov 30)
+## Live execution frontier (always consult the evidence ledger)
 
-**Tracking issue:** [#41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41).
+The [current native boot state](CURRENT_BOOT_STATE.md) is authoritative for
+**which original owner run has completed**, which run is currently in
+progress and which guest operation should execute next. This framework
+defines *how* to work; it must not freeze an older "latest" V-number.
 
-[Authenticated run #46375166083](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46375166083) establishes that `NWII_TRACE_CALLS` changes the strict V1402 callback outcome **in one V1403-compiled native PE** (see [current results](CURRENT_BOOT_STATE.md)). The native scope tracer alone is not the explanation: with `NWII_TRACE=0, NWII_TRACE_CALLS=0`, the callback still fails, but with `NWII_TRACE=0, NWII_TRACE_CALLS=1`, strict V1402 passes. The source category of the traced early exit was `owner_support`. These results do **not** prove which implementation detail is responsible, nor original V1403 OS-time progress.
+On November 30 the authentic [V1403 original Windows OS-time run 46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
+passed after selecting the original V1402 debug-call launch mode. This
+**does not** prove original `main`, frontend, a game frame or complete boot.
+The next source-gated original run is [V1420 wireless-setter callsite 46479860396](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46479860396).
+Its result is pending at this writing; avoid duplicate owner jobs.
 
-**Next execution decision:** investigate why the legacy `[CALL]` launch flag affects execution, including the pinned `g_trace_calls` initialization and observer/host execution order; distinguish actual guest path from log-auditor filtering using strict private evidence. Reproduce in an original-free native fixture where possible. Then try the minimal, correctly isolated original V1403 launch with V1402's previously successful setting. If it passes, continue original code; if it fails, trace the first real divergence and fix the runtime. Never adopt debug logging as a permanent game requirement without understanding the cause.
+**Separate unresolved [issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41):**
+in the earlier one-PE V1402 comparison, toggling
+`NWII_TRACE_CALLS` changed strict callback outcomes. This remains a
+runtime/observer/auditor correlation, not an explained original guest
+branch difference. The pinned `trace_call` writes buffered `std::cout`
+records and an owner `std::_Exit` can skip normal flush; a public trace
+summary of zero rows therefore **cannot establish zero trace invocations**.
+Keep call-logging as a diagnostic experiment, not a shipping dependency,
+and preserve the faithful OS/IOS and callback order.
 
 ## Claude handoff: retained facts, caveats and existing work
 
