@@ -2,6 +2,18 @@
 
 **Last checked:** November 30, 2026. **Track:** `research/wii-native-recomp-preflight`, draft [PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36). **This file is intentionally mutable**; refresh from GitHub Actions before editing or trusting a cached summary. The [stable operating framework](CONTINUOUS_BOOT_FRAMEWORK.md) defines how to interpret it.
 
+## One authorized original-owner V1420 run in progress
+
+The **only** requested original V1420 wireless-setter-callsite continuation
+is [GitHub Actions run 46479860396](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46479860396),
+pinned to [commit `5ac265be`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/5ac265be3f106c1b35ad95278996c6115f61cd9f).
+It uses the verified V1403 debug-call launch configuration behind the
+`[v1420-owner-run]` private-owner gate. Source checks are still running
+at this entry; no original V1420 result has been observed. **Do not launch
+a duplicate original owner attempt.** Check the completed owner's
+strict `V1420_WINDOWS_SUCCESS_FRONTIER` row, the source-gate statuses
+and the immutable run SHA before proceeding toward the actual setter.
+
 ## Latest verified original Windows continuation
 
 **Original V1403 post-alarm OS-time return is verified.** [Authenticated owner run #46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816), pinned commit `09131562fb1bd30ee0b81856cb0b2eee2b41a25c`, completed **success** with `V1403_WINDOWS_SUCCESS_TIME exit=zero v1402_callback_prefix_valid=1 original_time_return=1 token_held=1 boot_verified=0`. It translated and linked the original Wii game to Windows x64 and executed the strict original callback/time witness. It used `NWII_TRACE_CALLS=1`, no C++ scope tracer, and the bounded private trace parser counted zero actual debug-call entries. This result is **not** original `main`, frontend, first frame or a playable race.
