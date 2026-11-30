@@ -86,3 +86,17 @@ or altered guest marker still fails. Source tests are not V1420 execution.
 This is a controlled diagnostic choice, not a recommended shipping-mode flag.
 The earlier no-debug original V1403 refusal versus same-image V1402 callback
 success with debug calls enabled remains [issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41).
+
+### One authenticated owner V1420 run request (November 30)
+
+[Windows/Ubuntu V1420 source gates 46479518494](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46479518494)
+both completed **success** at commit `e3281a3656c02c553e3c4f63d5b9da131b507bc3`.
+The original [V1403 native Windows OS-time run 46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
+already authenticated the complete callback and time return with debug-call
+mode enabled. This **documentation-only** commit requests **one** original
+V1420 private Windows owner run via the existing `[v1420-owner-run]` gate,
+preserving that debug-call launch condition, the strict original verifier,
+and private source/output isolation. The first genuine original wireless
+setter callsite result remains unknown until this run completes. No
+wireless setter return, original `main`, frontend, first frame or gameplay
+is claimed by issuing the request.
