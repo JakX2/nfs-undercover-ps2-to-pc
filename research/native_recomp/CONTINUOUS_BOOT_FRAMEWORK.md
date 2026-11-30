@@ -48,6 +48,8 @@ Port the **Wii/PS2 version of Need for Speed: Undercover** to native Windows x64
 
 ## Immediate evidence-driven blocker (Nov 30)
 
+**Tracking issue:** [#41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41).
+
 [Authenticated run #46375166083](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46375166083) establishes that `NWII_TRACE_CALLS` changes the strict V1402 callback outcome **in one V1403-compiled native PE** (see [current results](CURRENT_BOOT_STATE.md)). The native scope tracer alone is not the explanation: with `NWII_TRACE=0, NWII_TRACE_CALLS=0`, the callback still fails, but with `NWII_TRACE=0, NWII_TRACE_CALLS=1`, strict V1402 passes. The source category of the traced early exit was `owner_support`. These results do **not** prove which implementation detail is responsible, nor original V1403 OS-time progress.
 
 **Next execution decision:** investigate why the legacy `[CALL]` launch flag affects execution, including the pinned `g_trace_calls` initialization and observer/host execution order; distinguish actual guest path from log-auditor filtering using strict private evidence. Reproduce in an original-free native fixture where possible. Then try the minimal, correctly isolated original V1403 launch with V1402's previously successful setting. If it passes, continue original code; if it fails, trace the first real divergence and fix the runtime. Never adopt debug logging as a permanent game requirement without understanding the cause.

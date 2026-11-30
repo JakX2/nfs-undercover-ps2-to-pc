@@ -29,6 +29,8 @@ The failing main V1403 and its traced callback control yielded the same bounded 
 3. The same-image V1402 pass at `NWII_TRACE_CALLS=1` is significant but cannot establish full binary equivalence with the older independent V1402 owner build. The newer PE was compiled with the opt-in scope instrumentation and V1403 observer definitions.
 4. The project still has **no verified original `main`, first game frame, frontend, world loading, playable race or full boot**. Do not aggregate unrelated direct-entry bounded execution into an uninterrupted launch.
 
+**Tracked blocker:** [issue #41: `NWII_TRACE_CALLS` changes the strict V1402 callback outcome](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41). Keep this issue, the PR and this status ledger consistent.
+
 ## Next single development action
 
 **Investigate and remove the dependence on `NWII_TRACE_CALLS=1`, or explain it conclusively before advancing V1403.**
