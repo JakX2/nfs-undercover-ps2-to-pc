@@ -556,3 +556,23 @@ tests cover replay identity, isolation, already-used paths and invalid flags.
 
 The already authorized debug-only [run 46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
 is pinned to an earlier commit and **does not execute this new replay**.
+
+### Silenced debug-call control (source-only preparation, November 30)
+
+NWiiRecomp revision `595f176` has a `NWII_TRACE_ONLY` allowlist inside
+`trace_call()` that exits **before any stdout formatting** for non-matching
+function entries. A new failure-only same-image V1402 diagnostic launches
+with `NWII_TRACE_CALLS=1`, `NWII_TRACE_ONLY=FFFFFFFF`,
+`NWII_TRACE=0` and V1103 runtime mode disabled. The sentinel lies outside
+normal translated Wii code addresses. Unlike the verbose debug control,
+the strict callback control rejects **any** `[CALL]` row, even before its
+authenticated prefix, without filtering it away.
+
+This helps distinguish a debug-call entry-branch perturbation from actual
+debug-stream output. It does not change guest code, Wii timebase semantics,
+the original private executable or any primary success witness. The allowlist's
+static initialization and separate HOME/profile/cwd remain possible confounds.
+The new A/B/silent/A diagnostic suite is source-tested only until an authorized
+future traced V1403 owner run exercises it. The prior
+[debug-call owner run 46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
+was pinned to earlier code and does not include this control.

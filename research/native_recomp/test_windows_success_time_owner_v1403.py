@@ -318,6 +318,75 @@ class WindowsTimeOwner(unittest.TestCase):
                     trace_enabled=True,call_debug=True)
             self.assertFalse(any(launch.iterdir()))
 
+    def test_silenced_debug_call_control_retains_entry_guard_and_strict_audit(self):
+        # Pinned NWiiRecomp trace_call filters NWII_TRACE_ONLY before cout.
+        # FFFFFFFF cannot match a valid translated Wii entry address.
+        from test_windows_success_callback_v1402 import SUCCESS
+        flags={'NWII_TRACE':'1','NWII_TRACE_CALLS':'0',
+               'UNDERCOVER_V1103_POSTALARM_TIME':'1',
+               'UNDERCOVER_V1095_AFTER_ALARM':'1',
+               'UNDERCOVER_V1048_THIRD_ALARM':'1'}
+        canonical=(b'[CALL] 0x80004000 lr=0x80004004 r3=0x1 r4=0x2 '
+                   b'r5=0x3 r6=0x4 r7=0x5 r13=0x6 r1=0x7'+bytes([10]))
+        from trace_calls import call_entry
+        self.assertIsNotNone(call_entry(canonical.rstrip(bytes([10]))))
+        for raw,passed in ((SUCCESS,True),(canonical+SUCCESS,False),
+                           (SUCCESS+canonical,False)):
+            with self.subTest(passed=passed,raw_has_call=canonical in raw):
+                with TemporaryDirectory() as td:
+                    root=Path(td);launch=root/'launch';launch.mkdir()
+                    seen=[]
+                    def run(args,log,deadline,*,env,cwd,timeout_status):
+                        seen.append((tuple(args),dict(env),cwd))
+                        log.write_bytes(raw)
+                        timeout_status['expired']=False
+                        return 0
+                    from contextlib import redirect_stdout
+                    from io import StringIO
+                    public=StringIO()
+                    with redirect_stdout(public):
+                        line=trace_v1402_callback_control(
+                            root/'owner.exe',root/'private.dol',
+                            root/'config.toml',launch,flags,run=run,
+                            trace_enabled=False,call_debug=True,silenced=True)
+                    self.assertIn(f'verified={int(passed)} ',line)
+                    if not passed:
+                        self.assertIn('reason=silenced_call_output',line)
+                    self.assertIn('calls=1 silenced=1 boot_verified=0',line)
+                    self.assertEqual(len(seen),1)
+                    self.assertEqual(seen[0][1]['NWII_TRACE_ONLY'],'FFFFFFFF')
+                    self.assertEqual(seen[0][1]['NWII_TRACE_CALLS'],'1')
+                    self.assertEqual(seen[0][1]['NWII_TRACE'],'0')
+                    self.assertNotIn('UNDERCOVER_V1103_POSTALARM_TIME',seen[0][1])
+                    self.assertEqual(seen[0][2],launch/'v1402-control-debug-silenced')
+                    self.assertEqual(seen[0][1]['HOME'],str(seen[0][2]))
+                    self.assertNotIn('0x8000',line+public.getvalue())
+                    self.assertNotIn('private.dol',line+public.getvalue())
+                    with self.assertRaisesRegex(BuildError,'v1403_control_replay'):
+                        trace_v1402_callback_control(
+                            root/'owner.exe',root/'private.dol',root/'config.toml',
+                            launch,flags,run=run,trace_enabled=False,
+                            call_debug=True,silenced=True)
+        with TemporaryDirectory() as td:
+            root=Path(td);launch=root/'launch';launch.mkdir()
+            for extra in ({'silenced':True},
+                          {'trace_enabled':True,'call_debug':True,'silenced':True},
+                          {'trace_enabled':False,'call_debug':True,'replay':True,'silenced':True},
+                          {'trace_enabled':False,'call_debug':True,'silenced':'true'}):
+                with self.subTest(extra=extra):
+                    with self.assertRaisesRegex(BuildError,'v1403_control_activation'):
+                        trace_v1402_callback_control(
+                            root/'owner.exe',root/'private.dol',
+                            root/'config.toml',launch,flags,run=lambda *a,**kw:0,
+                            **extra)
+            polluted=flags|{'NWII_TRACE_ONLY':'FFFFFFFF'}
+            with self.assertRaisesRegex(BuildError,'v1403_control_activation'):
+                trace_v1402_callback_control(
+                    root/'owner.exe',root/'private.dol',root/'config.toml',
+                    launch,polluted,run=lambda *a,**kw:0,
+                    trace_enabled=False,call_debug=True,silenced=True)
+            self.assertFalse(any(launch.iterdir()))
+
     def test_untraced_callback_replay_after_debug_is_strict_and_isolated(self):
         # A/B/A can expose launch-order warm-up without weakening the audit.
         from test_windows_success_callback_v1402 import SUCCESS
@@ -375,6 +444,7 @@ class WindowsTimeOwner(unittest.TestCase):
         self.assertIn('exe,dol,config,launch,env,trace_enabled=False)',src)
         self.assertIn('call_debug=True),flush=True)',src)
         self.assertIn('replay=True),flush=True)',src)
+        self.assertIn('call_debug=True,silenced=True),flush=True)',src)
         self.assertLess(src.index('row,ok=inspect_success_time(raw,rc'),
                         src.index('if owner_native_success_time and not ok and trace_capture:'))
         self.assertLess(src.index('if owner_native_success_time and not ok and trace_capture:'),

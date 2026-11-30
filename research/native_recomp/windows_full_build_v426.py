@@ -418,7 +418,8 @@ def native_call_trace_launch_flag(synthetic: bool, trace_capture: bool) -> str:
 def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
                                  launch:Path,env:dict[str,str],
                                  run=command,trace_enabled:bool=True,
-                                 call_debug:bool=False,replay:bool=False)->str:
+                                 call_debug:bool=False,replay:bool=False,
+                                 silenced:bool=False)->str:
     """Compare V1402 against failed V1403 in one original traced PE.
 
     This is only an optional, failure-only private owner diagnostic. It
@@ -426,13 +427,17 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
     preserving the compiled executable, original and previous ABI observer.
     Each launch also has a distinct sandbox path, so outcomes are correlated,
     not a pure one-variable experiment. A/B/A replay probes run-order warm-up.
+    With silenced=True, the pinned runtime still enters trace_call(), but the
+    non-code NWII_TRACE_ONLY sentinel prevents its stdout/formatting side effect.
     A successful control does not authenticate V1403 or game boot.
     """
     if (type(trace_enabled) is not bool or type(call_debug) is not bool or
-            type(replay) is not bool or (replay and (trace_enabled or call_debug)) or
+            type(replay) is not bool or type(silenced) is not bool or
+            (replay and (trace_enabled or call_debug or silenced)) or
+            (silenced and (trace_enabled or not call_debug)) or
             (trace_enabled and call_debug) or
             not all(isinstance(p,Path) for p in (exe,dol,config,launch)) or
-            not isinstance(env,dict) or
+            not isinstance(env,dict) or 'NWII_TRACE_ONLY' in env or
             env.get('NWII_TRACE')!='1' or
             env.get('NWII_TRACE_CALLS')!='0' or
             env.get('UNDERCOVER_V1103_POSTALARM_TIME')!='1' or
@@ -440,6 +445,7 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
             env.get('UNDERCOVER_V1048_THIRD_ALARM')!='1'):
         raise BuildError('v1403_control_activation')
     control=launch/('v1402-control-untraced-replay' if replay else
+                    'v1402-control-debug-silenced' if silenced else
                     'v1402-control-debug-calls' if call_debug else
                     'v1402-control' if trace_enabled else
                     'v1402-control-untraced')
@@ -452,6 +458,11 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
                  NWII_TRACE_CALLS='1' if call_debug else '0',
                  NWII_TRACE_OUT=str(control),USERPROFILE=str(control),
                  HOME=str(control))
+    if silenced:
+        # NWiiRecomp 595f176: trace_call returns before any printing when
+        # NWII_TRACE_ONLY excludes the translated Wii 0x80000000..0x93FFFFFF
+        # code range. Do not silently hide unexpected call rows in the auditor.
+        flags['NWII_TRACE_ONLY']='FFFFFFFF'
     timed={}
     rc=run([exe,dol,config],control/'private.log',20,env=flags,
            cwd=control,timeout_status=timed)
@@ -463,12 +474,20 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
     raw=private.read_bytes()
     # The previously successful V1402 owner configured pinned debug [CALL].
     # The strict filter retains malformed rows and post-terminal activity.
-    if call_debug:
+    if call_debug and not silenced:
         from trace_calls import audit_view
         raw=audit_view(raw)
+    # The audit may tolerate unrelated prefix rows, so a supposedly silenced
+    # trace must explicitly refuse *any* [CALL] row, even before the prefix.
+    unexpected_call=silenced and any(row.startswith(b'[CALL] ')
+                                    for row in raw.splitlines())
     _,ok=inspect_success_callback(raw,rc,timed['expired'])
+    if unexpected_call:
+        ok=False
     if ok:
         reason='matched'
+    elif unexpected_call:
+        reason='silenced_call_output'
     else:
         from windows_success_callback_v1402 import refusal_category
         reason=refusal_category(raw,rc,timed['expired'])
@@ -481,6 +500,7 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
             f'trace={int(trace_enabled)} time_disabled=1 '
             f'verified={int(ok)} reason={reason} '
             f'calls={int(call_debug)}' +
+            (' silenced=1' if silenced else '') +
             (' replay=1' if replay else '') + ' boot_verified=0')
 
 def optional_call_trace(work: Path, launch: Path, symbols: Path,
@@ -1177,7 +1197,12 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             print(trace_v1402_callback_control(
                 exe,dol,config,launch,env,trace_enabled=False,
                 call_debug=True),flush=True)
-            # A/B/A: detect whether an untraced control changes after B.
+            # Retain the debug-call branch but suppress actual [CALL] output,
+            # separating stream side effects from the entry-guard path.
+            print(trace_v1402_callback_control(
+                exe,dol,config,launch,env,trace_enabled=False,
+                call_debug=True,silenced=True),flush=True)
+            # A/B/silent/A: test possible launch-order warm-up.
             print(trace_v1402_callback_control(
                 exe,dol,config,launch,env,trace_enabled=False,
                 replay=True),flush=True)
