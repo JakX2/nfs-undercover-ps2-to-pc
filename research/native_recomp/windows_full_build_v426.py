@@ -474,9 +474,16 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
     raw=private.read_bytes()
     # The previously successful V1402 owner configured pinned debug [CALL].
     # The strict filter retains malformed rows and post-terminal activity.
+    # Advisory only: determine whether the raw strict witness would pass
+    # without removing canonical [CALL] lines. A filtered pass alone must not
+    # be mistaken for an execution-path difference between launch modes.
+    raw_strict=call_rows_removed=False
     if call_debug and not silenced:
         from trace_calls import audit_view
-        raw=audit_view(raw)
+        _,raw_strict=inspect_success_callback(raw,rc,timed['expired'])
+        filtered=audit_view(raw)
+        call_rows_removed=filtered!=raw
+        raw=filtered
     # The audit may tolerate unrelated prefix rows, so a supposedly silenced
     # trace must explicitly refuse *any* [CALL] row, even before the prefix.
     unexpected_call=silenced and any(row.startswith(b'[CALL] ')
@@ -499,7 +506,10 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
     return ('V1403_WINDOWS_CALLBACK_CONTROL same_image=1 '
             f'trace={int(trace_enabled)} time_disabled=1 '
             f'verified={int(ok)} reason={reason} '
-            f'calls={int(call_debug)}' +
+            + (f'raw_strict={int(raw_strict)} '
+               f'call_rows_removed={int(call_rows_removed)} '
+               if call_debug and not silenced else '')
+            + f'calls={int(call_debug)}' +
             (' silenced=1' if silenced else '') +
             (' replay=1' if replay else '') + ' boot_verified=0')
 

@@ -318,6 +318,52 @@ class WindowsTimeOwner(unittest.TestCase):
                     trace_enabled=True,call_debug=True)
             self.assertFalse(any(launch.iterdir()))
 
+    def test_debug_call_control_distinguishes_raw_from_filtered_witness(self):
+        # Original-free audit-only comparison on one immutable synthetic log.
+        # A trace row inserted between the V1400 and V1401 terminals is
+        # rejected raw but may be dropped by the canonical call-log filter.
+        # It is critical not to mistake that removal for a guest path change.
+        from test_windows_success_callback_v1402 import SUCCESS
+        from windows_success_alarm_v1401 import HANDOFF
+        canonical=(b'[CALL] 0x80004000 lr=0x80004004 r3=0x1 r4=0x2 '
+                   b'r5=0x3 r6=0x4 r7=0x5 r13=0x6 r1=0x7'+bytes([10]))
+        malformed=b'[CALL] 0x80004000 lr=0x80004004'+bytes([10])
+        self.assertEqual(SUCCESS.count(HANDOFF),1)
+        interleaved=SUCCESS.replace(HANDOFF,canonical+HANDOFF)
+        flags={'NWII_TRACE':'1','NWII_TRACE_CALLS':'0',
+               'UNDERCOVER_V1103_POSTALARM_TIME':'1',
+               'UNDERCOVER_V1095_AFTER_ALARM':'1',
+               'UNDERCOVER_V1048_THIRD_ALARM':'1'}
+        cases=(
+            ('no_calls',SUCCESS,True,True,False),
+            ('filtered_interior',interleaved,True,False,True),
+            ('filtered_but_extra',interleaved+b'BAD'+bytes([10]),False,False,True),
+            ('postterminal',SUCCESS+canonical,False,False,False),
+            ('malformed_prefix',malformed+SUCCESS,True,True,False),
+        )
+        for name,log,passed,raw_passed,removed in cases:
+            with self.subTest(case=name),TemporaryDirectory() as td:
+                root=Path(td);launch=root/'launch';launch.mkdir()
+                def run(args,path,seconds,*,env,cwd,timeout_status):
+                    self.assertEqual(env['NWII_TRACE_CALLS'],'1')
+                    path.write_bytes(log)
+                    timeout_status['expired']=False
+                    return 0
+                from io import StringIO
+                from contextlib import redirect_stdout
+                public=StringIO()
+                with redirect_stdout(public):
+                    result=trace_v1402_callback_control(
+                        root/'owner.exe',root/'private.dol',
+                        root/'config.toml',launch,flags,
+                        run=run,trace_enabled=False,call_debug=True)
+                self.assertIn(f'verified={int(passed)} ',result)
+                self.assertIn(f'raw_strict={int(raw_passed)} '
+                              f'call_rows_removed={int(removed)} ',result)
+                self.assertIn('calls=1 boot_verified=0',result)
+                self.assertNotIn('0x8000',result+public.getvalue())
+                self.assertNotIn('private.dol',result+public.getvalue())
+
     def test_silenced_debug_call_control_retains_entry_guard_and_strict_audit(self):
         # Pinned NWiiRecomp trace_call filters NWII_TRACE_ONLY before cout.
         # FFFFFFFF cannot match a valid translated Wii entry address.

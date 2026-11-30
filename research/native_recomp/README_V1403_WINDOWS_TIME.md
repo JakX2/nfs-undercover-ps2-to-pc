@@ -576,3 +576,20 @@ The new A/B/silent/A diagnostic suite is source-tested only until an authorized
 future traced V1403 owner run exercises it. The prior
 [debug-call owner run 46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
 was pinned to earlier code and does not include this control.
+
+### Raw-versus-filtered debug-call evidence (November 30)
+
+The failure-only same-image V1402 `calls=1` comparison now reports
+`raw_strict=0|1` and `call_rows_removed=0|1` (two fixed boolean fields).
+The original strict callback auditor is run once on the unmodified private
+stdout and once on the established `trace_calls.audit_view` result;
+**only the existing filtered audit** controls the debug-call result.
+The extra booleans distinguish an apparent callback success caused by
+discarding canonical preterminal `[CALL]` records from one present
+independently in the raw log. Both remain log-verification facts, **not**
+guest control-flow evidence. Postterminal call rows remain visible and
+invalidate strict execution; malformed rows are never filtered. Dedicated
+original-free tests cover a call row inserted between required terminals,
+unexpected tails, malformed records and no-call success. The private
+original execution job already running at SHA `09131562` does not
+contain this change; future owner evidence must name its exact build SHA.
