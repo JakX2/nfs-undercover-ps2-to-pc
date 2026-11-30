@@ -1,0 +1,174 @@
+#pragma once
+// Owner-authored, optional bounded trace of native-recompiled function scopes.
+// No guest addresses or register contents are written to public stdout.
+// A C++ scope exit is NOT evidence that the guest executed a PPC return.
+#include <cstdint>
+#include <cstdlib>
+
+#if defined(NWII_CALL_TRACE) && NWII_CALL_TRACE == 1
+#include <array>
+#include <atomic>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <new>
+#include <unordered_set>
+
+namespace undercover::native_trace {
+enum : unsigned { ENTER=1, LEAVE=2, RESUME=3, HLE=4, UNKNOWN=5 };
+struct Event {
+    std::uint64_t sequence{};
+    std::uint32_t kind{}, address{}, pc{}, lr{};
+};
+inline constexpr std::size_t HEAD=24, TAIL=64, FIRST=128, UNIQUE=4096;
+
+struct State {
+    std::mutex lock;
+    std::array<Event, HEAD> head{};
+    std::array<Event, TAIL> tail{};
+    std::array<Event, FIRST> first{};
+    std::unordered_set<std::uint32_t> seen;
+    std::uint64_t written=0, entries=0, scope_leaves=0, hle_entries=0;
+    std::uint64_t resumes=0, unknown=0, overflow=0;
+    std::atomic<std::uint64_t> coalesced{0};
+    std::size_t head_count=0, first_count=0;
+
+    void add(unsigned kind, std::uint32_t address, std::uint32_t pc, std::uint32_t lr) {
+        std::lock_guard<std::mutex> guard(lock);
+        const Event e{written++, kind, address, pc, lr};
+        if (head_count < HEAD) head[head_count++]=e;
+        tail[static_cast<std::size_t>(e.sequence % TAIL)]=e;
+        if (kind==ENTER || kind==HLE) {
+            ++entries;
+            if (kind==HLE) ++hle_entries;
+            if (seen.size()<UNIQUE) {
+                if (seen.insert(address).second && first_count<FIRST) first[first_count++]=e;
+            } else if (seen.find(address)==seen.end()) {
+                ++overflow;
+            }
+        } else if (kind==LEAVE) ++scope_leaves;
+        else if (kind==RESUME) ++resumes;
+        else if (kind==UNKNOWN) ++unknown;
+    }
+
+    // Only the owner-private path receives addresses. The directory is
+    // provided by the ephemeral CI work folder and removed by its cleanup.
+    void snapshot(const char* why, int code) noexcept {
+        try {
+            std::unique_lock<std::mutex> guard(lock,std::try_to_lock);
+            if (!guard.owns_lock()) return;
+            const char* dir=std::getenv("NWII_TRACE_OUT");
+            if (dir && *dir && std::strlen(dir)<1024) {
+                char path[1152]{};
+                const std::size_t n=std::strlen(dir);
+                std::memcpy(path,dir,n);
+                const bool separator=(dir[n-1]!='/' && dir[n-1]!='\\');
+                std::snprintf(path+n,sizeof(path)-n,"%s%s",separator?"/":"","native_trace.private.txt");
+                if (FILE* f=std::fopen(path,"wbx")) {
+                    std::fprintf(f,"PRIVATE OWNER TRACE. Never publish or upload.\n");
+                    std::fprintf(f,"stop=%s code=%d entries=%llu leaves=%llu hle=%llu resumes=%llu coalesced=%llu unknown=%llu\n",
+                        why,code,static_cast<unsigned long long>(entries),
+                        static_cast<unsigned long long>(scope_leaves),
+                        static_cast<unsigned long long>(hle_entries),
+                        static_cast<unsigned long long>(resumes),
+                        static_cast<unsigned long long>(coalesced.load()),
+                        static_cast<unsigned long long>(unknown));
+                    auto emit=[&](const char* part, const Event& e) {
+                        std::fprintf(f,"%s seq=%llu kind=%u addr=0x%08x pc=0x%08x lr=0x%08x\n",
+                            part,static_cast<unsigned long long>(e.sequence),e.kind,e.address,e.pc,e.lr);
+                    };
+                    for (std::size_t i=0;i<first_count;++i) emit("first",first[i]);
+                    for (std::size_t i=0;i<head_count;++i) emit("head",head[i]);
+                    const std::size_t t=static_cast<std::size_t>((written<TAIL)?written:TAIL);
+                    const std::size_t begin=static_cast<std::size_t>((written>=TAIL)?written%TAIL:0);
+                    for (std::size_t i=0;i<t;++i) emit("tail",tail[(begin+i)%TAIL]);
+                    std::fclose(f);
+                }
+            }
+        } catch (...) {
+            // Trace diagnostics cannot change the exit code of the game.
+        }
+    }
+};
+
+inline bool enabled() noexcept {
+    static const bool active=[]{
+        const char* env=std::getenv("NWII_TRACE");
+        return env && env[0]=='1' && env[1]=='\0';
+    }();
+    return active;
+}
+inline State& state() {
+    // Deliberately never destroyed: the original runtime uses std::_Exit.
+    static State* s=new State();
+    return *s;
+}
+// Coalesce repeated native "resume then C++ scope exit" pairs. A spin loop
+// must not overwrite the ring millions of times. Preserve a new event as soon
+// as its entry/exit PCs or LR differ. This is diagnostic only, never execution.
+struct PreviousResume {
+    bool valid=false;
+    std::uint32_t function=0, entrypc=0, entrylr=0, exitpc=0, exitlr=0;
+};
+inline thread_local PreviousResume previous{};
+inline void record(unsigned kind,std::uint32_t fn,std::uint32_t pc,std::uint32_t lr) {
+    if (enabled()) state().add(kind,fn,pc,lr);
+}
+template <typename Context> struct Scope {
+    Context& ctx;
+    std::uint32_t function, entrypc, entrylr;
+    bool active, resumed, candidate;
+    Scope(std::uint32_t fn,Context& c,unsigned hle)
+      : ctx(c),function(fn),entrypc(c.pc),entrylr(c.lr),
+        active(enabled()),resumed(false),candidate(false) {
+        if (!active) return;
+        resumed=(!hle && c.pc!=fn);
+        if (resumed) {
+            candidate=previous.valid && previous.function==fn &&
+                      previous.entrypc==entrypc && previous.entrylr==entrylr;
+            if (!candidate) record(RESUME,fn,entrypc,entrylr);
+        } else {
+            previous.valid=false;
+            record(hle?HLE:ENTER,fn,entrypc,entrylr);
+        }
+    }
+    ~Scope() {
+        if (!active) return;
+        if (resumed) {
+            const bool same=candidate &&
+                previous.exitpc==ctx.pc && previous.exitlr==ctx.lr;
+            if (same) {
+                state().coalesced.fetch_add(1,std::memory_order_relaxed);
+                return;
+            }
+            if (candidate) record(RESUME,function,entrypc,entrylr);
+            record(LEAVE,function,ctx.pc,ctx.lr);
+            previous={true,function,entrypc,entrylr,ctx.pc,ctx.lr};
+        } else {
+            record(LEAVE,function,ctx.pc,ctx.lr);
+        }
+    }
+    Scope(const Scope&)=delete;
+    Scope& operator=(const Scope&)=delete;
+};
+template <typename Context>
+inline void unknown(std::uint32_t target,Context& ctx) {
+    previous.valid=false;
+    record(UNKNOWN,target,ctx.pc,ctx.lr);
+}
+[[noreturn]] inline void stop_and_exit(int code) noexcept {
+    if (enabled()) state().snapshot(code==0?"explicit_zero":"explicit_nonzero",code);
+    std::_Exit(code);
+}
+} // namespace undercover::native_trace
+
+#define NWII_TRACE_SCOPE(address, context, hle) \
+    ::undercover::native_trace::Scope _nwiitrace_scope_((address),(context),(hle))
+#define NWII_TRACE_UNKNOWN(target, context) \
+    ::undercover::native_trace::unknown((target),(context))
+#define NWII_TRACE_EXIT(code) ::undercover::native_trace::stop_and_exit((code))
+#else
+#define NWII_TRACE_SCOPE(address, context, hle) ((void)0)
+#define NWII_TRACE_UNKNOWN(target, context) ((void)0)
+#define NWII_TRACE_EXIT(code) std::_Exit((code))
+#endif

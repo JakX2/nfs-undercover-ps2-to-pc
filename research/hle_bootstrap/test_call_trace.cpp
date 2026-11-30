@@ -1,0 +1,47 @@
+// Original-free native tracer test. This is not a game executable.
+#include "call_trace.h"
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+
+struct CPU {
+    std::uint32_t pc=0,lr=0;
+};
+static void native_function(CPU& ctx) {
+    NWII_TRACE_SCOPE(0x80004000u,ctx,0);
+    ctx.pc=0x80004004u;
+}
+static void hle_function(CPU& ctx) {
+    NWII_TRACE_SCOPE(0x80005000u,ctx,1);
+    ctx.pc=ctx.lr;
+}
+static void resumed_function(CPU& ctx) {
+    NWII_TRACE_SCOPE(0x80004000u,ctx,0);
+    ctx.pc=0x80004010u;
+}
+
+int main(int argc,char** argv) {
+    if (argc!=2) return 2;
+    CPU ctx{};
+    ctx.pc=0x80004000u;
+    ctx.lr=0x80004100u;
+    native_function(ctx);
+    for (int i=0;i<5000;++i) {
+        ctx.pc=0x80004008u;
+        resumed_function(ctx);
+    }
+    NWII_TRACE_UNKNOWN(0x80008800u,ctx);
+    ctx.pc=0x80005000u;
+    hle_function(ctx);
+    if (std::strcmp(argv[1],"disabled")==0) NWII_TRACE_EXIT(0);
+#if defined(NWII_CALL_TRACE) && NWII_CALL_TRACE == 1
+    if (std::strcmp(argv[1],"check")==0) {
+        const auto& s=undercover::native_trace::state();
+        if (s.entries!=2 || s.hle_entries!=1 || s.scope_leaves!=3 ||
+            s.resumes!=1 || s.unknown!=1 || s.coalesced.load()!=4999)
+            return 81;
+        NWII_TRACE_EXIT(0);
+    }
+#endif
+    return 3;
+}

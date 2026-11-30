@@ -1,0 +1,103 @@
+import contextlib
+import io
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).parent))
+import trace_calls as t
+
+CSV = 'Name,Location,Size\n__start,8000403C,32\nOSInit,80005000,64\nmain,80006000,128\n'
+LINE1 = b'[CALL] 0x8000403C lr=0x8000401C r3=0x1234 r4=0x0'
+LINE2 = b'[CALL] 0x80005000 lr=0x80004060 r3=0xdeadbeef'
+
+
+class CallTrace(unittest.TestCase):
+    def test_exact_head_tail_and_private_symbols(self):
+        trace = t.analyze(LINE1 + b'\n' + LINE2 + b'\n' + LINE1 + b'\n', CSV, 0)
+        self.assertEqual((trace.total, trace.mapped, trace.distinct), (3, 3, 2))
+        self.assertEqual([e.name for e in trace.first], ['__start', 'OSInit', '__start'])
+        self.assertEqual([e.name for e in trace.tail], ['__start', 'OSInit', '__start'])
+        self.assertEqual([e.name for e in trace.first_seen], ['__start', 'OSInit'])
+        self.assertEqual(trace.termination, 'zero_ambiguous')
+        self.assertNotIn('8000', trace.public_line())
+        self.assertNotIn('__start', trace.public_line())
+        self.assertIn('0x8000403C', trace.private_report())
+
+    def test_bounded_head_tail(self):
+        rows = (LINE1 + b'\n') * 90 + (LINE2 + b'\n') * 12
+        trace = t.analyze(rows, CSV, 0)
+        self.assertEqual(trace.total, 102)
+        self.assertEqual(len(trace.first), t.HEAD)
+        self.assertEqual(len(trace.tail), t.TAIL)
+        self.assertEqual(trace.tail[-1].name, 'OSInit')
+
+    def test_counts_only_traced_entries_after_alarm(self):
+        raw = LINE1 + b'\n' + t.ALARM + b'original_return=1\n' + LINE2 + b'\n'
+        trace = t.analyze(raw, CSV, 0)
+        self.assertEqual(trace.after_alarm_entries, 1)
+        self.assertIn('after_alarm_entries=1', trace.public_line())
+        self.assertEqual(t.analyze(LINE1, CSV, 0).after_alarm_entries, 0)
+
+    def test_unmapped_and_ambiguous_are_not_mapped(self):
+        csv = CSV + 'alias,80005000,64\n'
+        trace = t.analyze(LINE2 + b'\n', csv, 0)
+        self.assertEqual(trace.tail[0].name, 'ambiguous')
+        self.assertEqual(trace.mapped, 0)
+        self.assertEqual(t.analyze(b'[CALL] 0x80007000 lr=0x80006000\n', CSV, 0).mapped, 0)
+
+    def test_invalid_symbols_rejected(self):
+        for csv in ('', 'bad\n', 'Name,Location,Size\ninvalid,FFFF,100\n',
+                    'Name,Location,Size\nmain,80006000,-1\n',
+                    'Name,Location,Size\nmain,80006000,1,extra\n'):
+            with self.subTest(csv=csv), self.assertRaises(ValueError):
+                t.analyze(LINE1, csv, 0)
+
+    def test_stop_cannot_be_forged_by_substring(self):
+        s = t.analyze(b'prefix NATIVE_TRACE_STOP kind=deliberate_exit\n', CSV, 0)
+        self.assertEqual(s.termination, 'zero_ambiguous')
+        s = t.analyze(t.STOP + b'\n', CSV, 0)
+        self.assertEqual(s.termination, 'deliberate_exit')
+        self.assertEqual(t.analyze(t.STOP, CSV, 124).termination, 'nonzero_exit')
+        self.assertEqual(t.analyze(t.STOP, CSV, -11).termination, 'exception')
+        self.assertEqual(t.analyze(t.STOP, CSV, 0, True).termination, 'timeout')
+
+    def test_no_evidence_of_main_without_traced_entry(self):
+        self.assertFalse(t.analyze(LINE1, CSV, 0).main_observed)
+        self.assertTrue(t.analyze(b'[CALL] 0x80006000 lr=0x80004060\n', CSV, 0).main_observed)
+
+    def test_rejects_unbounded_or_wrong_input(self):
+        with self.assertRaises(ValueError):
+            t.analyze(b'a' * (t.MAX_LOG + 1), CSV, 0)
+        with self.assertRaises(ValueError):
+            t.analyze('not bytes', CSV, 0)
+
+    def test_private_report_refuses_git_checkout(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            (base / '.git').mkdir()
+            with self.assertRaisesRegex(ValueError, 'checkout'):
+                t.private_output(base / 'trace.log', 'guest symbols')
+            self.assertFalse((base / 'trace.log').exists())
+
+    def test_cli_writes_private_report_and_public_summary(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            (base / 'log').write_bytes(LINE1 + b'\n')
+            (base / 'symbols').write_text(CSV)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rc = t.main(['--log', str(base / 'log'), '--symbols', str(base / 'symbols'),
+                             '--exit-code', '0', '--private-report', str(base / 'private')])
+            self.assertEqual(rc, 0)
+            self.assertTrue((base / 'private').exists())
+            self.assertIn('__start', (base / 'private').read_text())
+            self.assertNotIn('__start', out.getvalue())
+            self.assertNotIn('8000403C', out.getvalue())
+            self.assertEqual(t.main(['--log', str(base / 'log'), '--symbols', str(base / 'symbols'),
+                                     '--exit-code', '0', '--private-report', str(base / 'private')]), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

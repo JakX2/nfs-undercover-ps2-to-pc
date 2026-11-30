@@ -1,0 +1,95 @@
+name: Wii Native Bounded Call Trace Source Checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/hle-bootstrap, research/wii-native-recomp-preflight]
+    paths:
+      - '.github/workflows/wii-hle-trace-source.yml'
+      - 'research/hle_bootstrap/**'
+      - 'research/native_recomp/windows_full_build_v426.py'
+permissions:
+  contents: read
+jobs:
+  native-trace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate source-only Python and C++ contracts
+        shell: pwsh
+        run: |
+          foreach ($spec in @('test_trace_calls.py','test_make_hle_toml.py',
+                              'test_native_call_trace.py','test_native_call_trace_owner.py')) {
+            python -m unittest discover -s research/hle_bootstrap -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+      - name: Fetch public SHA-pinned NWiiRecomp
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'nwii-native-trace-public'
+          git init -q $root
+          git -C $root remote add origin https://github.com/BlackLineInteractive/NWiiRecomp.git
+          git -C $root fetch -q --depth 1 origin 595f176f1d24cc54ff2e8389feed12d7fb553cc2
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git -C $root checkout -q --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python research/hle_bootstrap/apply_call_trace.py $root
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python research/hle_bootstrap/apply_call_trace.py $root
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Compile patched public emitter with GCC
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/nwii-native-trace-public"
+          g++ -std=c++20 -Wall -Wextra -fsyntax-only \
+            -I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" \
+            -I"$root/nWiiRecomp/include" "$root/nWiiRecomp/src/recompiler.cpp"
+      - name: Generate and compile original-free translated PPC code
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/nwii-native-trace-public"
+          tmp="$RUNNER_TEMP/nwii-native-trace-synthetic"
+          mkdir -p "$tmp/generated"
+          inc=(-I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" -I"$root/nWiiRecomp/include")
+          g++ -std=c++20 -O1 ${inc[@]} \
+            research/native_recomp/offline_recompiler_driver.cpp \
+            "$root/nWiiRuntime/src/core/loader.cpp" \
+            "$root/nWiiAnalyzer/src/analyzer.cpp" \
+            "$root/nWiiAnalyzer/src/dolphin_sigdb.cpp" \
+            "$root/nWiiAnalyzer/src/signature_scanner.cpp" \
+            "$root/nWiiRecomp/src/symbols.cpp" \
+            "$root/nWiiRecomp/src/recompiler.cpp" \
+            -o "$tmp/translator"
+          python research/native_recomp/cloud_ghidra/make_synthetic_dol.py "$tmp/synthetic.dol"
+          printf 'Name,Location,Size\nfn_8000403C,8000403C,20\nfn_80004050,80004050,8\n' > "$tmp/synthetic.csv"
+          "$tmp/translator" "$tmp/synthetic.dol" "$tmp/synthetic.csv" \
+            "$tmp/generated" --generate "$root/nWiiRuntime"
+          test -f "$tmp/generated/output_0.cpp"
+          test -f "$tmp/generated/nWiiRuntime/include/runtime/call_trace.h"
+          grep -q 'NWII_TRACE_SCOPE' "$tmp/generated/output_0.cpp"
+          # The bare synthetic DOL has no owner observer. Give the exit
+          # patch one original-free explicit-stop site without weakening
+          # its fail-closed contract for real owner images.
+          cat > "$tmp/generated/nWiiRuntime/src/core/native_trace_exit_fixture.cpp" <<'EOF'
+          #include <cstdlib>
+          void synthetic_explicit_stop() { std::_Exit(7); }
+          EOF
+          python research/hle_bootstrap/apply_generated_exit_trace.py "$tmp/generated"
+          for macro in 0 1; do
+            for source in "$tmp/generated"/output_*.cpp "$tmp/generated/main_output.cpp" "$tmp/generated/nWiiRuntime/src/core/native_trace_exit_fixture.cpp"; do
+              g++ -std=c++20 -fsyntax-only -DNWII_CALL_TRACE="$macro" \
+                -I"$tmp/generated/nWiiRuntime/include" \
+                -I"$tmp/generated/nWiiRuntime/src" -I"$tmp/generated" "$source"
+            done
+          done
