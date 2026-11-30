@@ -100,3 +100,51 @@ and private source/output isolation. The first genuine original wireless
 setter callsite result remains unknown until this run completes. No
 wireless setter return, original `main`, frontend, first frame or gameplay
 is claimed by issuing the request.
+
+
+## November 30 source-only correction and one V1420 owner retry
+
+**Original V1420 attempt:** [private Windows run #46479860396](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46479860396) did not execute the newly staged wireless
+callsite. Its owner job refused at `success_wireless_frontier_observer`:
+`windows_v1420_frontier_predecessor`. This was a composition mistake:
+V1420 required `wii_third_alarm_suffix_v1047.h` before the nested V1403
+installer had created that witness. The earlier **V1403 original OS-time
+return remains verified**; neither V1420 nor full game boot is verified.
+
+[Commit 850581c](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/850581c9d7fa0a72e9732c50ce843d56819b8603)
+retains pre-existing V831 checks, moves exact V1047 witness validation to
+after V1403 installation and passes [Windows/Ubuntu V1420 source audit
+#46485745644](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46485745644).
+[Commit 49f7385](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/49f7385ec277357dc81657aeec166fbdfd88f590)
+applies the same staging correction to the nested V1421/V1422 successors.
+
+[Commit e346001](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/e346001f19f45d88fc2b91f88df01f3299f82169)
+adds the synthetic, **original-free** staged contract test
+`test_windows_success_staged_dry_run.py`. It calls the actual nested
+V1420/V1421/V1422 preflights and macro validators in the Windows owner's
+order, while intentionally mocking original-specific DOL/ELF geometry and
+translated-code installation. Missing earlier V831/V847 headers, missing/
+corrupted late V1047 headers and duplicated private modes must refuse
+before a later stage runs. To run it before committing:
+
+```shell
+python -m unittest discover -s research/native_recomp -p test_windows_success_staged_dry_run.py -v
+```
+
+[Source audits #46489323361](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489323361),
+[#46489323399](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489323399) and
+[#46489323445](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489323445)
+passed Windows and Ubuntu; the V1420/V1421/V1422 owner workflow source
+gates [#46489323617](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489323617),
+[#46489323470](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489323470) and
+[#46489323370](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489323370)
+also passed their source jobs, with original owner jobs skipped.
+
+**Owner verification request:** this document update authorizes **one**
+V1420 original Windows retry using the existing `[v1420-owner-run]`
+push marker. The owner's strictly authenticated private DOL/ELF workflow
+will decide whether it reaches the original wireless callsite. It uses
+the previously authenticated V1403 debug-call launch configuration,
+keeps strict native witness verification, cleans private output and
+never uploads proprietary game materials. Do not infer success from the
+source-only results or the request itself; avoid duplicate owner runs.
