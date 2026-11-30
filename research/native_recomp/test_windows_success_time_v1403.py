@@ -153,6 +153,31 @@ class WindowsSuccessTime(unittest.TestCase):
         self.assertIn(b'writes=8',CALLBACK)
         self.assertNotEqual(CALLBACK,CALLBACK.replace(b'writes=8',b'writes=9'))
 
+
+    def test_variable_original_callback_suffix_survives_all_later_audits(self):
+        # A downstream fixed-string lookup must never discard valid V1402 proof.
+        from test_windows_success_dispatch_v1450 import SUCCESS as FINAL
+        from windows_success_dispatch_v1450 import inspect as inspect_dispatch
+        from windows_success_callback_v1402 import inspect as inspect_callback
+        for count in (1,3,17,256):
+            with self.subTest(suffix=count):
+                alternate=CALLBACK.replace(
+                    b'suffix_visits=2 ',f'suffix_visits={count} '.encode('ascii'))
+                self.assertNotEqual(alternate,CALLBACK)
+                current=SUCCESS.replace(CALLBACK,alternate)
+                latest=FINAL.replace(CALLBACK,alternate)
+                self.assertTrue(inspect_callback(
+                    current.split(TIME+b'\n')[0],0)[1])
+                self.assertTrue(inspect(current,0)[1])
+                self.assertTrue(inspect_dispatch(latest,0)[1])
+                self.assertEqual(time_metadata_mask(current,0),0)
+                # The range must not admit a modified fixed callback field.
+                altered=current.replace(b'writes=8',b'writes=9')
+                self.assertFalse(inspect(altered,0)[1])
+                self.assertEqual(refusal_category(altered,0),'callback_cardinality')
+                self.assertFalse(inspect_dispatch(
+                    latest.replace(b'writes=8',b'writes=9'),0)[1])
+
     def test_source_workflow_is_original_free(self):
         from pathlib import Path
         flow=(Path(__file__).resolve().parents[2]/

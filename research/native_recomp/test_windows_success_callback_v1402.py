@@ -4,7 +4,7 @@ import unittest
 import re
 from pathlib import Path
 from windows_startup_scope_v434 import MAX_LOG
-from windows_success_callback_v1402 import inspect,diagnostic,CALLBACK,FAULT,refusal_category,INACTIVE,callback_metadata_mask
+from windows_success_callback_v1402 import inspect,diagnostic,CALLBACK,FAULT,refusal_category,INACTIVE,callback_metadata_mask,callback_line_valid
 from windows_success_alarm_v1401 import HANDOFF,ALARM
 from test_windows_success_third_v1400 import sample
 from audit_v1031_third_transfer import RESULT as THIRD
@@ -90,7 +90,7 @@ class WindowsSuccessCallback(unittest.TestCase):
 
     def test_metadata_diagnostic_reports_only_bounded_field_mask(self):
         mutations=(
-            (CALLBACK.replace(b'suffix_visits=2',b'suffix_visits=3'),1),
+            (CALLBACK.replace(b'suffix_visits=2',b'suffix_visits=257'),1),
             (CALLBACK.replace(b'visits=13',b'visits=14'),2),
             (CALLBACK.replace(b'writes=8',b'writes=9'),4),
             (CALLBACK.replace(b'visits=13 writes=8',b'visits=14 writes=9'),6),
@@ -110,6 +110,36 @@ class WindowsSuccessCallback(unittest.TestCase):
                      (b'',0,0),(b'x'*(MAX_LOG+1),0,False)):
             with self.subTest(input=str(args)[:40]),self.assertRaises(ValueError):
                 callback_metadata_mask(*args)
+
+
+    def test_original_suffix_count_matches_shared_1_through_256_contract(self):
+        # Original owner run 46337283571 rejected only suffix_visits.
+        from audit_v1101_postalarm import RESULT as shared_result
+        native=(Path(__file__).with_name('wii_third_alarm_suffix_v1047.h')
+                .read_text(encoding='utf-8'))
+        self.assertIn('suffix_.start(c,rows,pc,256u,true)',native)
+        for count in (1,2,3,6,17,128,255,256):
+            with self.subTest(count=count):
+                marker=CALLBACK.replace(
+                    b'suffix_visits=2 ',f'suffix_visits={count} '.encode('ascii'))
+                self.assertIsNotNone(re.fullmatch(shared_result,marker))
+                self.assertTrue(callback_line_valid(marker))
+                self.assertTrue(diagnostic(marker))
+                self.assertTrue(inspect(PREFIX+marker+b'\n',0)[1])
+                self.assertEqual(callback_metadata_mask(PREFIX+marker+b'\n',0),0)
+        invalid=((b'0',1),(b'257',1),(b'999',1),(b'02',1),
+                 (b'002',1),(b'000',1),(b'0001',8),(b'-1',8),
+                 (b'2.0',8),(b'2 guest_pc=0x80000000',8))
+        for value,mask in invalid:
+            with self.subTest(invalid=value):
+                marker=CALLBACK.replace(b'suffix_visits=2 ',b'suffix_visits='+value+b' ')
+                self.assertNotEqual(marker,CALLBACK)
+                self.assertFalse(callback_line_valid(marker))
+                self.assertFalse(diagnostic(marker))
+                self.assertFalse(inspect(PREFIX+marker+b'\n',0)[1])
+                self.assertEqual(refusal_category(PREFIX+marker+b'\n',0),'callback_metadata')
+                self.assertEqual(callback_metadata_mask(PREFIX+marker+b'\n',0),mask)
+        self.assertFalse(callback_line_valid('not bytes'))
 
     def test_owner_callback_inactive_is_failure_only_not_a_success_marker(self):
         raw=PREFIX+INACTIVE+b'\n'

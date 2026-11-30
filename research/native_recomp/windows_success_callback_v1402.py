@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from windows_startup_scope_v434 import MAX_LOG
+from audit_v1101_postalarm import RESULT as SHARED_CALLBACK_PATTERN
 from windows_success_alarm_v1401 import (
     inspect as inspect_alarm, diagnostic as alarm_diagnostic, ALARM,
 )
@@ -30,6 +31,17 @@ CALLBACK_FIELD_SHAPE = re.compile(
 )
 
 
+def callback_line_valid(row: bytes) -> bool:
+    """Strict V1095 row with V1101's original-verified dynamic suffix bound.
+
+    The static CALLBACK row is a two-visit synthetic test fixture, not a
+    production requirement. Native suffix traversal checks original labels.
+    """
+    if type(row) is not bytes:
+        return False
+    m=re.fullmatch(SHARED_CALLBACK_PATTERN,row)
+    return m is not None and int(m.group(1))<=256
+
 
 def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
     if (type(raw) is not bytes or len(raw)>MAX_LOG or type(rc) is not int or
@@ -46,7 +58,7 @@ def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
             prefix=b'\n'.join(rows[:i+1])+b'\n'
             _,alarm_valid=inspect_alarm(prefix,0,False)
             callback_valid=(alarm_valid and rc==0 and not timed_out and
-                            rows[i+1:]==[CALLBACK])
+                            len(rows[i+1:])==1 and callback_line_valid(rows[i+1]))
     reason=('timeout' if timed_out else 'zero' if rc==0 else
             'exception' if rc<0 or rc>=0xc0000000 else 'other')
     return (
@@ -90,9 +102,9 @@ def refusal_category(raw: bytes, rc: int, timed_out: bool=False) -> str:
         return 'nonzero_exit'
     if not tail:
         return 'callback_absent'
-    if any(line.startswith(b'V1095_AFTER_ALARM_PREFIX') and line!=CALLBACK for line in tail):
+    if any(line.startswith(b'V1095_AFTER_ALARM_PREFIX') and not callback_line_valid(line) for line in tail):
         return 'callback_metadata'
-    if any(line==CALLBACK for line in tail):
+    if any(callback_line_valid(line) for line in tail):
         return 'callback_extra'
     if any(line.startswith(b'[CALL] ') for line in tail):
         return 'trace_tail'
@@ -124,13 +136,14 @@ def callback_metadata_mask(raw: bytes, rc: int, timed_out: bool=False) -> int:
     if match is None:
         return 8
     suffix,visits,writes=map(int,match.groups())
-    return ((1 if suffix!=2 else 0) |
+    # A canonical 1..256 suffix is verified by the shared V1101 contract.
+    return ((1 if not (1<=suffix<=256 and match.group(1)==str(suffix).encode('ascii')) else 0) |
             (2 if visits!=13 else 0) |
             (4 if writes!=8 else 0))
 
 
 def diagnostic(row: bytes) -> bool:
     return type(row) is bytes and (
-        alarm_diagnostic(row) or row in (CALLBACK, INACTIVE) or
+        alarm_diagnostic(row) or callback_line_valid(row) or row==INACTIVE or
         FAULT.fullmatch(row) is not None
     )

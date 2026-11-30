@@ -73,3 +73,8 @@ required before a V1403 owner run is authorized.
 ## Bounded original Windows V1403 refusal diagnostics (November 30)
 
 The V1403 Windows owner driver now emits a fixed `V1403_WINDOWS_TIME_DIAG reason=... boot_verified=0` row **only on failed strict V1403 audits**. Categories distinguish missing/corrupt callback proof, premature time rows, missing time events, malformed time metadata, time faults, nonzero exits, timeouts, call-trace tails and other unexpected tails. When metadata differs, a second bounded `V1403_WINDOWS_TIME_FIELDS mismatch_mask=N boot_verified=0` reports only field disagreement bits: 1=leaves, 2=system visits, 4=leaf visits, 8=polls, 16=reads and 32=other marker shape. No raw fields, original addresses, code, paths or private logs are printed. The existing strict `inspect()` remains the only verifier; these diagnostics cannot turn failure into success. Original-free regressions validate both field counts and the native/host witness wiring. V1403 original execution still requires the preceding authenticated V1402 Windows callback result and a separate explicit owner trigger.
+
+
+## Variable original V1095 suffix count
+
+The Windows V1403 verifier now locates its exact preceding V1095 callback using the shared V1101 canonical suffix-count contract (1–256), rather than equality with the synthetic `suffix_visits=2` fixture. It still reauthenticates the full V1402 prefix and insists on exactly one original OS-time terminal without intervening or trailing records. Failure-only diagnostics use the same validated predecessor. Original-free tests exercise non-synthetic counts through V1403 and V1450, not an original V1403 execution claim.

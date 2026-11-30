@@ -10,6 +10,7 @@ import re
 from windows_startup_scope_v434 import MAX_LOG
 from windows_success_callback_v1402 import (
     inspect as inspect_callback, diagnostic as callback_diagnostic, CALLBACK,
+    callback_line_valid,
 )
 from audit_v1107_postalarm_time import RESULT as TIME, FAULT as TIME_FAULT
 
@@ -23,7 +24,7 @@ def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
         raise ValueError('Windows V1403 audit input')
     rows=raw.splitlines()
     callback_valid=time_valid=False
-    occurrences=[i for i,line in enumerate(rows) if line==CALLBACK]
+    occurrences=[i for i,line in enumerate(rows) if callback_line_valid(line)]
     if len(occurrences)==1:
         i=occurrences[0]
         if not any(line.startswith(BEFORE_FORBIDDEN) for line in rows[:i]):
@@ -61,7 +62,7 @@ def refusal_category(raw: bytes, rc: int, timed_out: bool=False) -> str:
             type(timed_out) is not bool):
         raise ValueError('Windows V1403 diagnostic input')
     rows=raw.splitlines()
-    occurrences=[i for i,line in enumerate(rows) if line==CALLBACK]
+    occurrences=[i for i,line in enumerate(rows) if callback_line_valid(line)]
     if len(occurrences)!=1:
         return 'callback_cardinality'
     i=occurrences[0]
@@ -96,7 +97,7 @@ def time_metadata_mask(raw: bytes, rc: int, timed_out: bool=False) -> int:
     if rc!=0 or timed_out:
         return 0
     rows=raw.splitlines()
-    occurrences=[i for i,line in enumerate(rows) if line==CALLBACK]
+    occurrences=[i for i,line in enumerate(rows) if callback_line_valid(line)]
     if len(occurrences)!=1:
         return 0
     i=occurrences[0]
