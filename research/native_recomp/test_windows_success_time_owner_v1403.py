@@ -5,7 +5,8 @@ from pathlib import Path
 import unittest
 from tempfile import TemporaryDirectory
 
-from windows_full_build_v426 import build,callback_activation_contract,BuildError
+from windows_full_build_v426 import (build,callback_activation_contract,BuildError,
+                                    trace_v1402_callback_control)
 import windows_success_time_full_build_v1403 as owner
 import windows_success_time_v1403 as audit
 
@@ -121,6 +122,98 @@ class WindowsTimeOwner(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker,src)
         self.assertNotIn('--successful-response',src)
+
+
+    def test_same_image_callback_control_does_not_change_original_flags(self):
+        # Actual callback evidence comes only from the strict V1402 auditor.
+        # All samples here are original-free synthetic log fixtures.
+        from test_windows_success_callback_v1402 import SUCCESS
+        flags={
+            'NWII_TRACE':'1', 'NWII_TRACE_CALLS':'0',
+            'UNDERCOVER_V1103_POSTALARM_TIME':'1',
+            'UNDERCOVER_V1095_AFTER_ALARM':'1',
+            'UNDERCOVER_V1048_THIRD_ALARM':'1',
+            'UNDERCOVER_V1400_SUCCESS_THIRD':'1',
+            'UNRELATED_FLAG':'keep',
+        }
+        for body,rc,expired,expected in (
+            (SUCCESS,0,False,'verified=1 reason=matched'),
+            (SUCCESS,126,False,'verified=0 reason=nonzero_exit'),
+            (SUCCESS+b'GUEST_SUFFIX\n',0,False,'verified=0 reason=callback_extra'),
+            (b'',0,False,'verified=0 reason=alarm_cardinality'),
+            (SUCCESS,0,True,'verified=0 reason=timeout'),
+        ):
+            with self.subTest(expected=expected),TemporaryDirectory() as td:
+                root=Path(td);launch=root/'launch';launch.mkdir()
+                exe=root/'owner.exe';dol=root/'private.dol';config=launch/'config.toml'
+                observed=[]
+                def fake_run(args,log,deadline,*,env,cwd,timeout_status):
+                    observed.append((args,log,deadline,dict(env),cwd))
+                    log.write_bytes(body)
+                    timeout_status['expired']=expired
+                    return rc
+                before=flags.copy()
+                from contextlib import redirect_stdout
+                from io import StringIO
+                public=StringIO()
+                with redirect_stdout(public):
+                    result=trace_v1402_callback_control(
+                        exe,dol,config,launch,flags,run=fake_run)
+                self.assertIn(expected,result)
+                self.assertIn('same_image=1 trace=1 time_disabled=1 ',result)
+                self.assertIn('boot_verified=0',result)
+                self.assertEqual(flags,before)
+                self.assertEqual(len(observed),1)
+                args,log,seconds,submitted,cwd=observed[0]
+                self.assertEqual(args,[exe,dol,config])
+                self.assertEqual(log,cwd/'private.log')
+                self.assertEqual(seconds,20)
+                self.assertEqual(cwd,launch/'v1402-control')
+                self.assertNotIn('UNDERCOVER_V1103_POSTALARM_TIME',submitted)
+                for key in ('UNDERCOVER_V1095_AFTER_ALARM',
+                            'UNDERCOVER_V1048_THIRD_ALARM',
+                            'UNDERCOVER_V1400_SUCCESS_THIRD','UNRELATED_FLAG'):
+                    self.assertEqual(submitted[key],flags[key])
+                self.assertEqual(submitted['NWII_TRACE'],'1')
+                self.assertEqual(submitted['NWII_TRACE_CALLS'],'0')
+                self.assertEqual(submitted['NWII_TRACE_OUT'],str(cwd))
+                self.assertIn('V1403_CONTROL_NATIVE_SCOPE_TRACE status=absent',public.getvalue())
+                self.assertNotIn('private.dol',public.getvalue())
+                self.assertNotIn('0x8000',public.getvalue())
+
+    def test_v1402_control_only_runs_in_traced_failed_v1403(self):
+        src=inspect.getsource(build)
+        self.assertIn('if owner_native_success_time and not ok and trace_capture:',src)
+        self.assertIn('trace_v1402_callback_control(',src)
+        self.assertLess(src.index('row,ok=inspect_success_time(raw,rc'),
+                        src.index('if owner_native_success_time and not ok and trace_capture:'))
+        self.assertLess(src.index('if owner_native_success_time and not ok and trace_capture:'),
+                        src.index('if owner_native_success_time and not ok:'))
+        from windows_full_build_v426 import trace_v1402_callback_control as control
+        with TemporaryDirectory() as td:
+            root=Path(td);launch=root/'launch';launch.mkdir()
+            flags={'NWII_TRACE':'1','NWII_TRACE_CALLS':'0',
+                   'UNDERCOVER_V1103_POSTALARM_TIME':'1',
+                   'UNDERCOVER_V1095_AFTER_ALARM':'1',
+                   'UNDERCOVER_V1048_THIRD_ALARM':'1'}
+            for key in flags:
+                malformed=flags.copy()
+                malformed.pop(key)
+                with self.subTest(missing=key),self.assertRaisesRegex(
+                        BuildError,'v1403_control_activation'):
+                    control(root/'owner.exe',root/'private.dol',root/'config.toml',
+                            launch,malformed,run=lambda *args,**kwargs:None)
+            self.assertFalse((launch/'v1402-control').exists())
+            def invalid_runner(args,log,seconds,*,env,cwd,timeout_status):
+                log.write_bytes(b'X'*(8*1024*1024+1))
+                timeout_status['expired']=False
+                return 0
+            with self.assertRaisesRegex(BuildError,'v1403_control_log'):
+                control(root/'owner.exe',root/'private.dol',root/'config.toml',
+                        launch,flags,run=invalid_runner)
+            with self.assertRaisesRegex(BuildError,'v1403_control_replay'):
+                control(root/'owner.exe',root/'private.dol',root/'config.toml',
+                        launch,flags,run=invalid_runner)
 
     def test_owner_gate_is_private_default_off_and_cleans_up(self):
         flow=(HERE.parents[1]/'.github/workflows/wii-v1403-windows-time-owner.yml').read_text(encoding='utf-8')

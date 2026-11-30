@@ -293,3 +293,25 @@ instead of an ambiguous absent file. The strict V1403 auditor remains the
 only guest success authority. Original-free C++ tests compile and run
 traced/untraced variants with exit-code preservation.
 This code is not part of immutable original trace 46361473234.
+
+
+### Same-image original V1402 callback control for a failed V1403 trace
+
+A traced V1403 original executable can now run a **single separate-process
+V1402 control** *only if* the strict V1403 audit fails. The image is the
+same compiled and linked PE, original DOL and ELF identity, strict runtime,
+scheduler and native tracing configuration. The control explicitly removes
+only `UNDERCOVER_V1103_POSTALARM_TIME` (the runtime continuation flag),
+retaining all preceding success-route flags. It uses a fresh ephemeral launch
+directory, preserving the main trace and log, and never modifies game assets
+or the binary. The existing strict V1402 callback auditor, not a string
+lookup, decides whether the callback still succeeds.
+
+`V1403_WINDOWS_CALLBACK_CONTROL` reports only fixed options and
+a source-defined refusal category. A positive control **does not**
+authenticate V1403. A negative control indicates that the same V1403
+compiled/traced image cannot currently reproduce V1402, so the first
+divergence lies at or before the callback boundary rather than a proven
+OS-time instruction failure. This experiment is original-free in CI and
+executes original code only inside the existing authenticated owner workflow
+on an explicitly opted-in traced failure.

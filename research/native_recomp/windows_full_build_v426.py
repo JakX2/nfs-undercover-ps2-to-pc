@@ -341,6 +341,55 @@ def native_call_trace_launch_flag(synthetic: bool, trace_capture: bool) -> str:
     return '1' if native_call_trace_enabled() else '0'
 
 
+
+def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
+                                 launch:Path,env:dict[str,str],
+                                 run=command)->str:
+    """Compare V1402 against failed V1403 in one original traced PE.
+
+    This is only an optional, failure-only private owner diagnostic. It
+    removes the runtime V1103 extension flag from a fresh child process,
+    preserving every other compiled function, ABI observer and trace flag.
+    A successful control DOES NOT authenticate V1403 or the game boot.
+    """
+    if (not all(isinstance(p,Path) for p in (exe,dol,config,launch)) or
+            not isinstance(env,dict) or
+            env.get('NWII_TRACE')!='1' or
+            env.get('NWII_TRACE_CALLS')!='0' or
+            env.get('UNDERCOVER_V1103_POSTALARM_TIME')!='1' or
+            env.get('UNDERCOVER_V1095_AFTER_ALARM')!='1' or
+            env.get('UNDERCOVER_V1048_THIRD_ALARM')!='1'):
+        raise BuildError('v1403_control_activation')
+    control=launch/'v1402-control'
+    if control.exists() or control.is_symlink():
+        raise BuildError('v1403_control_replay')
+    control.mkdir()
+    flags=env.copy()
+    flags.pop('UNDERCOVER_V1103_POSTALARM_TIME')
+    flags.update(NWII_TRACE_OUT=str(control),USERPROFILE=str(control),
+                 HOME=str(control))
+    timed={}
+    rc=run([exe,dol,config],control/'private.log',20,env=flags,
+           cwd=control,timeout_status=timed)
+    private=control/'private.log'
+    if (not private.is_file() or private.is_symlink() or
+            private.stat().st_size>8*1024*1024 or
+            'expired' not in timed or type(timed['expired']) is not bool):
+        raise BuildError('v1403_control_log')
+    raw=private.read_bytes()
+    _,ok=inspect_success_callback(raw,rc,timed['expired'])
+    if ok:
+        reason='matched'
+    else:
+        from windows_success_callback_v1402 import refusal_category
+        reason=refusal_category(raw,rc,timed['expired'])
+    # Only a fixed reason category and binary evidence leave the runner.
+    # Addresses, stage logs and translated original code remain private.
+    print('V1403_CONTROL_'+native_scope_trace_public(control),flush=True)
+    return ('V1403_WINDOWS_CALLBACK_CONTROL same_image=1 trace=1 '
+            f'time_disabled=1 verified={int(ok)} reason={reason} '
+            'boot_verified=0')
+
 def optional_call_trace(work: Path, launch: Path, symbols: Path,
                         rc: int, timed_out: bool) -> str:
     """Best-effort diagnostic; never determine the owner-original audit result.
@@ -1017,6 +1066,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         else:
             row,ok=audit_owner_start(raw,rc,scope)
         print(row,flush=True)
+        if owner_native_success_time and not ok and trace_capture:
+            # One same-image V1402 control launch isolates the V1103 runtime
+            # extension from instrumentation, compile flags and linked code.
+            print(trace_v1402_callback_control(
+                exe,dol,config,launch,env),flush=True)
         if owner_native_success_dispatch:
             # Independently certify the longest completed original guest
             # prefix, even when a later stage fails. No original data leaks.
