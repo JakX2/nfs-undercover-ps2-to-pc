@@ -219,6 +219,42 @@ def run_stage(name,args,work,seconds,**kwargs):
         raise BuildError(name+'_'+reason)
     print(f'V426_WINDOWS_STAGE stage={name} passed=1',flush=True)
 
+def callback_activation_contract(generated: Path, env: dict[str, str] | None = None) -> None:
+    """Fail closed if the private V1402 native route cannot be activated.
+
+    Recheck the independently installed metadata before MSVC linking, and
+    the exact native launch flags after composition. Never print private
+    header bytes, function addresses, register values, or file paths.
+    """
+    header=generated/'nWiiRuntime/include/undercover/v958_private_second_ack.h'
+    if (header.is_symlink() or not header.is_file() or
+            header.stat().st_size>1024*1024):
+        raise BuildError('success_callback_activation')
+    try:
+        private=header.read_text(encoding='utf-8')
+    except (OSError,ValueError,UnicodeError) as exc:
+        raise BuildError('success_callback_activation') from exc
+    macros=(
+        '#define UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE 1\n',
+        '#define UNDERCOVER_V1049_PRIVATE_ABI_PROVEN 1\n',
+        '#define UNDERCOVER_V1400_PRIVATE_SUCCESS_THIRD 1\n',
+        '#define UNDERCOVER_V1048_PRIVATE_THIRD_ALARM 1\n',
+        '#define UNDERCOVER_V1095_PRIVATE_AFTER_ALARM 1\n',
+    )
+    if any(private.count(m)!=1 for m in macros):
+        raise BuildError('success_callback_activation')
+    if env is not None:
+        required=(
+            'UNDERCOVER_V1028_THIRD_TRANSFER',
+            'UNDERCOVER_V1400_SUCCESS_THIRD',
+            'UNDERCOVER_V1048_THIRD_ALARM',
+            'UNDERCOVER_V1095_AFTER_ALARM',
+        )
+        if (type(env) is not dict or
+                any(env.get(k)!='1' for k in required)):
+            raise BuildError('success_callback_activation')
+
+
 def native_call_trace_enabled() -> bool:
     """Trace only when a private owner runner explicitly requests its summary."""
     return os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY') == '1'
@@ -608,6 +644,8 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             run_stage('bat_translation_audit',[sys.executable,HOST/'audit_v584_bat_translation.py',dol,generated],work,300)
     if not legacy_loader:
         run_stage('strict_runtime_loader',[sys.executable,HOST/'apply_dol_loader_v431.py',generated],work,60)
+    if owner_native_success_callback:
+        callback_activation_contract(generated)
     out=work/'native-build'
     run_stage('native_config',['cmake','-S',generated,'-B',out,*gen,'-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG /bigobj /utf-8 /Zc:__cplusplus /DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+('0' if legacy_ticks else '1'),'-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG'],work,600)
     run_stage('native_build',['cmake','--build',out,'--config','Release','--target','UndercoverWiiLocal','--parallel','2'],work,5400)
@@ -678,6 +716,8 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                                                                         env['UNDERCOVER_V1151_HELD_EPILOGUE']='1'
                                                                         if owner_native_success_dispatch:
                                                                             env['UNDERCOVER_V1158_HELD_DISPATCH']='1'
+    if owner_native_success_callback:
+        callback_activation_contract(generated,env)
     if requires_exi_profile(scope):
         profile=launch/'exi-test-profile.txt'
         sram=sram_fixture() if requires_sram_profile(scope) else bytes(64)

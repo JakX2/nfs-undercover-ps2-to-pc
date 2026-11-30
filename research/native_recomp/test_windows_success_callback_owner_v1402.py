@@ -3,8 +3,9 @@
 import inspect
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from windows_full_build_v426 import build,BuildError
+from windows_full_build_v426 import build,BuildError,callback_activation_contract
 import windows_success_callback_full_build_v1402 as owner
 import windows_success_callback_v1402 as audit
 
@@ -25,6 +26,63 @@ class WindowsCallbackOwner(unittest.TestCase):
             with self.subTest(required=marker):
                 self.assertIn(marker,src)
         self.assertFalse(audit.inspect(b'',0)[1])
+
+    def test_compile_and_launch_callback_activation_contract(self):
+        with TemporaryDirectory() as td:
+            base=Path(td)
+            directory=base/'nWiiRuntime/include/undercover'
+            directory.mkdir(parents=True)
+            private=directory/'v958_private_second_ack.h'
+            macros=(
+                '#define UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE 1\n',
+                '#define UNDERCOVER_V1049_PRIVATE_ABI_PROVEN 1\n',
+                '#define UNDERCOVER_V1400_PRIVATE_SUCCESS_THIRD 1\n',
+                '#define UNDERCOVER_V1048_PRIVATE_THIRD_ALARM 1\n',
+                '#define UNDERCOVER_V1095_PRIVATE_AFTER_ALARM 1\n',
+            )
+            text='#pragma once\n'+''.join(macros)
+            private.write_text(text,encoding='utf-8')
+            flags=dict.fromkeys((
+                'UNDERCOVER_V1028_THIRD_TRANSFER',
+                'UNDERCOVER_V1400_SUCCESS_THIRD',
+                'UNDERCOVER_V1048_THIRD_ALARM',
+                'UNDERCOVER_V1095_AFTER_ALARM',
+            ),'1')
+            callback_activation_contract(base)
+            callback_activation_contract(base,flags)
+            for macro in macros:
+                with self.subTest(macro=macro):
+                    private.write_text(text.replace(macro,''),encoding='utf-8')
+                    with self.assertRaisesRegex(BuildError,'success_callback_activation'):
+                        callback_activation_contract(base,flags)
+                    private.write_text(text+macro,encoding='utf-8')
+                    with self.assertRaisesRegex(BuildError,'success_callback_activation'):
+                        callback_activation_contract(base)
+            private.write_text(text,encoding='utf-8')
+            for key in flags:
+                with self.subTest(flag=key):
+                    for invalid in ('','0','true',None):
+                        changed=flags.copy()
+                        if invalid is None:
+                            changed.pop(key)
+                        else:
+                            changed[key]=invalid
+                        with self.assertRaisesRegex(BuildError,'success_callback_activation'):
+                            callback_activation_contract(base,changed)
+            with self.assertRaisesRegex(BuildError,'success_callback_activation'):
+                callback_activation_contract(base,[])
+            private.unlink()
+            with self.assertRaisesRegex(BuildError,'success_callback_activation'):
+                callback_activation_contract(base)
+
+    def test_owner_build_checks_arming_before_native_config_and_launch(self):
+        source=inspect.getsource(build)
+        self.assertIn('callback_activation_contract(generated)',source)
+        self.assertIn('callback_activation_contract(generated,env)',source)
+        self.assertLess(source.index('callback_activation_contract(generated)'),
+                        source.index("run_stage('native_config'"))
+        self.assertLess(source.index('callback_activation_contract(generated,env)'),
+                        source.index("rc=command([exe,dol,config]"))
 
     def test_owner_wrapper_requires_all_prior_original_evidence(self):
         source=inspect.getsource(owner.main)

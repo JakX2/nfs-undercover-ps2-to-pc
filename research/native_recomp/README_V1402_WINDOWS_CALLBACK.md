@@ -95,3 +95,16 @@ It contains no register, instruction word, guest PC, path, symbol identity
 or raw trace text. Original-free mutation tests verify exact categories
 and invalid input refusal. A new original Windows owner run is necessary
 to classify an actual next failure.
+
+
+## Private callback activation contract
+
+The owner-only Windows driver now rechecks the fully composed private V1402
+preprocessor gates before its expensive MSVC native link, and verifies that
+the actual clean launch environment enables the original V1028 transfer,
+V1400 success route, V1048 alarm and V1095 callback before running the native
+executable. Missing, duplicate, malformed or inactive gates fail with the
+fixed public host reason success_callback_activation, without exposing
+proprietary headers. This check is not execution evidence. Original-free
+regressions exercise each missing/duplicated macro and disabled flag.
+The existing V1402 private run on an earlier commit is not changed.
