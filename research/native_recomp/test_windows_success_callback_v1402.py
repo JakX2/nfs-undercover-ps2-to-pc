@@ -2,7 +2,7 @@
 """Original-free V1402 successful Windows callback-prefix mutation audit."""
 import unittest
 from windows_startup_scope_v434 import MAX_LOG
-from windows_success_callback_v1402 import inspect,diagnostic,CALLBACK,FAULT
+from windows_success_callback_v1402 import inspect,diagnostic,CALLBACK,FAULT,refusal_category
 from windows_success_alarm_v1401 import HANDOFF,ALARM
 from test_windows_success_third_v1400 import sample
 from audit_v1031_third_transfer import RESULT as THIRD
@@ -68,6 +68,30 @@ class WindowsSuccessCallback(unittest.TestCase):
                 row,ok=inspect(raw,0)
                 self.assertFalse(ok)
                 self.assertIn('v1401_alarm_prefix_valid=0 ',row)
+
+    def test_bounded_failure_categories_do_not_disclose_original_values(self):
+        fault=b'V1095_AFTER_ALARM_FAULT route=2 prefix=1 stage=2'
+        cases=(
+            (PREFIX,0,False,'callback_absent'),
+            (PREFIX+CALLBACK.replace(b'writes=4',b'writes=5')+b'\n',0,False,'callback_metadata'),
+            (SUCCESS+b'EXTRA\n',0,False,'callback_extra'),
+            (PREFIX+fault+b'\n',126,False,'callback_fault'),
+            (PREFIX+b'[CALL] 0x80000000 lr=0x80000000\n',0,False,'trace_tail'),
+            (PREFIX+b'BAD\n',0,False,'other_tail'),
+            (PREFIX,0,True,'timeout'),
+            (PREFIX,126,False,'nonzero_exit'),
+            (SUCCESS.replace(ALARM,b'V1048_ALARM_INVALID'),0,False,'alarm_cardinality'),
+            (SUCCESS.replace(b'changed=0',b'changed=1'),0,False,'alarm_prefix'),
+            (CALLBACK+b'\n'+PREFIX,0,False,'early_callback'),
+        )
+        for raw,rc,expired,reason in cases:
+            with self.subTest(reason=reason):
+                self.assertEqual(refusal_category(raw,rc,expired),reason)
+                self.assertNotIn('0x',reason)
+        for args in ((b'',0,'false'),('str',0,False),(b'',1.0,False),
+                     (b'',0,0),(b'x'*(MAX_LOG+1),0,False)):
+            with self.subTest(invalid=str(args)[:40]),self.assertRaises(ValueError):
+                refusal_category(*args)
 
     def test_source_workflow_cannot_run_private_originals(self):
         from pathlib import Path

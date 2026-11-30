@@ -805,6 +805,13 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         else:
             row,ok=audit_owner_start(raw,rc,scope)
         print(row,flush=True)
+        if owner_native_success_callback and not owner_native_success_time and not ok:
+            # Original-free bounded classification only; inspect() remains
+            # authoritative and no malformed/guest-origin row is printed.
+            from windows_success_callback_v1402 import refusal_category
+            print('V1402_WINDOWS_CALLBACK_DIAG reason='+
+                  refusal_category(raw,rc,launch_status['expired'])+
+                  ' boot_verified=0',flush=True)
         if scope in REPORT_SCOPES:
             from report_diagnostic_v643 import diagnostic as report_diag
             from audit_v591_memory_init import mapper_diagnostic

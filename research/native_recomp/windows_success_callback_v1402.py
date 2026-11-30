@@ -49,6 +49,45 @@ def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
     )
 
 
+def refusal_category(raw: bytes, rc: int, timed_out: bool=False) -> str:
+    """Bounded public failure class, never a substitute for inspect().
+
+    Expose no guest instruction, address, register, file path, count of game
+    functions, or exact malformed witness. A correct prefix may survive a
+    later callback refusal, but it does not authenticate that callback.
+    """
+    if (type(raw) is not bytes or len(raw)>MAX_LOG or type(rc) is not int or
+            type(timed_out) is not bool):
+        raise ValueError('Windows V1402 diagnostic input')
+    rows=raw.splitlines()
+    hits=[i for i,line in enumerate(rows) if line==ALARM]
+    if len(hits)!=1:
+        return 'alarm_cardinality'
+    i=hits[0]
+    if any(line.startswith(BEFORE_FORBIDDEN) for line in rows[:i]):
+        return 'early_callback'
+    prefix=b'\n'.join(rows[:i+1])+b'\n'
+    _,alarm_valid=inspect_alarm(prefix,0,False)
+    if not alarm_valid:
+        return 'alarm_prefix'
+    tail=rows[i+1:]
+    if timed_out:
+        return 'timeout'
+    if any(line.startswith(b'V1095_AFTER_ALARM_FAULT') for line in tail):
+        return 'callback_fault'
+    if rc!=0:
+        return 'nonzero_exit'
+    if not tail:
+        return 'callback_absent'
+    if any(line.startswith(b'V1095_AFTER_ALARM_PREFIX') and line!=CALLBACK for line in tail):
+        return 'callback_metadata'
+    if any(line==CALLBACK for line in tail):
+        return 'callback_extra'
+    if any(line.startswith(b'[CALL] ') for line in tail):
+        return 'trace_tail'
+    return 'other_tail'
+
+
 def diagnostic(row: bytes) -> bool:
     return type(row) is bytes and (
         alarm_diagnostic(row) or row==CALLBACK or

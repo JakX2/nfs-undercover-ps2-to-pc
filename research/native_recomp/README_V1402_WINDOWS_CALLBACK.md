@@ -80,3 +80,18 @@ callback terminal with the strict prior V1401 proof. If absent, report
 the bounded trace and the last authenticated prefix without publishing
 guest registers, original instruction words, or private paths. Do not
 advance V1403 or assert game boot from source-only or host-only passes.
+
+
+## Bounded callback refusal classification
+
+The V1402 read-only auditor retains the strict same-process exact-marker
+success gate. On refusal, the Windows host emits one additional safe
+classification line, with a fixed reason code and boot_verified=0.
+Reasons distinguish alarm cardinality, an early callback, invalid alarm
+prefix, absent callback, malformed callback metadata, explicit callback
+fault, unexpected trailing entry, timeout or nonzero exit. This text is
+not guest evidence or a substitute for the strict V1402 success marker.
+It contains no register, instruction word, guest PC, path, symbol identity
+or raw trace text. Original-free mutation tests verify exact categories
+and invalid input refusal. A new original Windows owner run is necessary
+to classify an actual next failure.
