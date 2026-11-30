@@ -3,14 +3,14 @@
 import unittest
 from windows_startup_scope_v434 import MAX_LOG
 from windows_original_prefix_census import STAGES,longest,summary
-from test_windows_success_dispatch_v1450 import SUCCESS
+from test_windows_success_ack_v1460 import SUCCESS
 from windows_success_callback_v1402 import CALLBACK
 from windows_success_alarm_v1401 import ALARM
 
 class OriginalPrefixCensus(unittest.TestCase):
     def test_exact_chain_preserves_each_stage(self):
         rows=SUCCESS.splitlines()
-        self.assertEqual(len(STAGES),10)
+        self.assertEqual(len(STAGES),11)
         previous=-1
         for stage,marker,_ in STAGES:
             matches=[i for i,line in enumerate(rows)
@@ -26,7 +26,7 @@ class OriginalPrefixCensus(unittest.TestCase):
                 self.assertIn('terminal_clean=1 boot_verified=0',summary(prefix,0))
                 self.assertIn('terminal_clean=0 boot_verified=0',
                               summary(prefix+b'UNVERIFIED_TAIL\n',126))
-        self.assertEqual(longest(SUCCESS),('v1450',len(rows)-1))
+        self.assertEqual(longest(SUCCESS),('v1460',len(rows)-1))
 
     def test_original_suffix_variants_are_not_ignored_downstream(self):
         for visits in (1,3,17,256):
@@ -62,7 +62,7 @@ class OriginalPrefixCensus(unittest.TestCase):
         ):
             with self.subTest(rc=rc,timed_out=timed_out):
                 result=summary(SUCCESS,rc,timed_out)
-                self.assertIn('stage=v1450 authenticated=1',result)
+                self.assertIn('stage=v1460 authenticated=1',result)
                 self.assertIn('process_exit='+reason,result)
                 self.assertIn('terminal_clean='+str(int(rc==0 and not timed_out)),result)
                 self.assertTrue(result.endswith('boot_verified=0'))
