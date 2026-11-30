@@ -2,7 +2,8 @@ name: Wii V1421 Original-Free Windows Wireless Installer Audit
 on:
   workflow_dispatch:
   push:
-    branches: [research/wii-native-recomp-preflight]
+    # Source-only candidate verification; never activates owner-private jobs.
+    branches: [research/wii-native-recomp-preflight, experiment/wii-generated-owner-index]
     paths:
       - '.github/workflows/wii-v1421-windows-wireless-installer-source.yml'
       - 'research/native_recomp/prepare_windows_success_wireless_v1421.py'
