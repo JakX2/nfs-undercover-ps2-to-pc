@@ -20,6 +20,7 @@ CALLBACK = (
 )
 FAULT = re.compile(rb'V1095_AFTER_ALARM_FAULT route=[1-6] prefix=[0-4] stage=[0-2]')
 BEFORE_FORBIDDEN = (b'V1095_', b'V1097_', b'V1402_')
+INACTIVE = b'V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0'
 
 
 def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
@@ -73,6 +74,8 @@ def refusal_category(raw: bytes, rc: int, timed_out: bool=False) -> str:
     tail=rows[i+1:]
     if timed_out:
         return 'timeout'
+    if INACTIVE in tail:
+        return 'callback_disabled'
     if any(line.startswith(b'V1095_AFTER_ALARM_FAULT') for line in tail):
         return 'callback_fault'
     if rc!=0:
@@ -90,6 +93,6 @@ def refusal_category(raw: bytes, rc: int, timed_out: bool=False) -> str:
 
 def diagnostic(row: bytes) -> bool:
     return type(row) is bytes and (
-        alarm_diagnostic(row) or row==CALLBACK or
+        alarm_diagnostic(row) or row in (CALLBACK, INACTIVE) or
         FAULT.fullmatch(row) is not None
     )

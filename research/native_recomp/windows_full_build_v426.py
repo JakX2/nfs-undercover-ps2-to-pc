@@ -654,7 +654,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
     if owner_native_success_callback:
         callback_activation_contract(generated,include_time=owner_native_success_time)
     out=work/'native-build'
-    run_stage('native_config',['cmake','-S',generated,'-B',out,*gen,'-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG /bigobj /utf-8 /Zc:__cplusplus /DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+('0' if legacy_ticks else '1'),'-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG'],work,600)
+    run_stage('native_config',['cmake','-S',generated,'-B',out,*gen,'-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG /bigobj /utf-8 /Zc:__cplusplus /DUNDERCOVER_WII_GUEST_ONLY_DISPATCH='+('0' if legacy_ticks else '1')+(' /DUNDERCOVER_V1402_EXPECT_CALLBACK=1' if owner_native_success_callback else ''),'-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG'],work,600)
     run_stage('native_build',['cmake','--build',out,'--config','Release','--target','UndercoverWiiLocal','--parallel','2'],work,5400)
     exe=out/'Release/UndercoverWiiLocal.exe';validate_pe(exe)
     print(f'V426_WINDOWS_LINK linked=1 platform=windows-x64 synthetic={int(synthetic)} boot_verified=0',flush=True)

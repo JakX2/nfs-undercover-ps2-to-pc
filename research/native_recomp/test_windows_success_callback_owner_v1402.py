@@ -84,6 +84,28 @@ class WindowsCallbackOwner(unittest.TestCase):
         self.assertLess(source.index('callback_activation_contract(generated,env,include_time=owner_native_success_time)'),
                         source.index("rc=command([exe,dol,config]"))
 
+    def test_real_native_build_compiles_required_callback_route(self):
+        src=inspect.getsource(build)
+        self.assertIn(" /DUNDERCOVER_V1402_EXPECT_CALLBACK=1",src)
+        self.assertIn("if owner_native_success_callback else ''",src)
+        code=(HERE/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
+        self.assertIn('#include "v958_private_second_ack.h"',code)
+        self.assertIn('#if defined(UNDERCOVER_V1402_EXPECT_CALLBACK)',code)
+        for macro in (
+            'UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE',
+            'UNDERCOVER_V1049_PRIVATE_ABI_PROVEN',
+            'UNDERCOVER_V1400_PRIVATE_SUCCESS_THIRD',
+            'UNDERCOVER_V1048_PRIVATE_THIRD_ALARM',
+            'UNDERCOVER_V1095_PRIVATE_AFTER_ALARM',
+        ):
+            self.assertIn('!defined('+macro+')',code)
+        self.assertIn('#error "Original V1402 callback compile activation missing"',code)
+        self.assertIn('V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0',code)
+        self.assertLess(code.index('if(third_postalarm_enabled()){'),
+                        code.index('V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0'))
+        self.assertLess(code.index('V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0'),
+                        code.index('    if(third_active()){'))
+
     def test_owner_wrapper_requires_all_prior_original_evidence(self):
         source=inspect.getsource(owner.main)
         for field in ('owner_native_success_callback=True',

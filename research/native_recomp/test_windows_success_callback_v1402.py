@@ -2,7 +2,7 @@
 """Original-free V1402 successful Windows callback-prefix mutation audit."""
 import unittest
 from windows_startup_scope_v434 import MAX_LOG
-from windows_success_callback_v1402 import inspect,diagnostic,CALLBACK,FAULT,refusal_category
+from windows_success_callback_v1402 import inspect,diagnostic,CALLBACK,FAULT,refusal_category,INACTIVE
 from windows_success_alarm_v1401 import HANDOFF,ALARM
 from test_windows_success_third_v1400 import sample
 from audit_v1031_third_transfer import RESULT as THIRD
@@ -69,6 +69,20 @@ class WindowsSuccessCallback(unittest.TestCase):
                 self.assertFalse(ok)
                 self.assertIn('v1401_alarm_prefix_valid=0 ',row)
 
+    def test_owner_callback_inactive_is_failure_only_not_a_success_marker(self):
+        raw=PREFIX+INACTIVE+b'\n'
+        row,ok=inspect(raw,126,False)
+        self.assertFalse(ok)
+        self.assertIn('v1401_alarm_prefix_valid=1',row)
+        self.assertIn('original_callback_prefix=0',row)
+        self.assertTrue(diagnostic(INACTIVE))
+        self.assertEqual(refusal_category(raw,126,False),'callback_disabled')
+        for bad in (INACTIVE+b' guest_pc=0x80000000', INACTIVE.replace(b'env=0',b'env=1'),
+                    INACTIVE.replace(b'compiled=1',b'compiled=0')):
+            with self.subTest(bad=bad):
+                self.assertFalse(diagnostic(bad))
+                self.assertFalse(inspect(PREFIX+bad+b'\n',126,False)[1])
+
     def test_bounded_failure_categories_do_not_disclose_original_values(self):
         fault=b'V1095_AFTER_ALARM_FAULT route=2 prefix=1 stage=2'
         cases=(
@@ -76,6 +90,7 @@ class WindowsSuccessCallback(unittest.TestCase):
             (PREFIX+CALLBACK.replace(b'writes=4',b'writes=5')+b'\n',0,False,'callback_metadata'),
             (SUCCESS+b'EXTRA\n',0,False,'callback_extra'),
             (PREFIX+fault+b'\n',126,False,'callback_fault'),
+            (PREFIX+INACTIVE+b'\n',126,False,'callback_disabled'),
             (PREFIX+b'[CALL] 0x80000000 lr=0x80000000\n',0,False,'trace_tail'),
             (PREFIX+b'BAD\n',0,False,'other_tail'),
             (PREFIX,0,True,'timeout'),

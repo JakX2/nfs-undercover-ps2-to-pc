@@ -108,3 +108,32 @@ fixed public host reason success_callback_activation, without exposing
 proprietary headers. This check is not execution evidence. Original-free
 regressions exercise each missing/duplicated macro and disabled flag.
 The existing V1402 private run on an earlier commit is not changed.
+
+
+## Original owner result and explicit callback activation refusal (November 30)
+
+The authenticated [V1402 owner run 46328257852](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46328257852)
+finished with **failure** after successfully translating, linking and
+launching the original Wii game on Windows. The original V1401 fifth
+alarm return remained authenticated, but V1095 did not appear:
+`V1402_WINDOWS_SUCCESS_CALLBACK exit=zero v1401_alarm_prefix_valid=1 original_callback_prefix=0 token_held=0 boot_verified=0`.
+The private native trace analyzer reported `entries=0`, so it could not
+establish a native call-entry successor. An exit-zero without the V1095
+record is not a callback or boot success.
+
+This code now makes the actual *compiled* V1402 route independently
+checkable: the explicit owner native CMake build passes
+`UNDERCOVER_V1402_EXPECT_CALLBACK=1`; after including the private
+header, a compile-time guard refuses a missing V1028/V1049/V1400/V1048/V1095
+predecessor macro. In that opted-in owner build only, if the original
+V1048 alarm returns but the V1095 runtime environment gate is inactive,
+the runtime prints the fixed privacy-safe
+`V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0` and exits
+nonzero instead of silently reporting an alarm-only zero exit. This
+does not bypass validation, guess original instructions, alter the
+successful callback route, or claim guest continuation. The existing
+strict V1402 auditor still requires the exact original V1095 terminal.
+Original-free tests cover the macro and source shape, callback-disabled
+diagnostic admission and refusal of altered diagnostic bytes. The
+subsequent private original Windows run must independently verify
+whether execution progresses into V1095.

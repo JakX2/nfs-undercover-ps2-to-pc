@@ -2,6 +2,14 @@
 #include "wii_second_completion_ack_v950.h"
 #include "wii_external_return_v706.h"
 #include "v958_private_second_ack.h"
+#if defined(UNDERCOVER_V1402_EXPECT_CALLBACK) && \
+    (!defined(UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE) || \
+     !defined(UNDERCOVER_V1049_PRIVATE_ABI_PROVEN) || \
+     !defined(UNDERCOVER_V1400_PRIVATE_SUCCESS_THIRD) || \
+     !defined(UNDERCOVER_V1048_PRIVATE_THIRD_ALARM) || \
+     !defined(UNDERCOVER_V1095_PRIVATE_AFTER_ALARM))
+#error "Original V1402 callback compile activation missing"
+#endif
 #ifdef UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE
 #include "wii_third_si_transfer_v1028.h"
 #ifdef UNDERCOVER_V1048_PRIVATE_THIRD_ALARM
@@ -1038,6 +1046,13 @@ template<class C>void before(C& c,uint32_t pc,uint32_t w,bool guard){
                 if(!third_postalarm.start(c,pc,w,third_alarm,next_device,*frame,context,third_postalarm_suffix))reject_postalarm();
                 postalarm_before(c,pc,w,false);return;
             }
+#endif
+#ifdef UNDERCOVER_V1402_EXPECT_CALLBACK
+            // The owner explicitly requested this original callback route.
+            // A missing runtime gate must never masquerade as an alarm-only
+            // successful zero exit; no guest instruction has been advanced.
+            std::cout<<"V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0"<<std::endl;
+            std::_Exit(126);
 #endif
             std::_Exit(0);
         }
