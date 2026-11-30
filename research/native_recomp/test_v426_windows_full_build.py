@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 from windows_full_build_v426 import (BuildError,CTX,CTX_NEW,SWAP,SWAP_NEW,MAIN,MAIN_NEW,CMAKE,CMAKE_NEW,TRACE,INTERPRETER,ENTRY,NEXT,synthetic_dol,portable_patch,generated_patch,validate_pe,command,bounded_msvc_errors)
 from windows_full_build_v426 import run_stage
+from windows_full_build_v426 import native_call_trace_launch_flag, SYNTH_TRACE
+from unittest.mock import patch
 
 def pe_fixture():
     raw=bytearray(1024);raw[:2]=b'MZ';struct.pack_into('<I',raw,0x3c,128)
@@ -20,6 +22,25 @@ def pe_fixture():
     return bytes(raw)
 
 class Tests(unittest.TestCase):
+    def test_synthetic_swap_trace_activation_and_original_trace_isolation(self):
+        # The independent translated V426 synthetic swaps terminate only in
+        # the instrumented trace_call() seam. Keeping [CALL] tracing off for
+        # ordinary original runs must not disable the synthetic proof.
+        self.assertIn('V426_SYNTHETIC_SWAP verified=',SYNTH_TRACE)
+        with patch.dict(os.environ, {'UNDERCOVER_NATIVE_TRACE_SUMMARY':'0'}):
+            self.assertEqual(native_call_trace_launch_flag(True,False),'1')
+            self.assertEqual(native_call_trace_launch_flag(False,False),'0')
+            self.assertEqual(native_call_trace_launch_flag(False,True),'0')
+        with patch.dict(os.environ, {'UNDERCOVER_NATIVE_TRACE_SUMMARY':'1'}):
+            self.assertEqual(native_call_trace_launch_flag(True,False),'1')
+            self.assertEqual(native_call_trace_launch_flag(False,False),'1')
+            self.assertEqual(native_call_trace_launch_flag(False,True),'0')
+        with self.assertRaisesRegex(ValueError,'synthetic_trace_capture'):
+            native_call_trace_launch_flag(True,True)
+        for args in ((1,False),(False,0),('yes',True)):
+            with self.subTest(args=args),self.assertRaisesRegex(ValueError,'trace_mode'):
+                native_call_trace_launch_flag(*args)
+
     def test_native_msvc_error_codes_public_and_bounded(self):
         # Even when a private generated source path appears in compiler
         # stderr, only allowlisted numeric MSVC and linker IDs may escape.

@@ -23,7 +23,7 @@ class OwnerTraceContract(unittest.TestCase):
             "'--require-owner-observer'",
             "'hle_bootstrap/apply_generated_exit_trace.py'",
             "' /DNWII_CALL_TRACE=1' if trace_capture else ''",
-            "NWII_TRACE_CALLS='0' if trace_capture else",
+            "NWII_TRACE_CALLS=native_call_trace_launch_flag(synthetic,trace_capture)",
             "env.update(NWII_TRACE='1',NWII_TRACE_OUT=str(launch))",
             "print(native_scope_trace_public(launch),flush=True)",
             "if not synthetic and native_call_trace_enabled() and not trace_capture:",

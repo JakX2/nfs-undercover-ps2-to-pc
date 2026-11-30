@@ -303,6 +303,23 @@ def native_call_trace_enabled() -> bool:
     """Trace only when a private owner runner explicitly requests its summary."""
     return os.environ.get('UNDERCOVER_NATIVE_TRACE_SUMMARY') == '1'
 
+def native_call_trace_launch_flag(synthetic: bool, trace_capture: bool) -> str:
+    """Synthetic swap verification uses trace_call; original boot does not.
+
+    The synthetic test must dispatch through trace_call to perform its
+    instruction/ABI witness and terminate. It is not affected by the
+    default-off policy for owner-original [CALL] tracing.
+    """
+    if type(synthetic) is not bool or type(trace_capture) is not bool:
+        raise ValueError('trace_mode')
+    if synthetic:
+        if trace_capture:
+            raise ValueError('synthetic_trace_capture')
+        return '1'
+    if trace_capture:
+        return '0'
+    return '1' if native_call_trace_enabled() else '0'
+
 
 def optional_call_trace(work: Path, launch: Path, symbols: Path,
                         rc: int, timed_out: bool) -> str:
@@ -761,7 +778,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
     print(f'V426_WINDOWS_LINK linked=1 platform=windows-x64 synthetic={int(synthetic)} boot_verified=0',flush=True)
     launch=work/'launch';launch.mkdir();config=launch/'config.toml';config.write_text('[system]\nplatform = "Wii"\n[input]\nmode = 6\n',encoding='utf-8')
     env={k:v for k,v in os.environ.items() if k.upper() in ('PATH','SYSTEMROOT','WINDIR','COMSPEC','TEMP','TMP','PATHEXT')}
-    env.update(NWII_HEADLESS='1',NWII_TRACE_CALLS='0' if trace_capture else ('1' if native_call_trace_enabled() else '0'),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',USERPROFILE=str(launch),HOME=str(launch))
+    env.update(NWII_HEADLESS='1',NWII_TRACE_CALLS=native_call_trace_launch_flag(synthetic,trace_capture),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',USERPROFILE=str(launch),HOME=str(launch))
     if trace_capture:
         env.update(NWII_TRACE='1',NWII_TRACE_OUT=str(launch))
     env.update(launch_flags(scope,synthetic))
