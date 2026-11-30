@@ -172,3 +172,16 @@ running jobs are preserved, and private cleanup remains unconditional.
 ## Authenticated V1402 Windows suffix-count refusal and aligned verifier
 
 Owner-original [run 46337283571](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46337283571) completed private image authentication, translation, MSVC link and native launch, but failed the strict terminal. It authenticated V1401 and reported `V1402_WINDOWS_CALLBACK_DIAG reason=callback_metadata` and `V1402_WINDOWS_CALLBACK_FIELDS mismatch_mask=1`, **only** the suffix count. This does not verify the original callback return or boot. The native V1095 collector validates each visited suffix label against privately authenticated original rows and bounds traversal at 256, and the shared V1101 verifier already accepts canonical 1–256. The Windows V1402 verifier now adopts that existing original-free contract while still insisting on 13 callback visits, 8 writes, held token, saved fields and all prior same-process proofs. The static synthetic `CALLBACK` fixture remains `suffix_visits=2`. The V1403 auditor now locates a variable valid callback without weakening its time terminal, and new tests propagate the accepted range through V1450. Original execution still requires a fresh authenticated private Windows run.
+
+
+## Explicit single original-Windows V1402 retry after suffix-range alignment
+
+The corrected source-only V1402 witness and downstream V1403 audit passed on
+Windows and Ubuntu in [run 46342236385](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46342236385)
+and [run 46342236464](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46342236464).
+The previous authenticated owner run 46337283571 is terminal, and the
+source-only V1402 owner workflow on commit 6bc9ad1 correctly skipped its
+private job. The next commit explicitly requests one owner-original retry to
+determine whether the native V1095 callback prefix now verifies with the
+original label-checked suffix count. This is a request to execute and audit
+the private original code, not a claim of callback success or native boot.
