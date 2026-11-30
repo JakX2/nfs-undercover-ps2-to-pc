@@ -45,7 +45,9 @@ inline const std::array<HandlerSuffixLabel,4> third_alarm_suffix=[]{
 inline constexpr std::array<HandlerSuffixLabel,2> third_postalarm_suffix{{{0x80004028u,0x60000000u,0,0},{0x8000402cu,0x4e800421u,6,2}}};
 inline constexpr uint32_t third_postalarm_save_root=0x8000d100u;
 inline constexpr std::array<uint32_t,6> third_postalarm_prefix{0x9421ffc0u,0x7c0802a6u,0x90010044u,0x39610040u,0x480000f1u,0x60000000u};
-inline constexpr std::array<uint32_t,3> third_postalarm_save{0x93cbfff8u,0x93ebfffcu,0x4e800020u};
+// Independent synthetic six-register save: same shape as the admitted
+// callback contract, with synthetic addresses and register values.
+inline constexpr std::array<uint32_t,7> third_postalarm_save{0x934bffe8u,0x936bffecu,0x938bfff0u,0x93abfff4u,0x93cbfff8u,0x93ebfffcu,0x4e800020u};
 inline constexpr auto third_postalarm_words=third_postalarm_prefix;
 inline constexpr std::array<uint32_t,2> third_postalarm_sites{0x8000402cu,0x80004030u};
 }
@@ -268,8 +270,10 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
             # callback code is enabled by these synthetic fixtures.
             success_callback_env=dict(success_alarm_env)
             success_callback_env['UNDERCOVER_V1095_AFTER_ALARM']='1'
-            expected_callback=b'V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 save_return=1 suffix_visits=2 visits=9 writes=4 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0'
-            for fault in ('','-word','-frame','-target','-poll','-stack','-dispatch-tick'):
+            expected_callback=b'V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 save_return=1 suffix_visits=2 visits=13 writes=8 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0'
+            from windows_success_callback_v1402 import CALLBACK
+            self.assertEqual(expected_callback,CALLBACK)
+            for fault in ('','-word','-frame','-target','-poll','-stack','-dispatch-tick','-save-first'):
                 with self.subTest(successful_callback=fault):
                     got=subprocess.run([str(exe),'success-abi-live-alarm-callback'+fault],
                                        env=success_callback_env,capture_output=True,timeout=10)
@@ -286,7 +290,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                         self.assertEqual(got.returncode,0,got.stdout)
                         self.assertEqual(rows[-1],expected_callback)
             env['UNDERCOVER_V1095_AFTER_ALARM']='1'
-            for fault in ('','-word','-frame','-target','-poll','-stack','-dispatch-tick'):
+            for fault in ('','-word','-frame','-target','-poll','-stack','-dispatch-tick','-save-first'):
                 with self.subTest(after_alarm=fault):
                     got=subprocess.run([str(exe),'error-abi-live-alarm-callback'+fault],env=env,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
@@ -294,7 +298,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     self.assertTrue(any(x.startswith(b'V1048_THIRD_ALARM_RETURN ') for x in rows),rows)
                     if not fault:
                         self.assertEqual(got.returncode,0,got.stdout)
-                        self.assertEqual(rows[-1],b'V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 save_return=1 suffix_visits=2 visits=9 writes=4 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0')
+                        self.assertEqual(rows[-1],b'V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 save_return=1 suffix_visits=2 visits=13 writes=8 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0')
                     else:
                         self.assertEqual(got.returncode,126,got.stdout)
                         self.assertRegex(rows[-1],rb'^V1095_AFTER_ALARM_FAULT route=[1-6] prefix=[0-4] stage=[0-2]$')
@@ -380,7 +384,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     got=subprocess.run([str(exe),'error-abi-live-alarm-callback-time'+fault],env=env,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
                     self.assertEqual(got.stderr,b'',got.stdout)
-                    self.assertIn(b'V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 save_return=1 suffix_visits=2 visits=9 writes=4 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0',rows)
+                    self.assertIn(b'V1095_AFTER_ALARM_PREFIX original_indirect=1 original_prologue=1 save_return=1 suffix_visits=2 visits=13 writes=8 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0',rows)
                     if not fault:
                         self.assertEqual(got.returncode,0,got.stdout)
                         self.assertEqual(rows[-1],b'V1103_POSTALARM_TIME_RETURN original_return=1 leaves=3 system_visits=25 leaf_visits=18 polls=1 reads=3 offset=1 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0')
@@ -545,7 +549,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     self.assertIn(b'V1180_ACK_CALLBACK_FRONTIER target_class=2 aligned=1 visits=1 token=3 saved_fields=38 pi_cleared=1 call_executed=0 boot_verified=0',rows)
                     if not fault:
                         self.assertEqual(got.returncode,0,got.stdout)
-                        self.assertEqual(rows[-1],b'V1184_ACK_CALLBACK_PREFIX original_indirect=1 original_prologue=1 save_return=1 writes=4 visits=9 token=3 saved_fields=38 pi_cleared=1 continuation_executed=0 boot_verified=0')
+                        self.assertEqual(rows[-1],b'V1184_ACK_CALLBACK_PREFIX original_indirect=1 original_prologue=1 save_return=1 writes=8 visits=13 token=3 saved_fields=38 pi_cleared=1 continuation_executed=0 boot_verified=0')
                     else:
                         self.assertEqual(got.returncode,126,got.stdout)
                         self.assertRegex(rows[-1],rb'^V1151_HELD_EPILOGUE_FAULT stage=(13|14) reason=[0-9]+ epilogue=[0-9]+ reentry=[0-9]+$')
@@ -555,7 +559,7 @@ inline constexpr OpenRequestExpectations expected_open{v629::expected_stm.open,
                     got=subprocess.run([str(exe),'error-abi-live-alarm-callback-time-frontier-wireless-suffix-return-handler-return-epilogue-dispatch-ack-helper-callback-prefix-time'+fault],env=env,capture_output=True,timeout=10)
                     rows=got.stdout.splitlines()
                     self.assertEqual(got.stderr,b'',got.stdout)
-                    self.assertIn(b'V1184_ACK_CALLBACK_PREFIX original_indirect=1 original_prologue=1 save_return=1 writes=4 visits=9 token=3 saved_fields=38 pi_cleared=1 continuation_executed=0 boot_verified=0',rows)
+                    self.assertIn(b'V1184_ACK_CALLBACK_PREFIX original_indirect=1 original_prologue=1 save_return=1 writes=8 visits=13 token=3 saved_fields=38 pi_cleared=1 continuation_executed=0 boot_verified=0',rows)
                     if not fault:
                         self.assertEqual(got.returncode,0,got.stdout)
                         self.assertEqual(rows[-1],b'V1189_ACK_TIME_RETURN original_time=1 leaves=3 system_visits=25 leaf_visits=18 polls=1 reads=3 offset=1 token=3 saved_fields=38 pi_cleared=1 continuation_executed=0 boot_verified=0')

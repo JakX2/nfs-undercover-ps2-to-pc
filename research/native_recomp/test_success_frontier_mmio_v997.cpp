@@ -345,12 +345,6 @@ int main(int argc,char** argv){
                 const uint32_t Stack=fixture_stack;
                 if(mode=="error-abi-live-alarm-callback-frame"||mode=="success-abi-live-alarm-callback-frame")c.mmu.words[v958::context+124]^=1u;
                 if(mode=="error-abi-live-alarm-callback-target"||mode=="success-abi-live-alarm-callback-target")c.ctr=Leaf;
-#ifdef UNDERCOVER_V1132_PRIVATE_POSTALARM_RETURN
-                // Synthetic save slots for the four extra compiler loads;
-                // the smaller existing prefix fixture saves only r30/r31.
-                if(mode.find("-suffix-return")!=std::string_view::npos)
-                    for(unsigned i=26;i<30;++i)c.mmu.words[Stack-4u*(32u-i)]=c.gpr[i];
-#endif
 #ifdef UNDERCOVER_V1139_PRIVATE_POSTALARM_HANDLER
                 if(v958::third_postalarm_handler_enabled())c.gpr[20]=2u;
 #endif
@@ -364,9 +358,15 @@ int main(int argc,char** argv){
                 visit(Root+8,v958::third_postalarm_prefix[2]);c.mmu.words[Stack+4]=c.gpr[0];
                 visit(Root+12,v958::third_postalarm_prefix[3]);c.gpr[11]=Stack;
                 visit(Root+16,v958::third_postalarm_prefix[4]);c.pc=Leaf;c.lr=Root+20;
-                v958::observe(Leaf,c);visit(Leaf,v958::third_postalarm_save[0]);c.mmu.words[Stack-8]=c.gpr[30];
-                visit(Leaf+4,v958::third_postalarm_save[1]);c.mmu.words[Stack-4]=c.gpr[31];
-                visit(Leaf+8,Blr);
+                v958::observe(Leaf,c);
+                constexpr unsigned saves=v958::third_postalarm_save.size()-1u;
+                for(unsigned i=0;i<saves;++i){
+                    visit(Leaf+4u*i,v958::third_postalarm_save[i]);
+                    c.mmu.words[Stack-4u*(saves-i)]=c.gpr[32u-saves+i];
+                }
+                if(mode=="error-abi-live-alarm-callback-save-first"||mode=="success-abi-live-alarm-callback-save-first")
+                    c.mmu.words[Stack-4u*saves]^=1u;
+                visit(Leaf+4u*saves,Blr);
 #ifdef UNDERCOVER_V1103_PRIVATE_POSTALARM_TIME
                 const bool success_time=mode.starts_with("success-abi-live-alarm-callback-time");
                 if(mode.starts_with("error-abi-live-alarm-callback-time")||success_time){
@@ -767,9 +767,11 @@ int main(int argc,char** argv){
                                                                     visit(Root2+12u,v958::third_postalarm_prefix[3]);c.gpr[11]=stack;
                                                                     visit(Root2+16u,v958::third_postalarm_prefix[4]);c.pc=Leaf2;c.lr=Root2+20u;
                                                                     v958::observe(pf=="-entry"?Leaf2+4u:Leaf2,c);
-                                                                    visit(Leaf2,v958::third_postalarm_save[0]);c.mmu.words[stack-8u]=c.gpr[30];
-                                                                    visit(Leaf2+4u,v958::third_postalarm_save[1]);c.mmu.words[stack-4u]=c.gpr[31];
-                                                                    visit(Leaf2+8u,Blr);
+                                                                    for(unsigned i=0;i<saves;++i){
+                                                                        visit(Leaf2+4u*i,v958::third_postalarm_save[i]);
+                                                                        c.mmu.words[stack-4u*(saves-i)]=c.gpr[32u-saves+i];
+                                                                    }
+                                                                    visit(Leaf2+4u*saves,Blr);
                                                                     if(pf=="-slot")c.mmu.words[stack-8u]^=1u;
 #ifdef UNDERCOVER_V1189_PRIVATE_ACK_TIME
                                                                     const bool time_mode=v958::ack_time_enabled();

@@ -146,3 +146,24 @@ The authenticated owner [run 46332849294](https://github.com/JakX2/nfs-undercove
 The old V1402 Windows verifier mistakenly required 9 callback visits and 4 writes. The existing shared V1101 verifier already requires 13 visits and 8 writes, and `CallbackPrefixWitness` independently requires `P+S` visits and `S+1` writes for the six-prefix-word and seven-save-word original V1097 route. The Windows strict terminal now uses the established 13/8 witness while preserving the exact two suffix visits, all previous original markers, held token, saved context, zero exit, and absence of trailing events. No game code or runtime behavior is modified.
 
 If a future callback terminal still fails strict authentication, the owner host reports a privacy-safe `V1402_WINDOWS_CALLBACK_FIELDS mismatch_mask=N boot_verified=0`. Bits 1, 2 and 4 indicate disagreement in suffix visits, callback visits and writes; bit 8 denotes another marker-shape mismatch. These are bounded diagnostic categories, never guest values or a substitute for genuine original execution proof. A fresh owner run is still required to establish V1402 before advancing to V1403.
+
+## Native synthetic coverage of the corrected save shape
+
+The combined SI-to-IOS fixture now uses an independently written seven-word
+save leaf (six register stores followed by return), together with its existing
+six-word callback prefix. The runtime therefore has to witness 13 visits and
+8 writes, matching the V1402 callback record. Previously it exercised a
+three-word save leaf and only 9 visits/4 writes, while pre-filling four extra
+stack slots for later return tests. Those pre-filled slots have been removed;
+the synthetic native instruction effects now perform every required save.
+
+The test compares the emitted callback record with the Windows auditor's
+exact marker and corrupts the first saved slot in both successful-response
+and no-response cases to require rejection. The same shape is exercised in
+the later third-ACK callback and continuation. This is synthetic coverage,
+not new original-game callback execution evidence.
+
+The legacy continuous-SI and V949 owner workflows now require explicit
+`[continuous-si-owner-run]` / `[v949-owner-run]` commit markers or manual
+workflow dispatch. Their source checks remain automatic, their existing
+running jobs are preserved, and private cleanup remains unconditional.
