@@ -53,3 +53,36 @@ jobs:
           g++ -std=c++20 -Wall -Wextra -fsyntax-only \
             -I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" \
             -I"$root/nWiiRecomp/include" "$root/nWiiRecomp/src/recompiler.cpp"
+      - name: Generate and compile original-free translated PPC code
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/nwii-native-trace-public"
+          tmp="$RUNNER_TEMP/nwii-native-trace-synthetic"
+          mkdir -p "$tmp/generated"
+          inc=(-I"$root/nWiiRuntime/include" -I"$root/nWiiAnalyzer/include" -I"$root/nWiiRecomp/include")
+          g++ -std=c++20 -O1 ${inc[@]} \
+            research/native_recomp/offline_recompiler_driver.cpp \
+            "$root/nWiiRuntime/src/core/loader.cpp" \
+            "$root/nWiiAnalyzer/src/analyzer.cpp" \
+            "$root/nWiiAnalyzer/src/dolphin_sigdb.cpp" \
+            "$root/nWiiAnalyzer/src/signature_scanner.cpp" \
+            "$root/nWiiRecomp/src/symbols.cpp" \
+            "$root/nWiiRecomp/src/recompiler.cpp" \
+            -o "$tmp/translator"
+          python research/native_recomp/cloud_ghidra/make_synthetic_dol.py "$tmp/synthetic.dol"
+          printf 'Name,Location,Size\nfn_8000403C,8000403C,20\nfn_80004050,80004050,8\n' > "$tmp/synthetic.csv"
+          "$tmp/translator" "$tmp/synthetic.dol" "$tmp/synthetic.csv" \
+            "$tmp/generated" --generate "$root/nWiiRuntime"
+          test -f "$tmp/generated/output_0.cpp"
+          test -f "$tmp/generated/nWiiRuntime/include/runtime/call_trace.h"
+          grep -q 'NWII_TRACE_SCOPE' "$tmp/generated/output_0.cpp"
+          python research/hle_bootstrap/apply_generated_exit_trace.py "$tmp/generated"
+          for macro in 0 1; do
+            for source in "$tmp/generated"/output_*.cpp "$tmp/generated/main_output.cpp"; do
+              g++ -std=c++20 -fsyntax-only -DNWII_CALL_TRACE="$macro" \
+                -I"$tmp/generated/nWiiRuntime/include" \
+                -I"$tmp/generated/nWiiRuntime/src" -I"$tmp/generated" "$source"
+            done
+          done
