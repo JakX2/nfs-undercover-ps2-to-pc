@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Original-free deterministic tests for identical-binary trace-flag trials."""
 import unittest
+import os
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -165,6 +167,70 @@ class SameImageFlags(unittest.TestCase):
             self.assertEqual((pair[0].exit_class, pair[1].exit_class),
                              ("timeout", "nonzero"))
             self.assertIn("trace_present=0", public_summary(pair)[0])
+
+
+    def test_real_native_cpp_probe_one_binary_two_launches(self):
+        # This is a new, non-game executable. It checks the real process
+        # environment and the same bounded C++ reporter as private builds.
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            src = root / "probe.cpp"
+            src.write_text(
+                '#include "call_trace.h"\\n'
+                '#include <cstdlib>\\n'
+                '#include <cstring>\\n'
+                'struct CPU { unsigned pc=0x80004000u, lr=0x80004004u; };\\n'
+                'int main(int argc, char **argv) {\\n'
+                '  if (argc != 3) return 82;\\n'
+                '  CPU ctx;\\n'
+                '  NWII_TRACE_SCOPE(0x80004000u,ctx,0);\\n'
+                '  const char *f=std::getenv("NWII_TRACE_CALLS");\\n'
+                '  if (!f || (std::strcmp(f,"0") && std::strcmp(f,"1"))) return 83;\\n'
+                '  NWII_TRACE_EXIT(std::strcmp(f,"1")==0 ? 31 : 30);\\n'
+                '}\\n', encoding="utf-8")
+            includes = (Path(__file__).resolve().parents[1] / "hle_bootstrap").as_posix()
+            (root / "CMakeLists.txt").write_text(
+                'cmake_minimum_required(VERSION 3.20)\\n'
+                'project(NativeTwoLaunchProbe LANGUAGES CXX)\\n'
+                'set(CMAKE_CXX_STANDARD 20)\\n'
+                'add_executable(probe "probe.cpp")\\n'
+                f'target_include_directories(probe PRIVATE "{includes}")\\n'
+                'target_compile_definitions(probe PRIVATE NWII_CALL_TRACE=1)\\n',
+                encoding="utf-8")
+            cfg = ["cmake", "-S", str(root), "-B", str(root / "build")]
+            if os.name == "nt":
+                cfg += ["-G", "Visual Studio 17 2022", "-A", "x64"]
+            result = subprocess.run(cfg, capture_output=True, timeout=90)
+            self.assertEqual(result.returncode, 0,
+                             (result.stdout + result.stderr)[-2000:])
+            result = subprocess.run(
+                ["cmake", "--build", str(root / "build"),
+                 "--config", "Release", "--parallel", "2"],
+                capture_output=True, timeout=180)
+            self.assertEqual(result.returncode, 0,
+                             (result.stdout + result.stderr)[-2000:])
+            exe = root / "build" / ("Release/probe.exe" if os.name == "nt" else "probe")
+            dol = root / "synthetic.dol"
+            config = root / "settings.toml"
+            dol.write_bytes(b"synthetic-dol-no-game")
+            config.write_text('[system]\\nplatform = "Wii"\\n', encoding="utf-8")
+            pair = compare(exe, dol, config, root / "private-work", env())
+            self.assertEqual([x.exit_class for x in pair], ["nonzero", "nonzero"])
+            summaries = public_summary(pair)
+            self.assertIn("trace_present=1", summaries[0])
+            self.assertIn("calls=0 exit=nonzero", summaries[1])
+            self.assertIn("calls=1 exit=nonzero", summaries[2])
+            self.assertIn("entries=1", summaries[1])
+            self.assertIn("entries=1", summaries[2])
+            self.assertIn("last=enter depth=1", summaries[1])
+            self.assertIn("last=enter depth=1", summaries[2])
+            self.assertNotEqual(
+                (root / "private-work/calls_0/native_trace.private.txt").read_bytes(),
+                b"")
+            self.assertNotEqual(
+                (root / "private-work/calls_1/native_trace.private.txt").read_bytes(),
+                b"")
+
 
 
 if __name__ == "__main__":
