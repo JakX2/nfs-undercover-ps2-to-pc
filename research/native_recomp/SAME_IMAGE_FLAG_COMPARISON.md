@@ -31,6 +31,18 @@ file only witnesses instrumented native C++ scopes, not a decoded guest
 stack or full boot. Distinct sandbox paths may also affect behavior; a
 measured flag-dependent result should be reproduced if it matters.
 
+The optional `compare_with_confirmation()` wrapper runs the same immutable
+image in **A/B** order first. If the two bounded outcomes differ, it repeats
+them in **B/A** order with a new pair of separate private sandboxes (at most
+four original-process launches, one executable build). It only reports
+`reproduced=1` when each flag's redacted exit category, timeout status,
+bounded native scope report and log-bounded status are identical across the
+two orders, and both pairs have clean non-timeout trace reports. Missing or
+invalid traces, a timeout, or inconsistent repeats remain **inconclusive**.
+Matching categories cannot prove identical guest instruction paths or
+establish causality; a private ordered path trace remains desirable for
+further diagnosis. No user or CI job automatically calls this wrapper.
+
 This is a source-only library and test suite. It is not automatically
 called by the Windows builder or by any authenticated owner workflow.
 Use private owner integration only after the current result justifies it.

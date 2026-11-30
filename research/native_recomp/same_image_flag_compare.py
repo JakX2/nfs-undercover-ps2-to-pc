@@ -87,6 +87,7 @@ def compare(
     base_env: dict[str, str], *,
     runner: Callable = command,
     deadline_seconds: int = 20,
+    order: tuple[str, str] = ("0", "1"),
 ) -> tuple[Trial, Trial]:
     """Two private launches using the exact same executable and DOL.
 
@@ -99,6 +100,10 @@ def compare(
     if (type(deadline_seconds) is not int or
             not 1 <= deadline_seconds <= 300 or not callable(runner)):
         raise ValueError("private_deadline")
+    if (type(order) is not tuple or len(order) != 2 or
+            set(order) != {"0", "1"} or
+            any(type(v) is not str for v in order)):
+        raise ValueError("private_flag_order")
     for path in (exe, dol, config):
         _validated_file(path)
     if config.stat().st_size > MAX_CONFIG:
@@ -110,9 +115,9 @@ def compare(
     baseline = tuple(_digest(p) for p in (exe, dol, config))
     config_bytes = config.read_bytes()
     scratch.mkdir()
-    results: list[Trial] = []
+    results: dict[str, Trial] = {}
 
-    for mode in ("0", "1"):
+    for mode in order:
         if tuple(_digest(p) for p in (exe, dol, config)) != baseline:
             raise ValueError("private_input_modified")
         launch = scratch / ("calls_" + mode)
@@ -151,9 +156,11 @@ def compare(
         trace = native_scope_trace_public(launch)
         if not re.fullmatch(r"NATIVE_SCOPE_TRACE status=(?:absent|invalid|ok).* boot_verified=0", trace):
             raise ValueError("private_trace_report")
-        results.append(Trial(mode, _exit_status(rc, status["expired"]),
-                             status["expired"], trace, log_bounded))
-    return results[0], results[1]
+        results[mode] = Trial(mode, _exit_status(rc, status["expired"]),
+                              status["expired"], trace, log_bounded)
+    # The returned comparison is always 0,1 even if the second experiment
+    # reverses launch order to check for warm-up and order dependencies.
+    return results["0"], results["1"]
 
 
 def public_summary(pair: tuple[Trial, Trial]) -> tuple[str, str, str]:
@@ -180,3 +187,75 @@ def public_summary(pair: tuple[Trial, Trial]) -> tuple[str, str, str]:
                      " exit=" + kind + " log_bounded=" +
                      str(int(trial.log_bounded)) + " " + trial.trace)
     return header, *lines
+
+@dataclass(frozen=True)
+class ConfirmedComparison:
+    first: tuple[Trial, Trial]
+    repeat: tuple[Trial, Trial] | None
+    divergent: bool
+    comparable: bool
+    reproduced: bool
+
+
+def _observation(trial: Trial) -> tuple[str, bool, str, bool]:
+    """Only the redacted categories, not private log bytes or addresses."""
+    return trial.exit_class, trial.timed_out, trial.trace, trial.log_bounded
+
+
+def _report_ready(trials: tuple[Trial, Trial]) -> bool:
+    return all(
+        t.trace.startswith("NATIVE_SCOPE_TRACE status=ok ")
+        and t.log_bounded and not t.timed_out
+        for t in trials
+    )
+
+
+def compare_with_confirmation(
+    exe: Path, dol: Path, config: Path, scratch: Path,
+    base_env: dict[str, str], *,
+    runner: Callable = command,
+    deadline_seconds: int = 20,
+) -> ConfirmedComparison:
+    """AB first; repeat divergent results as BA on the same immutable inputs.
+
+    This excludes a one-off run difference and tests whether observed
+    differences persist after reversing launch order. Matching redacted
+    categories/counters do NOT establish identical guest instruction paths
+    or prove the debug-call flag caused a difference.
+    """
+    _safe_scratch(scratch)
+    scratch.mkdir()
+    first = compare(exe, dol, config, scratch / "first", base_env,
+                    runner=runner, deadline_seconds=deadline_seconds)
+    divergent = _observation(first[0]) != _observation(first[1])
+    repeat = None
+    if divergent:
+        repeat = compare(exe, dol, config, scratch / "reverse", base_env,
+                         runner=runner, deadline_seconds=deadline_seconds,
+                         order=("1", "0"))
+    comparable = (_report_ready(first) and
+                  (repeat is None or _report_ready(repeat)))
+    reproduced = bool(
+        comparable and repeat is not None
+        and _observation(first[0]) == _observation(repeat[0])
+        and _observation(first[1]) == _observation(repeat[1])
+    )
+    return ConfirmedComparison(first, repeat, divergent, comparable, reproduced)
+
+
+def confirmation_public_summary(result: ConfirmedComparison) -> tuple[str, ...]:
+    """Redacted A/B/BA result only. Never infer causal proof or boot."""
+    if type(result) is not ConfirmedComparison:
+        raise ValueError("private_confirmation_contract")
+    first = public_summary(result.first)
+    repeat = public_summary(result.repeat) if result.repeat is not None else ()
+    header = (
+        "NATIVE_FLAG_CONFIRM same_image=1 first_order=AB "
+        "repeat_order=" + ("BA" if result.repeat is not None else "none") +
+        " divergent=" + str(int(result.divergent)) +
+        " comparable=" + str(int(result.comparable)) +
+        " reproduced=" + str(int(result.reproduced)) +
+        " causal_proof=0 boot_verified=0"
+    )
+    # The complete private reports still reside ONLY in owner scratch.
+    return (header, *first, *repeat)

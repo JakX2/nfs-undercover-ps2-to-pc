@@ -7,7 +7,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from same_image_flag_compare import compare, public_summary
+from same_image_flag_compare import (
+    compare, public_summary, compare_with_confirmation,
+    confirmation_public_summary,
+)
 
 
 def input_files(root):
@@ -230,6 +233,132 @@ class SameImageFlags(unittest.TestCase):
             self.assertNotEqual(
                 (root / "private-work/calls_1/native_trace.private.txt").read_bytes(),
                 b"")
+
+
+    def test_divergence_retested_in_reverse_order_with_same_inputs(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            exe, dol, config = input_files(root)
+            starts = []
+            def fake_run(args, log, seconds, *, env, cwd, timeout_status):
+                mode = env["NWII_TRACE_CALLS"]
+                starts.append((mode, args[0], args[1], args[2].read_bytes(),
+                               seconds, env.copy(), cwd))
+                log.write_bytes(b"synthetic-only\\n")
+                private_report(cwd, mode)
+                timeout_status["expired"] = False
+                return 126
+            result = compare_with_confirmation(
+                exe, dol, config, root / "private-work", env(),
+                runner=fake_run)
+            self.assertTrue(result.divergent)
+            self.assertTrue(result.comparable)
+            self.assertTrue(result.reproduced)
+            self.assertEqual([x[0] for x in starts], ["0", "1", "1", "0"])
+            self.assertEqual({x[1] for x in starts}, {exe})
+            self.assertEqual({x[2] for x in starts}, {dol})
+            self.assertEqual({x[3] for x in starts}, {config.read_bytes()})
+            self.assertEqual({x[4] for x in starts}, {20})
+            for k in ("NWII_TRACE", "UNDERCOVER_V1103_POSTALARM_TIME",
+                      "UNDERCOVER_V1111_POSTALARM_FRONTIER", "EXTRA"):
+                self.assertEqual({x[5][k] for x in starts}, {env()[k]})
+            self.assertEqual(len({x[6] for x in starts}), 4)
+            self.assertIn("repeat_order=BA divergent=1 comparable=1 reproduced=1",
+                          confirmation_public_summary(result)[0])
+            self.assertEqual(len(confirmation_public_summary(result)), 7)
+            for row in confirmation_public_summary(result):
+                self.assertNotIn("0x8000", row)
+                self.assertNotIn(str(dol), row)
+
+    def test_no_divergence_does_not_repeat(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            exe, dol, config = input_files(root)
+            seen = []
+            def fake_run(args, log, seconds, *, env, cwd, timeout_status):
+                seen.append(env["NWII_TRACE_CALLS"])
+                log.write_bytes(b"")
+                private_report(cwd, "0")
+                timeout_status["expired"] = False
+                return 126
+            result = compare_with_confirmation(
+                exe, dol, config, root / "private-work", env(),
+                runner=fake_run)
+            self.assertEqual(seen, ["0", "1"])
+            self.assertFalse(result.divergent)
+            self.assertTrue(result.comparable)
+            self.assertFalse(result.reproduced)
+            self.assertIsNone(result.repeat)
+            self.assertEqual(len(confirmation_public_summary(result)), 4)
+            self.assertIn("repeat_order=none", confirmation_public_summary(result)[0])
+
+    def test_one_off_difference_rejected_as_reproducibility(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            exe, dol, config = input_files(root)
+            seen = []
+            def fake_run(args, log, seconds, *, env, cwd, timeout_status):
+                mode = env["NWII_TRACE_CALLS"]
+                seen.append(mode)
+                log.write_bytes(b"")
+                private_report(cwd, mode)
+                if len(seen) == 3:
+                    p = cwd / "native_trace.private.txt"
+                    p.write_text(p.read_text().replace(
+                        "entries=4", "entries=9"), encoding="utf-8")
+                timeout_status["expired"] = False
+                return 126
+            result = compare_with_confirmation(
+                exe, dol, config, root / "private-work", env(),
+                runner=fake_run)
+            self.assertEqual(seen, ["0", "1", "1", "0"])
+            self.assertTrue(result.divergent)
+            self.assertTrue(result.comparable)
+            self.assertFalse(result.reproduced)
+            self.assertIn("reproduced=0", confirmation_public_summary(result)[0])
+
+    def test_missing_trace_never_confirms_causal_differential(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            exe, dol, config = input_files(root)
+            seen = []
+            def fake_run(args, log, seconds, *, env, cwd, timeout_status):
+                mode = env["NWII_TRACE_CALLS"]
+                seen.append(mode)
+                log.write_bytes(b"")
+                if mode == "0":
+                    private_report(cwd, mode)
+                timeout_status["expired"] = False
+                return 126
+            result = compare_with_confirmation(
+                exe, dol, config, root / "private-work", env(),
+                runner=fake_run)
+            self.assertEqual(seen, ["0", "1", "1", "0"])
+            self.assertTrue(result.divergent)
+            self.assertFalse(result.comparable)
+            self.assertFalse(result.reproduced)
+
+    def test_reverse_flag_mode_contract(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            exe, dol, config = input_files(root)
+            def fake_run(args, log, seconds, *, env, cwd, timeout_status):
+                log.write_bytes(b"")
+                private_report(cwd, env["NWII_TRACE_CALLS"])
+                timeout_status["expired"] = False
+                return 126
+            reverse = compare(exe, dol, config, root / "reverse", env(),
+                              runner=fake_run, order=("1", "0"))
+            self.assertEqual([x.flag for x in reverse], ["0", "1"])
+        for bad in (("0", "0"), ("1",), ("0", "1", "2"),
+                    ["0", "1"], (0, "1")):
+            with self.subTest(order=bad), TemporaryDirectory() as td:
+                root = Path(td)
+                exe, dol, config = input_files(root)
+                with self.assertRaisesRegex(ValueError, "private_flag_order"):
+                    compare(exe, dol, config, root / "private-work", env(),
+                            order=bad, runner=fake_run)
+                self.assertFalse((root / "private-work").exists())
 
 
 
