@@ -133,10 +133,22 @@ class NativeTrace(unittest.TestCase):
             self.assertRegex(data,r'entries=2 leaves=3 hle=1 resumes=1 coalesced=4999 unknown=1')
             self.assertIn('stop=explicit_zero code=0',data)
             private.unlink()
+            # A fatal unknown dispatch must be different from an observer's
+            # deliberate _Exit and must retain std::exit's numeric status.
+            p=subprocess.run([exe,'fatal_unknown'],env=env,capture_output=True,timeout=15)
+            self.assertEqual(p.returncode,7,(p.stdout+p.stderr).decode(errors='replace'))
+            self.assertEqual(p.stdout,b'')
+            data=private.read_text(encoding='utf-8')
+            self.assertIn('stop=unknown_dispatch code=7',data)
+            self.assertIn('unknown=1',data)
+            private.unlink()
             env['NWII_TRACE']='0'
             p=subprocess.run([exe,'disabled'],env=env,capture_output=True,timeout=15)
             self.assertEqual(p.returncode,0)
             self.assertNotIn('NATIVE_SCOPE_TRACE',p.stdout.decode('utf-8'))
+            self.assertFalse(private.exists())
+            p=subprocess.run([exe,'fatal_unknown'],env=env,capture_output=True,timeout=15)
+            self.assertEqual(p.returncode,7)
             self.assertFalse(private.exists())
 
 

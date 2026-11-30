@@ -156,6 +156,12 @@ inline void unknown(std::uint32_t target,Context& ctx) {
     previous.valid=false;
     record(UNKNOWN,target,ctx.pc,ctx.lr);
 }
+// Preserve the generated dispatcher's std::exit(code) semantics, including
+// atexit processing. Only the optional private trace gains a stop reason.
+[[noreturn]] inline void fatal_unknown(int code) noexcept {
+    if (enabled()) state().snapshot("unknown_dispatch",code);
+    std::exit(code);
+}
 [[noreturn]] inline void stop_and_exit(int code) noexcept {
     if (enabled()) state().snapshot(code==0?"explicit_zero":"explicit_nonzero",code);
     std::_Exit(code);
@@ -166,9 +172,12 @@ inline void unknown(std::uint32_t target,Context& ctx) {
     ::undercover::native_trace::Scope _nwiitrace_scope_((address),(context),(hle))
 #define NWII_TRACE_UNKNOWN(target, context) \
     ::undercover::native_trace::unknown((target),(context))
+#define NWII_TRACE_FATAL_UNKNOWN(target, code) \
+    ::undercover::native_trace::fatal_unknown((code))
 #define NWII_TRACE_EXIT(code) ::undercover::native_trace::stop_and_exit((code))
 #else
 #define NWII_TRACE_SCOPE(address, context, hle) ((void)0)
 #define NWII_TRACE_UNKNOWN(target, context) ((void)0)
+#define NWII_TRACE_FATAL_UNKNOWN(target, code) std::exit((code))
 #define NWII_TRACE_EXIT(code) std::_Exit((code))
 #endif

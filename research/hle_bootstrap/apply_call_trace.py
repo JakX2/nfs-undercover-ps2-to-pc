@@ -14,6 +14,7 @@ RECOMP=Path('nWiiRecomp/src/recompiler.cpp')
 HEADER=Path('nWiiRuntime/include/runtime/call_trace.h')
 ACTIVE='NWII_TRACE_SCOPE(0x'
 UNKNOWN='NWII_TRACE_UNKNOWN(target, ctx)'
+FATAL='NWII_TRACE_FATAL_UNKNOWN(target, 1)'
 CHANGES=(
     # Header emitter is shared by split and unsplit generated output.
     (r'    out << "#include <cstdlib>\n\n";',
@@ -35,6 +36,9 @@ CHANGES=(
      r'              << start_addr << std::dec << ": { NWII_TRACE_SCOPE(0x" << std::hex' + '\n' +
      r'              << std::uppercase << start_addr << std::dec << ", ctx, 1); " << hle_target' + '\n' +
      r'              << "(ctx); ctx.pc = ctx.lr; } break;\n";', 2),
+    # Fatal unknown-dispatch termination: retain std::exit semantics.
+    (r'    out << "                if (!found) std::exit(1);\n";',
+     r'    out << "                if (!found) NWII_TRACE_FATAL_UNKNOWN(target, 1);\n";', 1),
     # Unknown-dispatch cases in both split and unsplit generators.
     (r'    out << "            default: {\n";',
      r'    out << "            default: {\n";' + '\n' +
@@ -57,7 +61,7 @@ def install(root:Path, host:Path=HERE)->str:
     # A previous invocation must be byte-for-byte identical; never silently
     # accept an unrelated partial instrumentation or edited trace header.
     if ACTIVE in source:
-        if source.count(ACTIVE)!=4 or source.count(UNKNOWN)!=2 or not header.is_file() or header.read_text(encoding='utf-8')!=content:
+        if source.count(ACTIVE)!=4 or source.count(UNKNOWN)!=2 or source.count(FATAL)!=1 or not header.is_file() or header.read_text(encoding='utf-8')!=content:
             raise ValueError('source_modified')
         return 'already'
     if header.exists() or header.is_symlink() or 'NWII_TRACE_' in source:
@@ -67,7 +71,7 @@ def install(root:Path, host:Path=HERE)->str:
             raise ValueError('source_seam')
     for old,new,count in CHANGES:
         source=source.replace(old,new,count)
-    if source.count(ACTIVE)!=4 or source.count(UNKNOWN)!=2:
+    if source.count(ACTIVE)!=4 or source.count(UNKNOWN)!=2 or source.count(FATAL)!=1:
         raise ValueError('source_result')
     if not header.parent.is_dir() or header.parent.is_symlink():
         raise ValueError('source_layout')

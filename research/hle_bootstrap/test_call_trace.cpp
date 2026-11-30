@@ -34,6 +34,7 @@ int main(int argc,char** argv) {
     ctx.pc=0x80005000u;
     hle_function(ctx);
     if (std::strcmp(argv[1],"disabled")==0) NWII_TRACE_EXIT(0);
+    if (std::strcmp(argv[1],"fatal_unknown")==0) NWII_TRACE_FATAL_UNKNOWN(0x80008800u,7);
 #if defined(NWII_CALL_TRACE) && NWII_CALL_TRACE == 1
     if (std::strcmp(argv[1],"check")==0) {
         const auto& s=undercover::native_trace::state();

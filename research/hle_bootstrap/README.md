@@ -139,6 +139,13 @@ remain unchanged. The builder:
    If a process crashes before an explicit exit, the report may be absent.
    This must not be interpreted as a successful return.
 
+A fatal unknown-dispatch fallback is classified separately as
+`stop=unknown_dispatch` in the owner-private snapshot, without changing the
+generated dispatcher's `std::exit(1)` semantics or its exit code. This is
+verified by original-free enabled/disabled subprocess probes; it does not
+claim an original-game termination cause. Crash capture and guest stack
+walking remain separate, unverified proposals from the comparison branch.
+
 The cap is 24 initial events, 64 recent events, 128 first distinct functions,
 and 4096 unique function identities. The private file must be kept ephemeral,
 never uploaded as a public artifact or committed. It is not designed as a
