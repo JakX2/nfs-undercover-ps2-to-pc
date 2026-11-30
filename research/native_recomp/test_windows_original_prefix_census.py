@@ -8,6 +8,21 @@ from windows_success_callback_v1402 import CALLBACK
 from windows_success_alarm_v1401 import ALARM
 
 class OriginalPrefixCensus(unittest.TestCase):
+
+    def test_two_independent_callback_predicates_are_not_shadowed(self):
+        from windows_success_callback_v1402 import (
+            CALLBACK as V1095, callback_line_valid as old_callback,
+        )
+        from windows_success_ack_callback_v1462 import (
+            CALLBACK as V1180, callback_line_valid as new_callback,
+        )
+        self.assertIs(STAGES[2][1],old_callback)
+        self.assertIs(STAGES[-1][1],new_callback)
+        self.assertTrue(old_callback(V1095))
+        self.assertFalse(old_callback(V1180))
+        self.assertTrue(new_callback(V1180))
+        self.assertFalse(new_callback(V1095))
+
     def test_exact_chain_preserves_each_stage(self):
         rows=SUCCESS.splitlines()
         self.assertEqual(len(STAGES),13)

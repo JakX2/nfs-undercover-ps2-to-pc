@@ -26,7 +26,9 @@ from windows_success_rfi_v1440 import inspect as rfi, VECTOR
 from windows_success_dispatch_v1450 import inspect as dispatch, DISPATCH
 from windows_success_ack_v1460 import inspect as ack, ACK
 from windows_success_ack_helper_v1461 import inspect as helper, HELPER
-from windows_success_ack_callback_v1462 import inspect as ack_callback, callback_line_valid
+from windows_success_ack_callback_v1462 import (
+    inspect as ack_callback, callback_line_valid as ack_callback_line_valid,
+)
 
 # V1095 suffix and V1180 nested callback visits are original-label authenticated
 # bounded 1..256 values; all other terminals have exact byte witnesses.
@@ -43,7 +45,7 @@ STAGES = (
     ('v1450', DISPATCH, dispatch),
     ('v1460', ACK, ack),
     ('v1461', HELPER, helper),
-    ('v1462', callback_line_valid, ack_callback),
+    ('v1462', ack_callback_line_valid, ack_callback),
 )
 
 
