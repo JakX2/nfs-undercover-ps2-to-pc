@@ -50,3 +50,24 @@ owner results have passed independently.** After a genuine third-handler
 entry, further IOS/ACK and interrupt-return execution must still
 continue into original `OSInit`, `__start`, `main()` and resource/
 graphics initialization. None of those milestones is established here.
+
+
+## Longest authenticated original Windows prefix (read-only)
+
+The owner V1450 full-image driver now emits one `NATIVE_ORIGINAL_PREFIX` result
+in addition to its strict terminal verifier. The new
+`windows_original_prefix_census.py` uses only existing V1400, V1401, V1402,
+V1403, V1420, V1421, V1422, V1430, V1440 and V1450 same-process strict
+auditors. Each is applied to the **actual log prefix ending at its exact
+authenticated terminal marker**. This prevents a later crash, timeout,
+unrecognised service or failed witness from silently erasing an earlier
+completed guest-code prefix. Every later step must preserve the strict
+predecessor chain; a forged, duplicated or out-of-order marker cannot advance
+the certified stage.
+
+The result exposes only a fixed stage enum, an exit category, and whether the
+whole log terminated cleanly at that prefix. It never outputs original
+addresses, instruction words, symbols, register values, paths or private
+raw logs. `boot_verified=0` is unconditional. No original game execution or
+run is started by this source-only diagnostic. The original owner V1450 run
+continues to require an explicit `[v1450-owner-run]` trigger.

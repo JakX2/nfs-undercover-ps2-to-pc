@@ -71,6 +71,8 @@ on:
       - 'research/native_recomp/windows_success_rfi_full_build_v1440.py'
       - 'research/native_recomp/README_V1450_WINDOWS_THIRD_DISPATCH.md'
       - 'research/native_recomp/windows_success_dispatch_v1450.py'
+      - 'research/native_recomp/windows_original_prefix_census.py'
+      - 'research/native_recomp/test_windows_original_prefix_census.py'
       - 'research/native_recomp/test_windows_success_dispatch_v1450.py'
       - 'research/native_recomp/prepare_windows_success_dispatch_v1450.py'
       - 'research/native_recomp/test_windows_success_dispatch_owner_build_v1450.py'
@@ -149,6 +151,7 @@ jobs:
                               'test_windows_success_rfi_v1440.py',
                               'test_windows_success_rfi_owner_build_v1440.py',
                               'test_windows_success_dispatch_v1450.py',
+                              'test_windows_original_prefix_census.py',
                               'test_windows_success_dispatch_owner_build_v1450.py',
                               'test_v1029_third_transfer.py',
                               'test_v1042_transfer_abi_liveness.py')) {

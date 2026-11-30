@@ -852,6 +852,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         else:
             row,ok=audit_owner_start(raw,rc,scope)
         print(row,flush=True)
+        if owner_native_success_dispatch:
+            # Independently certify the longest completed original guest
+            # prefix, even when a later stage fails. No original data leaks.
+            import windows_original_prefix_census
+            print(windows_original_prefix_census.summary(raw,rc,launch_status['expired']),flush=True)
         if owner_native_success_time and not ok:
             # Diagnostic categories cannot authenticate OS-time execution.
             # Only fixed enums and bounded mismatch bits leave the owner job.
