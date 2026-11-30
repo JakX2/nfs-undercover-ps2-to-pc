@@ -25,3 +25,34 @@ Windows/Linux CI is source-only; it does not fetch original inputs,
 compile translated game functions, run owner-original games or upload
 artifacts. Future V1421 Windows original execution remains gated behind
 verified original V1401/V1402/V1403/V1420 successor returns.
+
+## Original-free one-pass owner lookup (source-tested, original owner pending)
+
+`generated_owner_index_v1421.py` indexes each staged generated
+`output_*.cpp` shard exactly once for native function declarations
+and the original pinned-emitter debug entry trace. V1119's six
+wireless/lock/callback owners are then found by dictionary lookup,
+instead of repeated regular-expression passes over all shards.
+The historical full C++ instruction/label audit and direct-call
+validation are unchanged. The index is never saved across a predecessor
+installer, because each stage can mutate the generated C++ tree.
+
+`test_generated_owner_index_v1421.py` independently reproduces the
+old `owns_root` + `entry_count` matching contract on 20 generated-like
+shards, verifies mixed-case function names and trace lines, and
+fail-closes on missing, duplicated, spoofed, noncanonical or malformed
+entries. A duplicate declaration with only one trace is refused
+earlier than before (it would otherwise fail at compilation).
+This **source-tested optimization** was promoted from the isolated
+experimental branch after the Windows and Ubuntu original-free audits
+passed. The currently running original V1421 owner job is pinned to an
+earlier commit, so its result cannot validate this optimization.
+No faster original-game build, correct guest execution or original V1421
+setter return is established until separately tested on the owner image.
+
+The experimental index is additionally restricted to the *actual*
+verified callback/wrapper/lock roots requested by V1119, with a bounded
+at-most-64-root construction contract. This avoids holding declarations
+for thousands of unrelated translated Wii functions in memory.
+The primary branch now contains the source-gated indexed installer, but
+no authenticated original Windows result has exercised that revision.
