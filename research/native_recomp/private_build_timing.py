@@ -12,8 +12,31 @@ import time
 
 # Only public, fixed identifiers, never original paths, symbols or images.
 TIMED_STAGES=frozenset((
-    'translator_config', 'translator_build', 'translation',
-    'startup_observer', 'native_config', 'native_build', 'native_execution',
+    'symbols',    'apply_psq_indexed_patch',    'apply_psq_estimate_and_gqr_v5',
+    'apply_verified_elf_spans_v6',    'apply_function_root_v443',    'apply_perf_sprs_v29',
+    'apply_hid_state_v18',    'apply_fpscr_v19',    'apply_l2cr_v20',
+    'apply_mtmsr_resume_v74',    'verify_perf_combo_v29',    'apply_hid4_continuous_v30',
+    'apply_exact_dispatch_v445',    'apply_cache_continuous_v39',    'apply_cache_trace_v44',
+    'apply_dcbz_v67',    'apply_cache_order_v456',    'apply_data_cache_invalidate_v532',
+    'apply_native_lowmem_v63',    'apply_syscall_pc_v26',    'apply_syscall_transfer_v461',
+    'apply_bat_registers_v65',    'native_tick_labels',    'exi_tick_labels',
+    'si_tick_labels',    'aram_tick_labels',    'bat_roots',
+    'report_table',    'si_roots',    'translator_config',
+    'translator_build',    'dol_equivalence',    'translation',
+    'startup_observer',    'external_observer',    'si_dispatch_observer',
+    'si_ack_observer',    'si_helper_observer',    'si_second_observer',
+    'si_nested_observer',    'si_os_leaf_observer',    'handler_return_observer',
+    'handler_time_observer',    'transfer_prefix_observer',    'transfer_return_observer',
+    'transfer_suffix_observer',    'alarm_return_observer',    'alarm_suffix_observer',
+    'callback_prefix_observer',    'callback_time_observer',    'callback_frontier_observer',
+    'wireless_wrapper_observer',    'wireless_write_observer',    'combined_callback_observer',
+    'handler_suffix_observer',    'handler_epilogue_observer',    'handler_dispatch_return_observer',
+    'scheduler_entry_observer',    'scheduler_return_observer',    'reschedule_entry_observer',
+    'reschedule_return_observer',    'rfi_context_bridge',    'native_rfi_observer',
+    'second_vector_observer',    'second_dispatch_observer',    'second_ack_observer',
+    'success_wireless_frontier_observer',    'external_translation_audit',    'dispatcher_epilogue_preflight',
+    'report_translation_audit',    'bat_translation_audit',    'strict_runtime_loader',
+    'native_config',    'native_build',    'native_execution',
 ))
 OUTCOMES=frozenset(('passed','failed','timeout','exception'))
 MAX_ELAPSED_MS=9_000_000

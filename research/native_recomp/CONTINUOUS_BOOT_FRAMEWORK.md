@@ -101,9 +101,12 @@ Before implementing any private object cache, use the default-off,
 independently authored `private_build_timing.py` wall-clock diagnostic.
 `UNDERCOVER_PRIVATE_BUILD_TIMING=1` makes the existing private Windows
 builder report sanitized `V426_WINDOWS_DURATION` records for
-`translator_config`, `translator_build`, `translation`,
-`startup_observer`, `native_config`, `native_build` and
-`native_execution`. Each includes a bounded integer elapsed time and
+all **74 explicitly allowlisted** named stages observed in the original
+V1420 owner log, plus `native_execution`. That includes original-game
+translation, every serial observer/patch stage, `native_config` and
+the combined `native_build`. Unknown stage strings are rejected so
+private symbols or paths cannot become public labels.
+Each record includes a bounded integer elapsed time and
 `passed|failed|timeout|exception` outcome. The code does not change any
 PPC instruction, guest runtime flag, translated file, compiler flag,
 execution timeout or build command; the original strict auditors remain

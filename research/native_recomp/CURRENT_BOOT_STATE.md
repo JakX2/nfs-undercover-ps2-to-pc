@@ -48,14 +48,19 @@ These are approximate elapsed wall times, not separate compiler/linker
 or CPU-time figures. Prioritize reducing repeated full generated-shard
 scans with strict semantic/invalidation tests.
 
-**One next original execution is authorized:** V1421 wireless
-setter/unlock return through the existing private Windows owner workflow,
-gated on Windows and Ubuntu source checks, not a new micro-workflow.
-The documentation commit tagged `[v1421-owner-run]` requests exactly
-one owner execution using the existing V1403/V1420 debug-call mode.
-[`149e50e`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/149e50e89d389cfa1187690b6e52593f1a0634b4)
-adds optional bounded private stage timing for that next run.
-**No V1421 original return may be claimed until its job terminates.**
+**Next authorized original execution:** V1421 wireless setter/unlock
+return through the existing private Windows owner workflow, gated on
+Windows and Ubuntu source checks. The first request
+[run #46506848554](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46506848554)
+failed its *Ubuntu original-free timing test*, because the test's mocked
+command did not populate `timeout_status['expired']`; the original
+owner job was **skipped**. [`adbc63b`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/adbc63b75a9efc921b7581cbc38b3d624b601de2)
+corrects only that mock. The next tagged commit requests exactly
+**one corrected V1421 owner job**, with unchanged guest code, strict
+auditor and verified V1403/V1420 debug-call mode. Default-off timing now
+covers all 74 public stage names seen in the original V1420 owner log,
+plus the native launch. **No V1421 original return can be claimed before
+its owner job completes.**
 
 ## Latest verified original Windows continuation
 

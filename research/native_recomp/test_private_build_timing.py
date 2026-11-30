@@ -32,6 +32,29 @@ class PrivateBuildTiming(unittest.TestCase):
                     driver.run_stage(stage,['fake'],Path(td),20)
             return output.getvalue(),runner.call_count
 
+
+    def test_all_74_original_observer_and_build_stages_have_fixed_labels(self):
+        # The authenticated original V1420 build emitted 74 named stage
+        # boundaries. The next owner run must measure all, not only its
+        # compile/link stage: observer stages dominate total turnaround.
+        critical=(
+            'startup_observer','success_wireless_frontier_observer',
+            'wireless_write_observer','wireless_wrapper_observer',
+            'second_ack_observer','native_rfi_observer',
+            'success_wireless_observer','native_build','translation',
+        )
+        self.assertTrue(set(critical).issubset(timing.TIMED_STAGES))
+        self.assertEqual(len(timing.TIMED_STAGES), 75)
+        with patch.dict(os.environ, {'UNDERCOVER_PRIVATE_BUILD_TIMING':'1'}):
+            for name in critical:
+                with self.subTest(stage=name):
+                    self.assertIsInstance(timing.begin(name),int)
+            for unsafe in ('0x80000000_observer',
+                           'private_path_observer',
+                           'guest_func_8000', 'x\\nowner_pc', 'fake_observer'):
+                with self.subTest(unsafe=unsafe):
+                    self.assertIsNone(timing.begin(unsafe))
+
     def test_selected_original_stages_emit_fixed_bounded_durations(self):
         for stage in timing.TIMED_STAGES - {'native_execution'}:
             with self.subTest(stage=stage):
