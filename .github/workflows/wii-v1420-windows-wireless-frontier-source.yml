@@ -18,6 +18,7 @@ on:
       - 'research/native_recomp/audit_v1114_postalarm_frontier.py'
       - 'research/native_recomp/wii_frontier_ordered_path_v1420.h'
       - 'research/native_recomp/test_frontier_ordered_path_v1420.cpp'
+      - 'research/native_recomp/test_callback_frontier_ordered_path_v1420.cpp'
       - 'research/native_recomp/test_frontier_ordered_path_v1420.py'
       - 'research/native_recomp/README_V1420_WINDOWS_WIRELESS_FRONTIER.md'
 permissions:
