@@ -10,6 +10,11 @@
      !defined(UNDERCOVER_V1095_PRIVATE_AFTER_ALARM))
 #error "Original V1402 callback compile activation missing"
 #endif
+#if defined(UNDERCOVER_V1403_EXPECT_TIME) && \
+    (!defined(UNDERCOVER_V1402_EXPECT_CALLBACK) || \
+     !defined(UNDERCOVER_V1103_PRIVATE_POSTALARM_TIME))
+#error "Original V1403 OS-time compile activation missing"
+#endif
 #ifdef UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE
 #include "wii_third_si_transfer_v1028.h"
 #ifdef UNDERCOVER_V1048_PRIVATE_THIRD_ALARM

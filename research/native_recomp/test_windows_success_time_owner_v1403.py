@@ -87,6 +87,25 @@ class WindowsTimeOwner(unittest.TestCase):
         self.assertLess(source.index('callback_activation_contract(generated,env,include_time=owner_native_success_time)'),
                         source.index("rc=command([exe,dol,config]"))
 
+    def test_v1403_native_compile_flag_and_private_time_guard(self):
+        src=inspect.getsource(build)
+        self.assertIn(' /DUNDERCOVER_V1402_EXPECT_CALLBACK=1',src)
+        self.assertIn(' /DUNDERCOVER_V1403_EXPECT_TIME=1',src)
+        self.assertIn("if owner_native_success_callback else ''",src)
+        self.assertIn("if owner_native_success_time else ''",src)
+        self.assertLess(src.index(" /DUNDERCOVER_V1402_EXPECT_CALLBACK=1"),
+                        src.index(" /DUNDERCOVER_V1403_EXPECT_TIME=1"))
+        runtime=(HERE/'wii_second_ack_live_v958.h').read_text(encoding='utf-8')
+        guard='#if defined(UNDERCOVER_V1403_EXPECT_TIME) && '
+        self.assertEqual(runtime.count(guard),1)
+        self.assertIn('!defined(UNDERCOVER_V1402_EXPECT_CALLBACK)',runtime)
+        self.assertIn('!defined(UNDERCOVER_V1103_PRIVATE_POSTALARM_TIME)',runtime)
+        self.assertIn('#error "Original V1403 OS-time compile activation missing"',runtime)
+        self.assertLess(runtime.index(guard),
+                        runtime.index('#ifdef UNDERCOVER_V1028_PRIVATE_THIRD_ROUTE'))
+        self.assertLess(runtime.index('#include "v958_private_second_ack.h"'),
+                        runtime.index(guard))
+
     def test_wrapper_requires_entire_same_process_owner_chain(self):
         src=inspect.getsource(owner.main)
         for marker in (

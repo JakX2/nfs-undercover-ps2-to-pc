@@ -52,3 +52,19 @@ environment flag. This is a fixed host-only refusal for a missing/malformed
 time route, not a game-execution witness. Original-free tests cover the
 missing/duplicate macro, disabled runtime flag, invalid extension flag and
 both pre-execution ordering seams. The V1402 owner mode remains unchanged.
+
+
+## Owner-native V1403 C++ compile contract (source-only, November 30)
+
+The original Windows C++ build now adds
+`UNDERCOVER_V1403_EXPECT_TIME=1` **only** when the V1403 owner mode is
+explicitly selected. The native runtime header, after including the
+privately composed predecessor metadata, rejects V1403 compilation
+unless both the V1402 callback expectation and the V1103 private OS-time
+macro are present. This complements the existing pre-CMake private
+macro and pre-launch environment checks. The standalone V1402 mode is
+unchanged. Source-only regression tests check this flag's mode gating,
+ordering and native preprocessor refusal. This is build integrity,
+**not** evidence that the original Wii callback or OS-time routine
+has executed on Windows. The V1402 original owner result is still
+required before a V1403 owner run is authorized.
