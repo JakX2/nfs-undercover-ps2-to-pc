@@ -78,6 +78,7 @@ on:
       - 'research/native_recomp/test_windows_success_ack_v1460.py'
       - 'research/native_recomp/README_V1460_WINDOWS_ACK.md'
       - 'research/native_recomp/prepare_v1169_third_ack.py'
+      - 'research/native_recomp/test_v1169_third_ack.py'
       - 'research/native_recomp/windows_original_prefix_census.py'
       - 'research/native_recomp/test_windows_original_prefix_census.py'
       - 'research/native_recomp/test_windows_success_dispatch_v1450.py'
