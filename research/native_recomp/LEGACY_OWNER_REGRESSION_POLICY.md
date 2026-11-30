@@ -44,3 +44,21 @@ categories are review aids, not authorization or an exhaustive proof
 of private behavior. Ordinary workflow names and fixed job/category
 labels are printed, never game inputs or secret values. The actual
 inventory must be reviewed before a primary push.
+
+
+## Inventory-confirmed additional legacy triggers
+
+The initial complete source inventory (46532021265, Windows/Ubuntu)
+found 25 potential workflow matches across 883 files and 22 changed
+paths. Six more historical original jobs were unconditionally eligible
+on matching primary pushes; they now require manual dispatch, the
+primary branch and the existing private-enable variable. V831's
+original preflight was unconditional even when its execution was
+explicitly gated: use the same existing dispatch/legacy-marker
+condition for both, preserving the original-free sanitizer checks
+and dependency order. Current tagged Windows SI and V1421–V1462
+workflows already have explicit authorization and are unchanged.
+
+These additional gates are a candidate only. The inventory is
+rerun after the new workflow changes to identify any remaining
+potential push side effects; no active runs are cancelled.

@@ -65,6 +65,39 @@ class HistoricalOwnerGateTests(unittest.TestCase):
         self.assertIn('WII_ORIGINAL_DOL_ID', fast)
         self.assertIn('if: always()', fast)
 
+    def test_inventory_discovered_legacy_jobs_are_explicit(self):
+        for file, owner in (
+            ('wii-native-private-boot.yml', 'original'),
+            ('wii-v142-sc-dispatch.yml', 'owner-sc-dispatch-v142'),
+            ('wii-v59-fast-check.yml', 'focused-owner-v59'),
+            ('wii-v60-fast-check.yml', 'focused-owner-v60'),
+            ('wii-v61-fast-check.yml', 'focused-owner-v61'),
+            ('wii-v84-second-ack.yml', 'focused-owner-v84'),
+        ):
+            with self.subTest(file=file):
+                source = (WORKFLOWS/file).read_text(encoding='utf-8')
+                self.assertIn('  workflow_dispatch:', source)
+                body = job(source, owner)
+                self.assertEqual(condition(body), MANUAL)
+                self.assertIn('WII_ORIGINAL_DOL_ID', body)
+        boot=(WORKFLOWS/'wii-native-private-boot.yml').read_text(encoding='utf-8')
+        self.assertIn('needs: syntax',job(boot,'original'))
+        self.assertNotRegex(job(boot,'syntax'),r'(?m)^    if:')
+
+    def test_v831_preflight_and_execution_have_identical_explicit_gate(self):
+        source=(WORKFLOWS/'wii-v831-callback-frontier.yml').read_text(encoding='utf-8')
+        pre=job(source,'owner-preflight')
+        exe=job(source,'owner-execution')
+        def folded(body):
+            return body.split('    if: >-\n',1)[1].split('    runs-on:',1)[0]
+        self.assertEqual(folded(pre),folded(exe))
+        for marker in ('workflow_dispatch','V839 launch live wireless frontier',
+                       'V856 launch live wireless wrapper','WII_GHIDRA_PRIVATE_ENABLED'):
+            self.assertIn(marker,folded(pre))
+        self.assertIn('needs: original-free',pre)
+        self.assertIn('needs: owner-preflight',exe)
+        self.assertNotRegex(job(source,'original-free'),r'(?m)^    if:')
+
     def test_current_owner_authorization_unchanged(self):
         source = (WORKFLOWS/'wii-v1421-windows-wireless-owner.yml').read_text(encoding='utf-8')
         body = job(source, 'owner-original-windows')
