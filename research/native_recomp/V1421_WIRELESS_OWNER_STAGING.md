@@ -139,3 +139,25 @@ these candidate installer changes. The primary branch already
 contains the historical launch policy: when promoting, transplant
 only the intended installer/test/timing deltas against current
 primary and preserve its newer evidence ledger.
+
+
+Both Windows and Ubuntu source jobs passed the three new installer
+index integrations and successor timing tests (46537280905).
+Local original-free lookup benchmark using exact committed helper
+blob 512c1c2cefc50e7846b7507fa1f03ea94bf94e00, 20 shards,
+10,000 synthetic functions, 11,540,000 bytes, three iterations per
+case and identical selected owners: three-root callback return
+0.3829s -> 0.1400s (2.74x), three-root handler return
+0.3966s -> 0.1308s (3.03x), twelve-root epilogue stress case
+1.5555s -> 0.1348s (11.54x). This is only ownership lookup
+throughput on synthetic text, not whole original preparation,
+and twelve roots is not an authenticated original epilogue count.
+
+The updated source-only push inventory found 31 possible matches,
+including unrelated V113/V114/V115 historical SC workflows:
+their broad *v113*, *v114*, *v115* globs also match the new
+four-digit installer names. Gate those three older owner jobs
+explicitly on manual dispatch, primary and existing private-enable,
+with their existing private input and cleanup steps unchanged.
+Source tests retain all existing manual coverage contracts.
+No current owner workflow, runtime or primary branch is changed.

@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   owner-sc-submit-v113:
-    if: vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

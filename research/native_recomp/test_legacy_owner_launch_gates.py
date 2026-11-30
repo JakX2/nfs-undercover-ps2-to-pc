@@ -68,6 +68,9 @@ class HistoricalOwnerGateTests(unittest.TestCase):
     def test_inventory_discovered_legacy_jobs_are_explicit(self):
         for file, owner in (
             ('wii-native-private-boot.yml', 'original'),
+            ('wii-v113-sc-transport-queue.yml', 'owner-sc-submit-v113'),
+            ('wii-v114-sc-flush-syscall.yml', 'owner-sc-flush-v114'),
+            ('wii-v115-sc-irq-disable.yml', 'owner-sc-disable-v115'),
             ('wii-v142-sc-dispatch.yml', 'owner-sc-dispatch-v142'),
             ('wii-v59-fast-check.yml', 'focused-owner-v59'),
             ('wii-v60-fast-check.yml', 'focused-owner-v60'),
