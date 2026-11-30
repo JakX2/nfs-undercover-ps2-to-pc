@@ -111,3 +111,37 @@ A zero exit is **zero_ambiguous** unless an independently instrumented
 deliberate-exit marker exists. Existing entry traces do not prove returns.
 Mid-function resumes and some HLE-overridden functions may be absent.
 Neither this trace nor any source-only tests prove an original-game boot.
+
+## In-process call tracer (`call_trace.h`, default off)
+
+Unlike the `[CALL]` log above, this records function **entry and leave**, HLE
+overrides, mid-function resumes and unknown dispatches, and says *why* the run
+stopped. It is compiled in only with `-DNWII_CALL_TRACE=1` and active only with
+`NWII_TRACE=1`; otherwise every macro is a no-op.
+
+- `apply_call_trace.py <nwii_root>` patches the pinned `recompiler.cpp` (exact
+  match, idempotent, fail-closed) and installs the header.
+  `apply_call_trace.py --rewrite-exits <generated_dir>` turns every
+  `std::_Exit(N)` in the generated tree into `NWII_TRACE_EXIT(N)`.
+- Stop kinds: `deliberate_exit` (an observer called `_Exit`; this removes the
+  "exit 0 is ambiguous" problem), `unknown_dispatch`, `crash`, `process_exit`.
+  The row `NATIVE_TRACE_STOP kind=deliberate_exit` is what `trace_calls.py` matches.
+- Bounded: head ring (`NWII_TRACE_HEAD`, 4096), tail ring (`NWII_TRACE_TAIL`,
+  65536), first-seen function table. Identical consecutive resumes (a guest spin
+  loop) are counted as `coalesced`, not stored, so a stall cannot flush history.
+- Private: `NWII_TRACE_OUT=<dir>` writes `trace_events.bin`, `trace_functions.bin`
+  and `trace_stop.txt` (registers, back-chain call frames). Stdout carries counts
+  only. `inproc_trace.py` turns stdout into one public line
+  (`NATIVE_INPROC_TRACE ... boot_verified=0`); its private report is refused
+  inside a git checkout.
+- Limits: `longjmp` skips LEAVE; the 19 built-in HLE names called directly are
+  not wrapped; crash dumping is not async-signal-safe; only the first guest
+  thread is traced. A "non-normal leave" is a function returning to the
+  dispatcher at a PC other than its entry LR (e.g. a yield).
+
+Tests: `g++ -std=c++20 -Wall -Wextra -Werror -DNWII_CALL_TRACE=1 -I research/hle_bootstrap research/hle_bootstrap/test_call_trace.cpp -o test_call_trace -pthread && ./test_call_trace`
+and `python3 -m unittest discover -s research/hle_bootstrap -p "test_*.py"`.
+
+**Status:** verified on a synthetic DOL only (real translator and runtime, Linux).
+Not yet wired into `windows_full_build_v426.py`, not built with MSVC, not run on
+the real game.
