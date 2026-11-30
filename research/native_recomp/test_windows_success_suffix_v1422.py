@@ -82,7 +82,7 @@ class WindowsSuccessSuffix(unittest.TestCase):
             SUCCESS.replace(ALARM,ALARM.replace(b'token=3',b'token=2')),
             SUCCESS.replace(CALLBACK,CALLBACK.replace(b'writes=8',b'writes=9')),
             SUCCESS.replace(TIME,TIME.replace(b'polls=1',b'polls=0')),
-            SUCCESS.replace(FRONTIER,FRONTIER.replace(b'visits=17',b'visits=4')),
+            SUCCESS.replace(FRONTIER,FRONTIER.replace(b'visits=23',b'visits=4')),
             SUCCESS.replace(WIRELESS,WIRELESS.replace(b'visits=66',b'visits=11')),
             SUCCESS.replace(WIRELESS,WIRELESS.replace(b'stores=12',b'stores=1')),
             SUCCESS.replace(WIRELESS,WIRELESS+b'\n'+WIRELESS),

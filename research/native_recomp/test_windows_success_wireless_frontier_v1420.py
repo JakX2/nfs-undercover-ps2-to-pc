@@ -15,8 +15,9 @@ from audit_v1031_third_transfer import RESULT as THIRD
 PREFIX=sample()+HANDOFF+b'\n'+ALARM+b'\n'+CALLBACK+b'\n'+TIME+b'\n'
 SUCCESS=PREFIX+FRONTIER+b'\n'
 FAULT=b'V1111_POSTALARM_FRONTIER_FAULT route=10 witness=1 stage=6'
-# Compact original-free instruction-effect fixture is NOT the original
-# code's 17-visit/3-write frontier. Never accept it as owner-game proof.
+# Compact original-free instruction-effect fixture is NOT the authentic
+# V1420 held-third-token route's observed 23-visit/3-write frontier.
+# The historical 17-visit expectation was NOT measured on this route.
 SYNTHETIC=b'V1111_POSTALARM_FRONTIER ordinal=3 visits=4 writes=1 zero_id=1 token=3 held=1 saved_fields=38 call_executed=0 boot_verified=0'
 
 
@@ -29,7 +30,7 @@ class WindowsSuccessWirelessFrontier(unittest.TestCase):
             'v1403_time_prefix_valid=1 original_wireless_frontier=1 '
             'wireless_call_executed=0 boot_verified=0')
         self.assertEqual(FRONTIER,
-            b'V1111_POSTALARM_FRONTIER ordinal=3 visits=17 writes=3 '
+            b'V1111_POSTALARM_FRONTIER ordinal=3 visits=23 writes=3 '
             b'zero_id=1 token=3 held=1 saved_fields=38 call_executed=0 '
             b'boot_verified=0')
         self.assertNotEqual(SYNTHETIC,FRONTIER)
@@ -47,7 +48,9 @@ class WindowsSuccessWirelessFrontier(unittest.TestCase):
             (SUCCESS,126,False,'other'),
             (SUCCESS,0,True,'timeout'),
             (PREFIX+SYNTHETIC+b'\n',0,False,'zero'),
-            (PREFIX+FRONTIER.replace(b'visits=17',b'visits=4')+b'\n',0,False,'zero'),
+            (PREFIX+FRONTIER.replace(b'visits=23',b'visits=4')+b'\n',0,False,'zero'),
+            # The historical count no longer authenticates this held route.
+            (PREFIX+FRONTIER.replace(b'visits=23',b'visits=17')+b'\n',0,False,'zero'),
             (PREFIX+FRONTIER.replace(b'writes=3',b'writes=1')+b'\n',0,False,'zero'),
             (PREFIX+FRONTIER.replace(b'ordinal=3',b'ordinal=5')+b'\n',0,False,'zero'),
             (PREFIX+FRONTIER.replace(b'token=3',b'token=2')+b'\n',0,False,'zero'),

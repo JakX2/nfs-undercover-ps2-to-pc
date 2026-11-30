@@ -15,13 +15,23 @@ prefix and V1403 original OS-time return **before** the exact existing
 `audit_v1114_postalarm_frontier.RESULT`. It accepts precisely one final
 V1111 original wireless setter *callsite*, not a wireless call return.
 
-**Do not conflate native synthetic and original instruction counts.** The
+**Do not conflate synthetic and original instruction counts.** The
 compact production-observer synthetic fixture reports four visits and one
-write. The separately authenticated original-code V1114 expectation is
-**17 visits and 3 writes**. V1420 explicitly rejects the synthetic record,
-modified visit/write counts, wrong channel or token, missing prerequisites,
-early duplicate/out-of-order markers, appended host chatter, nonzero exits
-and true host timeouts.
+write. The historical V1114 expectation was **17 visits and 3 writes**,
+but [its source notes](V1114_POSTALARM_FRONTIER_LAUNCH.md) explicitly did
+**not** claim that 17 was observed on the continuous held-third-token
+route. The first authenticated [V1420 original Windows execution
+#46489677335](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489677335)
+instead reported **23 visits, 3 writes, ordinal 3, zero ID and held
+token 3**. The C++ witness checks each visited PPC label against the
+authenticated 27-label original-code expectation and rejects unexpected
+register, memory, branch, tick and code identity. The old 17 was an
+overly narrow audit prediction, not a proven held-route limit. The strict
+read-only audit now requires **exactly 23**, rejects both 17 and the compact
+synthetic 4, and still rejects mismatched writes, channel, token,
+order, duplicates, appended host chatter, nonzero exits and timeouts.
+Until a new owner-original run finishes with the corrected auditor, record
+the callsite as *observed but not yet passed by the strict Windows gate*.
 
 If the later frontier fails, the auditor separately preserves a strictly
 validated `v1403_time_prefix_valid=1` if and only if the earlier original
@@ -148,3 +158,10 @@ the previously authenticated V1403 debug-call launch configuration,
 keeps strict native witness verification, cleans private output and
 never uploads proprietary game materials. Do not infer success from the
 source-only results or the request itself; avoid duplicate owner runs.
+
+
+### Authenticated owner V1420 execution result (November 30)
+
+[Original Windows retry #46489677335](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489677335), pinned `a835436e1dc682544e43489723f570067cf685ad`, **passed every installer stage**, translated the original Wii game, compiled and linked the full Windows PE, and executed from the owner launch. The exact V1403 time-prefix verifier passed. The native process exited zero and emitted `V1111_POSTALARM_FRONTIER ordinal=3 visits=23 writes=3 zero_id=1 token=3 held=1 saved_fields=38 call_executed=0 boot_verified=0`. The V1420 verifier rejected this otherwise coherent original witness because it expected the unobserved historical 17 visits. Result: `original_wireless_frontier=0`, `wireless_call_executed=0`, `V1420_WINDOWS_FAILED reason=launch_gate`. `V1403_WINDOWS_TIME_DIAG reason=time_extra` reflects an expected additional frontier row, not a separate OS-time fault. Native code reached the original callsite witness, but the strict V1420 completion gate **did not pass**.
+
+The corrected count is an exact regression-guard change based on the authenticated owner's output and the original-code witness's per-instruction identity checks; **do not** interpret it as arbitrary loosening of the callback's memory safety or an assertion that the wireless setter executed. Recheck source tests on Windows/Linux, then request at most one independently authorized owner-original rerun. No extra original game input, original PC, compiled guest code or raw private log is published here.

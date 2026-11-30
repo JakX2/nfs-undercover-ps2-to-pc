@@ -5,7 +5,7 @@ from pathlib import Path
 import audit_v1107_postalarm_time as time
 from audit_second_irq_output_v1016 import public_line
 prefix=time.prefix;alarm=prefix.alarm
-RESULT=b'V1111_POSTALARM_FRONTIER ordinal=3 visits=17 writes=3 zero_id=1 token=3 held=1 saved_fields=38 call_executed=0 boot_verified=0'
+RESULT=b'V1111_POSTALARM_FRONTIER ordinal=3 visits=23 writes=3 zero_id=1 token=3 held=1 saved_fields=38 call_executed=0 boot_verified=0'
 DIAG=rb'V1111_POSTALARM_FRONTIER ordinal=[35] visits=[1-9][0-9]? writes=[0-3] zero_id=[01] token=3 held=1 saved_fields=38 call_executed=0 boot_verified=0'
 FAULT=rb'V1111_POSTALARM_FRONTIER_FAULT route=(0|10|11) witness=[0-7] stage=[56]'
 TAGS=time.TAGS+(b'V1111_',b'V1114_')

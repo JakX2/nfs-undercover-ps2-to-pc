@@ -74,7 +74,7 @@ class WindowsSuccessWirelessReturn(unittest.TestCase):
             SUCCESS.replace(ALARM,ALARM.replace(b'token=3',b'token=2')),
             SUCCESS.replace(CALLBACK,CALLBACK.replace(b'writes=8',b'writes=9')),
             SUCCESS.replace(TIME,TIME.replace(b'polls=1',b'polls=0')),
-            SUCCESS.replace(FRONTIER,FRONTIER.replace(b'visits=17',b'visits=4')),
+            SUCCESS.replace(FRONTIER,FRONTIER.replace(b'visits=23',b'visits=4')),
             SUCCESS.replace(FRONTIER,FRONTIER.replace(b'writes=3',b'writes=1')),
             SUCCESS.replace(FRONTIER,FRONTIER+b'\n'+FRONTIER),
             SUCCESS.replace(FRONTIER,b'V1118_EARLY\n'+FRONTIER),
