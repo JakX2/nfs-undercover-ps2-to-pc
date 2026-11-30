@@ -226,3 +226,41 @@ not failure diagnoses: the former may be followed by a successful fallback.
 No original addresses, instruction bytes, stack trace, paths or private
 raw-log lines leave the owner runner. The existing strict guest witness
 verifiers remain the only execution authority.
+
+
+## Authenticated first V1403 native scope trace 46356138366 (November 30)
+
+[Original Windows run 46356138366](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46356138366)
+at its immutable early-tracer commit finished **failure** after authenticating the
+owner DOL/ELF, applying the original label installers, compiling and linking
+the translated image on Windows. The native process returned nonzero with:
+
+- \`NATIVE_SCOPE_TRACE status=absent boot_verified=0\`;
+- canonical V1400, V1401, V1402, V1403 witness cardinalities all zero;
+- \`NATIVE_ORIGINAL_PREFIX stage=none authenticated=0\`;
+- \`V1403_WINDOWS_TIME_DIAG reason=callback_cardinality\`.
+
+The absence of a private trace is **not** evidence that no translated Wii
+instructions ran. This one-shot invocation predates the subsequent
+generated-header \`std::_Exit\` rewriting fix, which covers inline
+owner-observer refusal sites.
+
+[Source-only commit 0a9eb9b](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/0a9eb9becf4c8b39067f13944afe58b3cead1f76)
+adds an original-free native integration regression: the real generated-exit
+rewriter patches a synthetic owner-style C++ header, then Windows/MSVC and
+Ubuntu/GCC compile and execute both traced and untraced variants. It checks
+unchanged exit code, bounded private active-frame capture when enabled, and
+no trace artifact when disabled. Both platforms passed
+[tracer CI 46361227015](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46361227015)
+and both source-gate platforms passed
+[V1403 CI 46361226871](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46361226871).
+No original image was executed by those source-only runs.
+
+**Next one-shot experiment:** The explicit \`[v1403-trace-run]\` marker on
+this documentation commit requests exactly one corrected-header,
+authenticated owner-original Windows V1403 trace through the existing
+source-gated workflow. It must not be interpreted as a passing original
+return, a continuous \`__start\` boot, \`main()\`, a frame or gameplay.
+Wait for that exact run's terminal result before requesting another private
+original execution. Keep private guest PCs, original data and generated
+game-code translations on the ephemeral runner.
