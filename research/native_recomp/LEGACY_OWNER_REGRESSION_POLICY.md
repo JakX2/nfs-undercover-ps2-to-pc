@@ -22,3 +22,11 @@ after current owner execution and the original-free gate checks have
 completed, with a branch lease. The motivation is to let new source
 changes be validated without accidentally scheduling these five older
 owner jobs; manual regression capability remains available.
+
+The first isolated Windows source test caught that the historical fast
+suite originally ran independently of synthetic-startup. Add that
+explicit dependency as well as the request marker, so a failed source
+check cannot initiate original execution. This deliberately serializes
+an explicitly requested historical regression behind source tests;
+ordinary source pushes still skip it. The current native Windows
+owner workflow remains unchanged.
