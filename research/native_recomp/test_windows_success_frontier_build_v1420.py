@@ -16,9 +16,11 @@ def fixture(root):
     d=root/'nWiiRuntime/include/undercover'
     d.mkdir(parents=True)
     for name in ('v831_private_callback_frontier.h',
-                 'wii_callback_frontier_v829.h',
-                 'wii_third_alarm_suffix_v1047.h'):
+                 'wii_callback_frontier_v829.h'):
         (d/name).write_text('#pragma once\n')
+    # Static V1047 suffix is authenticated after V1403's installer executes.
+    name='wii_third_alarm_suffix_v1047.h'
+    (d/name).write_text((HERE/name).read_text(encoding='utf-8'),encoding='utf-8')
     private=d/'v958_private_second_ack.h'
     private.write_text(a.THIRD_ROUTE+a.GATE+a.THIRD_MODE+
                        a.ALARM_MODE+a.CALLBACK_MODE+a.TIME_MODE)
@@ -49,20 +51,33 @@ class WindowsFrontierStage(unittest.TestCase):
             with patch.object(a,'preflight_time',return_value=None):
                 a.preflight(root,HERE)
                 for name in ('v831_private_callback_frontier.h',
-                             'wii_callback_frontier_v829.h',
-                             'wii_third_alarm_suffix_v1047.h'):
+                             'wii_callback_frontier_v829.h'):
                     p=d/name
                     p.unlink()
                     with self.assertRaisesRegex(ValueError,'Windows V1420 frontier predecessor'):
                         a.preflight(root,HERE)
                     p.write_text('#pragma once\n')
+                # V1047 must NOT be required until install_time has run.
+                suffix=d/'wii_third_alarm_suffix_v1047.h'
+                suffix.unlink()
+                a.preflight(root,HERE)
+                with self.assertRaisesRegex(ValueError,'Windows V1420 frontier predecessor'):
+                    a.validate_time(root,HERE)
+                suffix.write_text((HERE/suffix.name).read_text(encoding='utf-8'))
+                a.validate_time(root,HERE)
+                suffix.write_text('#pragma once\n')
+                with self.assertRaisesRegex(ValueError,'Windows V1420 frontier predecessor'):
+                    a.validate_time(root,HERE)
 
     def test_composes_v1403_then_v1113_with_exact_private_gate(self):
         with TemporaryDirectory() as td:
-            root=Path(td);_,private=fixture(root)
+            root=Path(td);d,private=fixture(root)
+            suffix=d/'wii_third_alarm_suffix_v1047.h'
+            suffix.unlink()
             order=[]
             def earlier(*args):
                 order.append('V1403')
+                suffix.write_text((HERE/suffix.name).read_text(encoding='utf-8'))
                 a.validate_time(root)
             def frontier(*args):
                 order.append('V1113')

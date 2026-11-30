@@ -31,9 +31,11 @@ def preflight(root: Path, host: Path=HERE) -> None:
         if key not in public:
             raise ValueError('Windows V1420 source contract')
     directory=root/'nWiiRuntime/include/undercover'
+    # V831 is staged by the existing Windows transfer predecessors.
+    # The V1047 suffix witness is installed by install_time() below.
+    # Requiring it here rejects the valid V1403 -> V1420 order.
     headers=('v831_private_callback_frontier.h',
-             'wii_callback_frontier_v829.h',
-             'wii_third_alarm_suffix_v1047.h')
+             'wii_callback_frontier_v829.h')
     if directory.is_symlink() or not directory.is_dir() or any(
             (directory/name).is_symlink() or
             not (directory/name).is_file() or
@@ -42,7 +44,7 @@ def preflight(root: Path, host: Path=HERE) -> None:
         raise ValueError('Windows V1420 frontier predecessor')
 
 
-def validate_time(root: Path) -> None:
+def validate_time(root: Path, host: Path=HERE) -> None:
     directory=root/'nWiiRuntime/include/undercover'
     private=directory/'v958_private_second_ack.h'
     if (directory.is_symlink() or not directory.is_dir() or
@@ -53,6 +55,16 @@ def validate_time(root: Path) -> None:
     required=(THIRD_MODE,ALARM_MODE,CALLBACK_MODE,TIME_MODE,GATE,THIRD_ROUTE)
     if any(flags.count(key)!=1 for key in required) or FRONTIER_MODE in flags:
         raise ValueError('Windows V1420 private identity')
+    # Only after V1403 has run is its exact V1047 suffix witness required.
+    # The underlying V1106 installer also checks this original-free
+    # public header identity during the preceding guest-code validation.
+    witness=directory/'wii_third_alarm_suffix_v1047.h'
+    reference=host/'wii_third_alarm_suffix_v1047.h'
+    if (witness.is_symlink() or not witness.is_file() or
+            witness.stat().st_size>1024*1024 or reference.is_symlink() or
+            not reference.is_file() or
+            witness.read_text(encoding='utf-8')!=reference.read_text(encoding='utf-8')):
+        raise ValueError('Windows V1420 frontier predecessor')
 
 
 def install(dol: bytes, elf: bytes, root: Path, host: Path=HERE) -> None:
@@ -61,7 +73,7 @@ def install(dol: bytes, elf: bytes, root: Path, host: Path=HERE) -> None:
         raise ValueError('Windows V1420 original input size')
     preflight(root,host)
     install_time(dol,elf,root,host)
-    validate_time(root)
+    validate_time(root,host)
     install_frontier(dol,elf,root,host)
 
 
