@@ -18,6 +18,8 @@ on:
       - 'research/native_recomp/prepare_v419_full_start.py'
       - 'research/native_recomp/test_v419_full_start.py'
       - 'research/native_recomp/test_observer_transport_v419.py'
+      - 'research/native_recomp/audit_upstream_trace_transport.py'
+      - 'research/native_recomp/test_upstream_trace_transport.py'
       - 'research/native_recomp/V1421_WIRELESS_OWNER_STAGING.md'
 permissions:
   contents: read
@@ -45,7 +47,23 @@ jobs:
                               'test_windows_success_wireless_build_v1421.py',
                               'test_generated_owner_index_v1421.py',
                               'test_v419_full_start.py',
-                              'test_observer_transport_v419.py')) {
+                              'test_observer_transport_v419.py',
+                              'test_upstream_trace_transport.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+      - name: Fetch pinned public translator for trace transport audit
+        if: github.ref == 'refs/heads/experiment/wii-observer-transport'
+        uses: actions/checkout@v4
+        with:
+          repository: BlackLineInteractive/NWiiRecomp
+          ref: 595f176f1d24cc54ff2e8389feed12d7fb553cc2
+          path: pinned-upstream
+          persist-credentials: false
+          submodules: false
+      - name: Audit all pinned translator and runtime trace-flag references
+        if: github.ref == 'refs/heads/experiment/wii-observer-transport'
+        shell: pwsh
+        run: |
+          python research/native_recomp/audit_upstream_trace_transport.py pinned-upstream
+          if ($LASTEXITCODE -ne 0) { exit 1 }

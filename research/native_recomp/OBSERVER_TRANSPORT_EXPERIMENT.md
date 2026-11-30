@@ -33,3 +33,21 @@ Next: source-only Windows/Linux test, then a separately authorized
 same-PE debug-off/on control with the same observer transport on,
 after the active V1421 retry finishes. Keep the primary branch and
 currently running owner revision unchanged until then.
+
+
+## Pinned upstream consumer census
+
+Both previous CI jobs actually executed the compiled flag matrix
+(Windows and Ubuntu; no compiler-based test skip). The explicit
+source review located seven matching reference lines in three files:
+the CPU context declarations, the debug gate/entry implementation,
+and the code emitter. Eight inspected core runtime/translator files
+had no additional consumers. To avoid treating that partial manual
+review as an exhaustive result, the existing isolated source matrix
+now checks out the public pinned NWiiRecomp revision and runs a
+read-only committed-tree grep census across both source directories.
+It refuses new, missing, duplicate, or changed reference lines and
+the wrong upstream revision. The seven-reference expected inventory
+must be confirmed by actual CI before claiming it is exhaustive.
+No original-game inputs are used. This does not inventory the project's
+composed generated-source patches or validate original execution.
