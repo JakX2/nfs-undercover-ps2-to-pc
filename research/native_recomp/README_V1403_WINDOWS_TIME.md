@@ -498,3 +498,30 @@ and Ubuntu V1403 source gates. This verifies independently authored
 fixtures only; it does not establish the cause of the original V1403
 refusal or extend the verified original boot frontier. Original run
 `46375166083` was still in progress when this check was recorded.
+
+## November 30: debug-call reproduction route after original three-control result
+
+[Authenticated original owner run 46375166083](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46375166083)
+finished **failure** for V1403 after native Windows translation, link and launch.
+Its three **same-original-PE** V1402 controls proved that the strict callback
+witness passes with `NWII_TRACE=0, NWII_TRACE_CALLS=1` but refuses
+`alarm_cardinality` both with `NWII_TRACE=1, NWII_TRACE_CALLS=0` and
+`NWII_TRACE=0, NWII_TRACE_CALLS=0`. The logged traced failures stopped in
+the bounded `owner_support` exit category, not the primary V1403 owner
+observer. This is a controlled correlation, not evidence that output timing or
+`std::cout` format side effects have been isolated, nor a V1403 success.
+
+A **default-off, push-only** `[v1403-debug-run]` owner gate now activates
+the existing `UNDERCOVER_NATIVE_TRACE_SUMMARY=1` feature, reproducing the
+previously successful V1402 debug-call configuration in an independently
+authenticated full V1403 owner image **without** C++ native scope tracing.
+Its existing exact `trace_calls.audit_view` filter removes only canonical
+preterminal pinned `[CALL]` rows; malformed and postterminal rows still
+fail strict original V1403 validation. Normal pushes and manually dispatched
+owner runs do not silently enable this diagnostic mode.
+
+**This staging/documentation is not an owner execution result.** A separate,
+explicitly tagged commit must request one owner-original run only after both
+original-free source gates are green. Any genuine V1403 success or failure
+must be judged by `windows_success_time_v1403.inspect` on that run, never
+by a synthetic trace or V1402 control.

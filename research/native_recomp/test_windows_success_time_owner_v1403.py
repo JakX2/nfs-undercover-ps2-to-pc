@@ -354,6 +354,34 @@ class WindowsTimeOwner(unittest.TestCase):
                 control(root/'owner.exe',root/'private.dol',root/'config.toml',
                         launch,flags,run=invalid_runner)
 
+    def test_original_v1403_debug_call_mode_reuses_v1402_launch_and_strict_audit(self):
+        # The authenticated same-PE controls passed V1402 only with the
+        # pinned debug-call runtime option. Re-run the *full* original time
+        # route with that opt-in; do not activate C++ scope tracing as well.
+        from unittest.mock import patch
+        from windows_full_build_v426 import native_call_trace_launch_flag
+        from trace_calls import audit_view
+        from windows_success_time_v1403 import inspect as time_inspect
+        from test_windows_success_time_v1403 import SUCCESS
+        with patch.dict('os.environ', {'UNDERCOVER_NATIVE_TRACE_SUMMARY': '1'}):
+            self.assertEqual(native_call_trace_launch_flag(False,False),'1')
+            self.assertEqual(native_call_trace_launch_flag(False,True),'0')
+            self.assertEqual(native_call_trace_launch_flag(True,False),'0')
+        with patch.dict('os.environ', {'UNDERCOVER_NATIVE_TRACE_SUMMARY': '0'}):
+            self.assertEqual(native_call_trace_launch_flag(False,False),'0')
+        # A real pinned-runtime canonical call trace may be interleaved before
+        # the final terminal, but any continued entry after it is a failure.
+        line=(b'[CALL] 0x8000403C lr=0x8000401C '
+              b'r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x0 '
+              b'r13=0x0 r1=0x80000000')
+        self.assertTrue(time_inspect(audit_view(
+            line+b'\n'+SUCCESS.replace(b'V1103_POSTALARM_TIME_RETURN',
+                                        line+b'\nV1103_POSTALARM_TIME_RETURN')),0)[1])
+        self.assertFalse(time_inspect(audit_view(
+            SUCCESS+line+b'\n'),0)[1])
+        self.assertFalse(time_inspect(audit_view(
+            SUCCESS+b'[CALL] corrupted\n'),0)[1])
+
     def test_owner_gate_is_private_default_off_and_cleans_up(self):
         flow=(HERE.parents[1]/'.github/workflows/wii-v1403-windows-time-owner.yml').read_text(encoding='utf-8')
         for marker in (
@@ -361,6 +389,8 @@ class WindowsTimeOwner(unittest.TestCase):
             "vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'",
             "contains(github.event.head_commit.message, '[v1403-owner-run]')",
             "contains(github.event.head_commit.message, '[v1403-trace-run]')",
+            "contains(github.event.head_commit.message, '[v1403-debug-run]')",
+            "UNDERCOVER_NATIVE_TRACE_SUMMARY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[v1403-debug-run]') && '1' || '0' }}",
             "UNDERCOVER_NATIVE_TRACE_CAPTURE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[v1403-trace-run]') && '1' || '0' }}",
             'test_native_call_trace.py', 'test_native_call_trace_owner.py',
             'cancel-in-progress: false',
