@@ -74,16 +74,26 @@ def sources(generated:Path)->tuple[Path,...]:
         raise ValueError('generated_root')
     runtime=generated/'nWiiRuntime'
     if (runtime/'src').is_dir() and (runtime/'include/runtime/call_trace.h').is_file():
-        source_dir=runtime/'src'
+        native_runtime=runtime
     elif (runtime/'nWiiRuntime/src').is_dir() and (runtime/'nWiiRuntime/include/runtime/call_trace.h').is_file():
-        source_dir=runtime/'nWiiRuntime/src'
+        native_runtime=runtime/'nWiiRuntime'
     else:
         raise ValueError('generated_runtime')
+    source_dir=native_runtime/'src'
+    include_dir=native_runtime/'include'
+    if any(p.is_symlink() for p in (native_runtime,source_dir,include_dir)):
+        raise ValueError('generated_runtime')
+    tracer=include_dir/'runtime/call_trace.h'
     shards=sorted(generated.glob('output_*.cpp'))
     main=generated/'main_output.cpp'
     if not shards or not main.is_file():
         raise ValueError('generated_shards')
-    return tuple(shards+[main]+sorted(source_dir.rglob('*.cpp')))
+    # Most owner-original early refusal paths are inline C++ headers, not
+    # .cpp implementations. Excluding call_trace.h itself is mandatory:
+    # rewriting its own std::_Exit would recursively call the trace wrapper.
+    headers=[p for p in sorted(include_dir.rglob('*.h')) if p!=tracer]
+    sources=sorted(source_dir.rglob('*.cpp'))
+    return tuple(shards+[main]+sources+headers)
 
 
 def install(generated:Path)->int:

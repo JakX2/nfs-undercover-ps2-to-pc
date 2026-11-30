@@ -81,11 +81,21 @@ jobs:
           # The bare synthetic DOL has no owner observer. Give the exit
           # patch one original-free explicit-stop site without weakening
           # its fail-closed contract for real owner images.
+          cat > "$tmp/generated/nWiiRuntime/include/runtime/native_trace_exit_fixture.h" <<'EOF'
+          #pragma once
+          #include <cstdlib>
+          inline void synthetic_header_stop() { std::_Exit(9); }
+          EOF
           cat > "$tmp/generated/nWiiRuntime/src/core/native_trace_exit_fixture.cpp" <<'EOF'
+          #include "runtime/native_trace_exit_fixture.h"
           #include <cstdlib>
           void synthetic_explicit_stop() { std::_Exit(7); }
           EOF
           python research/hle_bootstrap/apply_generated_exit_trace.py "$tmp/generated"
+          grep -q 'NWII_TRACE_EXIT(9)' \
+            "$tmp/generated/nWiiRuntime/include/runtime/native_trace_exit_fixture.h"
+          grep -q 'std::_Exit(code)' \
+            "$tmp/generated/nWiiRuntime/include/runtime/call_trace.h"
           for macro in 0 1; do
             for source in "$tmp/generated"/output_*.cpp "$tmp/generated/main_output.cpp" "$tmp/generated/nWiiRuntime/src/core/native_trace_exit_fixture.cpp"; do
               g++ -std=c++20 -fsyntax-only -DNWII_CALL_TRACE="$macro" \

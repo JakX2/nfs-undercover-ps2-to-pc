@@ -53,14 +53,23 @@ class NativeTrace(unittest.TestCase):
             runtime=root/'nWiiRuntime'
             (runtime/'src/core').mkdir(parents=True)
             (runtime/'include/runtime').mkdir(parents=True)
-            (runtime/'include/runtime/call_trace.h').write_text('#pragma once\n')
+            tracer=runtime/'include/runtime/call_trace.h'
+            tracer.write_text('#pragma once\nvoid trace_exit_wrapper(){std::_Exit(99);}\n')
+            header=runtime/'include/undercover/native_original_free_observer.h'
+            header.parent.mkdir(parents=True)
+            header.write_text('#pragma once\nvoid observer(){std::_Exit(9);}\n')
             shard=root/'output_0.cpp'
             main=root/'main_output.cpp'
             core=runtime/'src/core/guest.cpp'
             shard.write_text('void a(){std::_Exit(0);}\n')
             main.write_text('void b(){}\n')
             core.write_text('void c(){std::_Exit(7);}\n')
-            self.assertEqual(exits.install(root),2)
+            self.assertEqual(exits.install(root),3)
+            self.assertIn('NWII_TRACE_EXIT(9)',header.read_text())
+            self.assertIn('#include "runtime/call_trace.h"',header.read_text())
+            # The tracer must NEVER rewrite its own stop wrapper.
+            self.assertIn('std::_Exit(99)',tracer.read_text())
+            self.assertNotIn('NWII_TRACE_EXIT(',tracer.read_text())
             self.assertIn('#include "runtime/call_trace.h"',shard.read_text())
             self.assertIn('NWII_TRACE_EXIT(0)',shard.read_text())
             self.assertIn('NWII_TRACE_EXIT(7)',core.read_text())

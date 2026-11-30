@@ -128,8 +128,10 @@ Set `UNDERCOVER_NATIVE_TRACE_CAPTURE=1` in an explicitly authorized existing
 owner runner environment to opt in. Ordinary builds and synthetic owner builds
 remain unchanged. The builder:
 1. Applies the fail-closed emitter patch to its ephemeral pinned source tree.
-2. Rewrites native `std::_Exit` calls **after** applying the existing observer
-   installers; the final exit code remains unchanged.
+2. Rewrites native `std::_Exit` calls in both generated C++ units and
+   generated runtime/owner **headers** after applying the existing observers.
+   The tracer's own `runtime/call_trace.h` is deliberately excluded to avoid
+   self-recursion; the final exit code remains unchanged.
 3. Compiles the generated executable with `NWII_CALL_TRACE=1`, launches with
    `NWII_TRACE=1` and `NWII_TRACE_CALLS=0`, and saves the bounded report in
    the private launch directory (`NWII_TRACE_OUT`).
