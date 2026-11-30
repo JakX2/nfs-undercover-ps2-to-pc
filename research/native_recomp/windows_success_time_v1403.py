@@ -45,6 +45,78 @@ def inspect(raw: bytes, rc: int, timed_out: bool=False) -> tuple[str,bool]:
     )
 
 
+# Refusal-only V1403 diagnostics. These never decide whether execution passed.
+# Capture only small decimal witness counts; refuse all other marker shapes.
+TIME_FIELD_SHAPE = re.compile(
+    rb'V1103_POSTALARM_TIME_RETURN original_return=1 leaves=([0-9]{1,3}) '
+    rb'system_visits=([0-9]{1,3}) leaf_visits=([0-9]{1,3}) '
+    rb'polls=([0-9]{1,3}) reads=([0-9]{1,3}) offset=1 token=3 '
+    rb'held=1 saved_fields=38 continuation_executed=0 boot_verified=0'
+)
+
+
+def refusal_category(raw: bytes, rc: int, timed_out: bool=False) -> str:
+    """Fixed public failure category, never an alternative to inspect()."""
+    if (type(raw) is not bytes or len(raw)>MAX_LOG or type(rc) is not int or
+            type(timed_out) is not bool):
+        raise ValueError('Windows V1403 diagnostic input')
+    rows=raw.splitlines()
+    occurrences=[i for i,line in enumerate(rows) if line==CALLBACK]
+    if len(occurrences)!=1:
+        return 'callback_cardinality'
+    i=occurrences[0]
+    if any(line.startswith(BEFORE_FORBIDDEN) for line in rows[:i]):
+        return 'early_time'
+    _,callback_valid=inspect_callback(b'\n'.join(rows[:i+1])+b'\n',0,False)
+    if not callback_valid:
+        return 'callback_prefix'
+    tail=rows[i+1:]
+    if timed_out:
+        return 'timeout'
+    if any(line.startswith(b'V1103_POSTALARM_TIME_FAULT') for line in tail):
+        return 'time_fault'
+    if rc!=0:
+        return 'nonzero_exit'
+    if not tail:
+        return 'time_absent'
+    if any(line.startswith(b'V1103_POSTALARM_TIME_RETURN') and line!=TIME for line in tail):
+        return 'time_metadata'
+    if TIME in tail:
+        return 'time_extra'
+    if any(line.startswith(b'[CALL] ') for line in tail):
+        return 'trace_tail'
+    return 'other_tail'
+
+
+def time_metadata_mask(raw: bytes, rc: int, timed_out: bool=False) -> int:
+    """Bounded mismatch bits: leaves=1, system=2, leaf=4, polls=8, reads=16, shape=32."""
+    if (type(raw) is not bytes or len(raw)>MAX_LOG or type(rc) is not int or
+            type(timed_out) is not bool):
+        raise ValueError('Windows V1403 metadata input')
+    if rc!=0 or timed_out:
+        return 0
+    rows=raw.splitlines()
+    occurrences=[i for i,line in enumerate(rows) if line==CALLBACK]
+    if len(occurrences)!=1:
+        return 0
+    i=occurrences[0]
+    if any(line.startswith(BEFORE_FORBIDDEN) for line in rows[:i]):
+        return 0
+    _,ok=inspect_callback(b'\n'.join(rows[:i+1])+b'\n',0,False)
+    if not ok:
+        return 0
+    tail=rows[i+1:]
+    if len(tail)!=1 or not tail[0].startswith(b'V1103_POSTALARM_TIME_RETURN '):
+        return 32
+    match=TIME_FIELD_SHAPE.fullmatch(tail[0])
+    if match is None:
+        return 32
+    counts=tuple(map(int,match.groups()))
+    expected=(3,25,18,1,3)
+    return sum(1<<j for j,(actual,wanted) in enumerate(zip(counts,expected))
+               if actual!=wanted)
+
+
 def diagnostic(line: bytes) -> bool:
     return type(line) is bytes and (
         callback_diagnostic(line) or line==TIME or FAULT.fullmatch(line) is not None

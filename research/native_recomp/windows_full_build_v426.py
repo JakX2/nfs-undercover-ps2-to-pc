@@ -852,6 +852,16 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         else:
             row,ok=audit_owner_start(raw,rc,scope)
         print(row,flush=True)
+        if owner_native_success_time and not ok:
+            # Diagnostic categories cannot authenticate OS-time execution.
+            # Only fixed enums and bounded mismatch bits leave the owner job.
+            from windows_success_time_v1403 import refusal_category as time_refusal_category, time_metadata_mask
+            reason=time_refusal_category(raw,rc,launch_status['expired'])
+            print('V1403_WINDOWS_TIME_DIAG reason='+reason+
+                  ' boot_verified=0',flush=True)
+            if reason=='time_metadata':
+                mask=time_metadata_mask(raw,rc,launch_status['expired'])
+                print(f'V1403_WINDOWS_TIME_FIELDS mismatch_mask={mask} boot_verified=0',flush=True)
         if owner_native_success_callback and not owner_native_success_time and not ok:
             # Original-free bounded classification only; inspect() remains
             # authoritative and no malformed/guest-origin row is printed.

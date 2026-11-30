@@ -2,7 +2,7 @@
 """Original-free Windows V1403 same-process OS-time callback witness mutations."""
 import unittest
 from windows_startup_scope_v434 import MAX_LOG
-from windows_success_time_v1403 import inspect,diagnostic,TIME
+from windows_success_time_v1403 import inspect,diagnostic,TIME,refusal_category,time_metadata_mask
 from windows_success_callback_v1402 import CALLBACK
 from windows_success_alarm_v1401 import ALARM,HANDOFF
 from test_windows_success_third_v1400 import sample
@@ -74,6 +74,84 @@ class WindowsSuccessTime(unittest.TestCase):
                 row,ok=inspect(raw,0)
                 self.assertFalse(ok)
                 self.assertIn('v1402_callback_prefix_valid=0 ',row)
+
+
+    def test_refusal_reasons_and_exact_count_mismatch_bits(self):
+        # No raw guest fields or private addresses may appear in public results.
+        corruptions=(
+            (b'leaves=3',b'leaves=4',1),
+            (b'system_visits=25',b'system_visits=24',2),
+            (b'leaf_visits=18',b'leaf_visits=17',4),
+            (b'polls=1',b'polls=2',8),
+            (b'reads=3',b'reads=4',16),
+            (b'original_return=1',b'original_return=0',32),
+        )
+        for before,after,mask in corruptions:
+            with self.subTest(field=before):
+                self.assertIn(before,TIME)
+                altered=TIME.replace(before,after)
+                self.assertNotEqual(TIME,altered)
+                raw=PREFIX+altered+b'\n'
+                self.assertFalse(inspect(raw,0)[1])
+                self.assertEqual(refusal_category(raw,0),'time_metadata')
+                self.assertEqual(time_metadata_mask(raw,0),mask)
+        self.assertEqual(time_metadata_mask(SUCCESS,0),0)
+        self.assertEqual(time_metadata_mask(PREFIX,0),32)
+        self.assertEqual(time_metadata_mask(PREFIX,0,True),0)
+        fault=b'V1103_POSTALARM_TIME_FAULT route=7 witness=2 stage=3'
+        cases=(
+            (PREFIX,0,False,'time_absent'),
+            (PREFIX+fault+b'\n',126,False,'time_fault'),
+            (SUCCESS+b'EXTRA\n',0,False,'time_extra'),
+            (PREFIX+b'[CALL] malformed\n',0,False,'trace_tail'),
+            (PREFIX+b'BAD\n',0,False,'other_tail'),
+            (PREFIX,0,True,'timeout'),
+            (PREFIX,126,False,'nonzero_exit'),
+            (SUCCESS.replace(b'changed=0',b'changed=1'),0,False,'callback_prefix'),
+            (TIME+b'\n'+PREFIX,0,False,'early_time'),
+            (TIME+b'\n',0,False,'callback_cardinality'),
+        )
+        for raw,rc,expired,reason in cases:
+            with self.subTest(reason=reason):
+                self.assertEqual(refusal_category(raw,rc,expired),reason)
+                self.assertNotIn('0x',reason)
+        for args in ((b'',0,'false'),('str',0,False),(b'',1.0,False),
+                     (b'',0,0),(b'x'*(MAX_LOG+1),0,False)):
+            with self.subTest(input=str(args)[:40]):
+                with self.assertRaises(ValueError):
+                    refusal_category(*args)
+                with self.assertRaises(ValueError):
+                    time_metadata_mask(*args)
+
+    def test_witness_and_build_diagnostics_are_original_free(self):
+        from pathlib import Path
+        import inspect as introspect
+        from audit_v1107_postalarm_time import RESULT
+        from windows_full_build_v426 import build
+        self.assertEqual(TIME,RESULT)
+        witness=(Path(__file__).with_name('wii_callback_time_v810.h')
+                 .read_text(encoding='utf-8'))
+        native=(Path(__file__).with_name('wii_second_ack_live_v958.h')
+                .read_text(encoding='utf-8'))
+        host=introspect.getsource(build)
+        for token in ('time_visits_!=25u','cursor_!=3u','++leaf_visits_',
+                      '++polls_','++reads_'):
+            self.assertIn(token,witness)
+        for token in ('V1103_POSTALARM_TIME_RETURN original_return=1',
+                      't.cursor()','t.time_visits()','t.leaf_visits()',
+                      't.polls()','t.reads()'):
+            self.assertIn(token,native)
+        for token in ('if owner_native_success_time and not ok:',
+                      'V1403_WINDOWS_TIME_DIAG reason=',
+                      'V1403_WINDOWS_TIME_FIELDS mismatch_mask=',
+                      "reason=='time_metadata'"):
+            self.assertIn(token,host)
+        self.assertLess(host.index("row,ok=inspect_success_time(raw,rc"),
+                        host.index('if owner_native_success_time and not ok:'))
+
+    def test_predecessor_count_mutation_cannot_be_a_noop(self):
+        self.assertIn(b'writes=8',CALLBACK)
+        self.assertNotEqual(CALLBACK,CALLBACK.replace(b'writes=8',b'writes=9'))
 
     def test_source_workflow_is_original_free(self):
         from pathlib import Path

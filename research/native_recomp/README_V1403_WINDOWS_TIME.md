@@ -68,3 +68,8 @@ ordering and native preprocessor refusal. This is build integrity,
 **not** evidence that the original Wii callback or OS-time routine
 has executed on Windows. The V1402 original owner result is still
 required before a V1403 owner run is authorized.
+
+
+## Bounded original Windows V1403 refusal diagnostics (November 30)
+
+The V1403 Windows owner driver now emits a fixed `V1403_WINDOWS_TIME_DIAG reason=... boot_verified=0` row **only on failed strict V1403 audits**. Categories distinguish missing/corrupt callback proof, premature time rows, missing time events, malformed time metadata, time faults, nonzero exits, timeouts, call-trace tails and other unexpected tails. When metadata differs, a second bounded `V1403_WINDOWS_TIME_FIELDS mismatch_mask=N boot_verified=0` reports only field disagreement bits: 1=leaves, 2=system visits, 4=leaf visits, 8=polls, 16=reads and 32=other marker shape. No raw fields, original addresses, code, paths or private logs are printed. The existing strict `inspect()` remains the only verifier; these diagnostics cannot turn failure into success. Original-free regressions validate both field counts and the native/host witness wiring. V1403 original execution still requires the preceding authenticated V1402 Windows callback result and a separate explicit owner trigger.
