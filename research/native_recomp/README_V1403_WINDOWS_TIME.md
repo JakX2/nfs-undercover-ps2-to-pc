@@ -315,3 +315,26 @@ divergence lies at or before the callback boundary rather than a proven
 OS-time instruction failure. This experiment is original-free in CI and
 executes original code only inside the existing authenticated owner workflow
 on an explicitly opted-in traced failure.
+
+
+### Public-source exit-site provenance for the next failed original trace
+
+The corrected original V1403 run 46361473234 produced a **real** private
+native trace: 16,678 entries, 16,695 scope leaves, 20 resumes, zero unknown
+dispatches and an explicit nonzero stop with a three-deep native C++ scope.
+All V1400 through V1403 success markers were absent. This is diagnostic
+native execution, not authenticated progress to guest OS time.
+
+The trace instrumentation now assigns a unique 1-based lexical stop-site
+ordinal to each genuine `std::_Exit` call in the **public**
+`wii_second_ack_live_v958.h` observer, without assigning ordinals
+to proprietary generated game code or runtime implementation files. It
+preserves the original exit code and source semantics. The owner-private
+report contains the ordinal before its private original PCs/frames.
+`NATIVE_TRACE_OWNER_SITE` exposes only source class
+(owner observer or other), a bounded *public observer* ordinal and a small
+exit-code category (126 / 83 / zero / other / normal process exit).
+No guest addresses, registers, symbol names or full trace leave the
+authenticated runner. Original-free C++ compilation tests exercise both
+traced and untraced instrumentation paths. The strict original V1403
+witness remains the success authority, and provenance is never boot proof.

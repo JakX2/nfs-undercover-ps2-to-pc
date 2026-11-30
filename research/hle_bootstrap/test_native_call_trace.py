@@ -73,7 +73,7 @@ class NativeTrace(unittest.TestCase):
             self.assertIn('std::_Exit(0)',shard.read_text())
             header.write_text('#pragma once\nvoid observer(){std::_Exit(9);}\n')
             self.assertEqual(exits.install(root,require_owner=True),3)
-            self.assertIn('NWII_TRACE_EXIT(9)',header.read_text())
+            self.assertIn('NWII_TRACE_EXIT_SITE(1,9)',header.read_text())
             self.assertIn('#include "runtime/call_trace.h"',header.read_text())
             # The tracer must NEVER rewrite its own stop wrapper.
             self.assertIn('std::_Exit(99)',tracer.read_text())
@@ -108,6 +108,26 @@ class NativeTrace(unittest.TestCase):
         self.assertEqual(rewritten.count('NWII_TRACE_EXIT('),1)
         with self.assertRaisesRegex(ValueError,'generated_comment'):
             exits.rewrite_native_exits('/* unterminated std::_Exit(3)')
+
+    def test_owner_exit_sites_are_stable_public_source_ordinals(self):
+        src=('void a(){std::_Exit(4);}\n'
+             '// std::_Exit(99)\n'
+             'const char* q="std::_Exit(98)";\n'
+             'void b(){std::_Exit(0);}\n')
+        owner,count=exits.rewrite_native_exits(src,owner_sites=True)
+        self.assertEqual(count,2)
+        self.assertIn('NWII_TRACE_EXIT_SITE(1,4)',owner)
+        self.assertIn('NWII_TRACE_EXIT_SITE(2,0)',owner)
+        self.assertIn('// std::_Exit(99)',owner)
+        self.assertIn('"std::_Exit(98)"',owner)
+        ordinary,n=exits.rewrite_native_exits(src)
+        self.assertEqual(n,2)
+        self.assertIn('NWII_TRACE_EXIT(4)',ordinary)
+        self.assertNotIn('NWII_TRACE_EXIT_SITE',ordinary)
+        for flag in ('true',None,1):
+            with self.subTest(flag=flag),self.assertRaisesRegex(
+                    ValueError,'generated_owner_site_mode'):
+                exits.rewrite_native_exits(src,owner_sites=flag)
 
     def test_compile_and_execute_bounded_original_free_native_trace(self):
         with tempfile.TemporaryDirectory() as td:
@@ -172,6 +192,7 @@ class NativeTrace(unittest.TestCase):
             self.assertTrue(private.is_file())
             nested=private.read_text(encoding='utf-8')
             self.assertIn('stop=explicit_nonzero code=17',nested)
+            self.assertIn('owner_exit_site=0',nested)
             self.assertIn('last=enter depth=1',nested)
             self.assertIn('frame0=0x80006000',nested)
             private.unlink()
@@ -240,7 +261,7 @@ class NativeTrace(unittest.TestCase):
             self.assertEqual(exits.install(root,require_owner=True),1)
             patched=header.read_text(encoding='utf-8')
             self.assertTrue(patched.startswith('#include "runtime/call_trace.h"\n'))
-            self.assertIn('NWII_TRACE_EXIT(23)',patched)
+            self.assertIn('NWII_TRACE_EXIT_SITE(1,23)',patched)
             self.assertNotIn('std::_Exit(23)',patched)
             self.assertIn('std::_Exit(code)',tracer.read_text(encoding='utf-8'))
             cmake=root/'CMakeLists.txt'
@@ -282,6 +303,7 @@ class NativeTrace(unittest.TestCase):
                     if expected:
                         report=private.read_text(encoding='utf-8')
                         self.assertIn('stop=explicit_nonzero code=23',report)
+                        self.assertIn('owner_exit_site=1',report)
                         self.assertIn('last=enter depth=1',report)
                         self.assertIn('frame0=0x80006000',report)
                         private.unlink()

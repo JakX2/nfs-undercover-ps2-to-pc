@@ -58,7 +58,7 @@ struct State {
 
     // Only the owner-private path receives addresses. The directory is
     // provided by the ephemeral CI work folder and removed by its cleanup.
-    void snapshot(const char* why, int code) noexcept {
+    void snapshot(const char* why, int code, unsigned owner_site=0u) noexcept {
         try {
             std::unique_lock<std::mutex> guard(lock,std::try_to_lock);
             if (!guard.owns_lock()) return;
@@ -84,6 +84,10 @@ struct State {
                         static_cast<unsigned long long>(resumes),
                         static_cast<unsigned long long>(coalesced.load()),
                         static_cast<unsigned long long>(unknown),last,active_depth);
+                    // Site ordinals come ONLY from the owner-authored PUBLIC
+                    // observer header. The private frame addresses below
+                    // are never copied into CI or a public diagnostic.
+                    std::fprintf(f,"owner_exit_site=%u\n",owner_site);
                     auto emit=[&](const char* part, const Event& e) {
                         std::fprintf(f,"%s seq=%llu kind=%u addr=0x%08x pc=0x%08x lr=0x%08x\n",
                             part,static_cast<unsigned long long>(e.sequence),e.kind,e.address,e.pc,e.lr);
@@ -181,8 +185,9 @@ inline void unknown(std::uint32_t target,Context& ctx) {
     previous.valid=false;
     record(UNKNOWN,target,ctx.pc,ctx.lr);
 }
-[[noreturn]] inline void stop_and_exit(int code) noexcept {
-    if (enabled()) state().snapshot(code==0?"explicit_zero":"explicit_nonzero",code);
+[[noreturn]] inline void stop_and_exit(int code,unsigned owner_site=0u) noexcept {
+    if (enabled()) state().snapshot(code==0?"explicit_zero":"explicit_nonzero",
+                                    code,owner_site);
     std::_Exit(code);
 }
 } // namespace undercover::native_trace
@@ -192,8 +197,10 @@ inline void unknown(std::uint32_t target,Context& ctx) {
 #define NWII_TRACE_UNKNOWN(target, context) \
     ::undercover::native_trace::unknown((target),(context))
 #define NWII_TRACE_EXIT(code) ::undercover::native_trace::stop_and_exit((code))
+#define NWII_TRACE_EXIT_SITE(site,code) ::undercover::native_trace::stop_and_exit((code),(site))
 #else
 #define NWII_TRACE_SCOPE(address, context, hle) ((void)0)
 #define NWII_TRACE_UNKNOWN(target, context) ((void)0)
 #define NWII_TRACE_EXIT(code) std::_Exit((code))
+#define NWII_TRACE_EXIT_SITE(site,code) std::_Exit((code))
 #endif

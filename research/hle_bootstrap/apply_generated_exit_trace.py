@@ -12,6 +12,7 @@ import re
 
 OLD='std::_Exit('
 NEW='NWII_TRACE_EXIT('
+OWNER_NEW='NWII_TRACE_EXIT_SITE('
 INCLUDE='#include "runtime/call_trace.h"\n'
 MAX_SIZE=64*1024*1024
 MAX_SITES=20_000
@@ -20,8 +21,10 @@ MAX_SITES=20_000
 TOKEN=re.compile(r'R"|//|/\*|["\x27]|std::_Exit\(')
 
 
-def rewrite_native_exits(source:str)->tuple[str,int]:
-    """Rewrite only C++ calls, never occurrences in literals or comments."""
+def rewrite_native_exits(source:str,owner_sites:bool=False)->tuple[str,int]:
+    """Rewrite C++ calls only. Stable ordinals are public-observer-only."""
+    if type(owner_sites) is not bool:
+        raise ValueError('generated_owner_site_mode')
     sites=[]
     skip_until=0
     for hit in TOKEN.finditer(source):
@@ -62,8 +65,9 @@ def rewrite_native_exits(source:str)->tuple[str,int]:
             sites.append(at)
     if not sites:return source,0
     chunks=[];start=0
-    for at in sites:
-        chunks.extend((source[start:at],NEW))
+    for ordinal,at in enumerate(sites,1):
+        replacement=(OWNER_NEW+str(ordinal)+',' if owner_sites else NEW)
+        chunks.extend((source[start:at],replacement))
         start=at+len(OLD)
     chunks.append(source[start:])
     return ''.join(chunks),len(sites)
@@ -109,8 +113,8 @@ def install(generated:Path,require_owner:bool=False)->int:
             raise ValueError('generated_source')
         old=path.read_text(encoding='utf-8')
         if OLD not in old:continue
-        if NEW in old:raise ValueError('generated_partial')
-        new,count=rewrite_native_exits(old)
+        if NEW in old or OWNER_NEW in old:raise ValueError('generated_partial')
+        new,count=rewrite_native_exits(old,owner_sites=path in owners)
         if not count:continue
         found+=count
         if found>MAX_SITES:raise ValueError('generated_sites')
@@ -128,12 +132,13 @@ def install(generated:Path,require_owner:bool=False)->int:
         if observer not in changes or not changes[observer][1]:
             raise ValueError('generated_owner_observer')
         instrumented=changes[observer][0]
-        if NEW not in instrumented or rewrite_native_exits(instrumented)[1]:
+        if OWNER_NEW not in instrumented or rewrite_native_exits(instrumented)[1]:
             raise ValueError('generated_owner_observer')
     # Preflight all destination files before modifying even one file.
     for path,(data,count) in changes.items():
         original=path.read_text(encoding='utf-8')
-        if data.count(NEW)!=original.count(NEW)+count:
+        marker=OWNER_NEW if path in owners else NEW
+        if data.count(marker)!=original.count(marker)+count:
             raise ValueError('generated_result')
     for path,(data,_) in changes.items():
         path.write_text(data,encoding='utf-8')

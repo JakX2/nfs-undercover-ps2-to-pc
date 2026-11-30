@@ -10,7 +10,8 @@ import unittest
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'native_recomp'))
-from windows_full_build_v426 import build,native_scope_trace_public
+from windows_full_build_v426 import (build,native_scope_trace_public,
+                                    native_scope_owner_site_public)
 import apply_host_main_trace as host_main
 
 
@@ -159,6 +160,52 @@ class OwnerTraceContract(unittest.TestCase):
                                 +b'stop=explicit_zero code=0 entries=1 leaves=1 hle=0 resumes=0 coalesced=0 unknown=0 ')
             self.assertEqual(native_scope_trace_public(launch),
                              'NATIVE_SCOPE_TRACE status=invalid boot_verified=0')
+
+
+    def test_owner_site_classification_is_bounded_and_redacted(self):
+        with tempfile.TemporaryDirectory() as td:
+            launch=Path(td)
+            private=launch/'native_trace.private.txt'
+            self.assertEqual(native_scope_owner_site_public(launch),
+                             'NATIVE_TRACE_OWNER_SITE status=absent boot_verified=0')
+            header='PRIVATE OWNER TRACE. Never publish or upload.\n'
+            base=('stop=explicit_nonzero code={code} entries=12 leaves=11 '
+                  'hle=1 resumes=9 coalesced=5000 unknown=2 '
+                  'last=enter depth=3\n')
+            for code,site,expected in (
+                (126,7,'source=owner_observer ordinal=7 code_class=code_126'),
+                (83,1,'source=owner_observer ordinal=1 code_class=code_83'),
+                (5,0,'source=other ordinal=0 code_class=other_nonzero'),
+            ):
+                with self.subTest(code=code,site=site):
+                    private.write_text(header+base.format(code=code)+
+                                       f'owner_exit_site={site}\n'
+                                       'frame0=0x80004000\n')
+                    row=native_scope_owner_site_public(launch)
+                    self.assertIn(expected,row)
+                    self.assertTrue(row.endswith('boot_verified=0'))
+                    self.assertNotIn('0x',row)
+                    self.assertNotIn('frame',row)
+            for raw in (
+                header+base.format(code=126)+'owner_exit_site=20001\n',
+                header+base.format(code=126)+'owner_exit_site=-1\n',
+                header+base.format(code=126)+'owner_exit_site=7 guest_pc=0x80004000\n',
+                header+base.format(code=126),
+            ):
+                private.write_text(raw)
+                self.assertEqual(native_scope_owner_site_public(launch),
+                                 'NATIVE_TRACE_OWNER_SITE status=invalid boot_verified=0')
+            private.write_text(header+
+                'stop=normal_process_exit code=-1 entries=12 leaves=11 '
+                'hle=0 resumes=0 coalesced=0 unknown=0 last=leave depth=0\n'
+                'owner_exit_site=3\n')
+            self.assertEqual(native_scope_owner_site_public(launch),
+                             'NATIVE_TRACE_OWNER_SITE status=invalid boot_verified=0')
+            private.write_text(header+
+                'stop=normal_process_exit code=-1 entries=12 leaves=11 '
+                'hle=0 resumes=0 coalesced=0 unknown=0 last=leave depth=0\n'
+                'owner_exit_site=0\n')
+            self.assertIn('code_class=host',native_scope_owner_site_public(launch))
 
     def test_trace_is_not_a_boot_verifier(self):
         src=inspect.getsource(build)

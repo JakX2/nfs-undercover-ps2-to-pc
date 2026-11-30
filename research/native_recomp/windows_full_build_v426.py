@@ -129,6 +129,47 @@ def native_scope_trace_public(launch:Path)->str:
         return prefix+'status=invalid boot_verified=0'
 
 
+
+def native_scope_owner_site_public(launch:Path)->str:
+    """Fixed provenance of an explicit stop, never an address or symbol.
+
+    A positive ordinal indexes only the public owner-observer *source*,
+    not an original-game PC, function or generated translator artifact.
+    """
+    prefix='NATIVE_TRACE_OWNER_SITE '
+    status=native_scope_trace_public(launch)
+    if status=='NATIVE_SCOPE_TRACE status=absent boot_verified=0':
+        return prefix+'status=absent boot_verified=0'
+    if not status.startswith('NATIVE_SCOPE_TRACE status=ok '):
+        return prefix+'status=invalid boot_verified=0'
+    try:
+        private=launch/'native_trace.private.txt'
+        with private.open('rb') as f:
+            heading=f.readline(80).rstrip(b'\r\n')
+            row=f.readline(256).rstrip(b'\r\n')
+            site=f.readline(64).rstrip(b'\r\n')
+        if heading!=b'PRIVATE OWNER TRACE. Never publish or upload.':
+            raise ValueError('private_heading')
+        match=re.fullmatch(rb'owner_exit_site=([0-9]{1,5})',site)
+        stop=re.match(rb'^stop=(explicit_zero|explicit_nonzero|normal_process_exit) code=(-?[0-9]{1,11}) ',row)
+        if match is None or stop is None:
+            raise ValueError('private_site_shape')
+        ordinal=int(match.group(1))
+        mode,raw_code=stop.groups()
+        code=int(raw_code)
+        if (ordinal>20000 or (ordinal and mode==b'normal_process_exit') or
+                (ordinal and code<0)):
+            raise ValueError('private_site_value')
+        kind=('host' if mode==b'normal_process_exit' else
+              'zero' if code==0 else
+              'code_126' if code==126 else
+              'code_83' if code==83 else 'other_nonzero')
+        source='owner_observer' if ordinal else 'other'
+        return (prefix+'status=ok source='+source+' ordinal='+str(ordinal)+
+                ' code_class='+kind+' boot_verified=0')
+    except (OSError,ValueError,UnicodeError):
+        return prefix+'status=invalid boot_verified=0'
+
 def one(s,old,new):
     if s.count(old)!=1 or new in s:raise BuildError('source_seam')
     return s.replace(old,new,1)
@@ -386,6 +427,7 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
     # Only a fixed reason category and binary evidence leave the runner.
     # Addresses, stage logs and translated original code remain private.
     print('V1403_CONTROL_'+native_scope_trace_public(control),flush=True)
+    print('V1403_CONTROL_'+native_scope_owner_site_public(control),flush=True)
     return ('V1403_WINDOWS_CALLBACK_CONTROL same_image=1 trace=1 '
             f'time_disabled=1 verified={int(ok)} reason={reason} '
             'boot_verified=0')
@@ -973,6 +1015,8 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
     raw=(launch/'private.log').read_bytes()
     if trace_capture:
         print(native_scope_trace_public(launch),flush=True)
+        if owner_native_success_time:
+            print(native_scope_owner_site_public(launch),flush=True)
     # Do not let NWiiRecomp [CALL] instrumentation alter exact guest-witness
     # ordering. Keep the original raw file exclusively for private diagnosis;
     # strip only canonical pinned-runtime trace rows from the audit view.
