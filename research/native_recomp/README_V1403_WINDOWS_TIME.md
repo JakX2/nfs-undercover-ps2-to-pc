@@ -132,3 +132,31 @@ ensure the V1403 original-only workflow stays explicitly gated.
 
 A fresh authenticated V1403 Windows execution is needed after these
 diagnostics pass their source-only Windows and Ubuntu CI gates.
+
+## Expanded fixed early-exit classification and owner retry
+
+The first failed V1403 private run exited before its canonical V1402
+callback terminal; no time-return milestone was claimed. The next
+authenticated original Windows owner experiment is now explicitly
+gated by the `[v1403-owner-run]` marker and source gates.
+
+The advisory `V1403_WINDOWS_EXIT_CENSUS` recognizes early ACK invalid
+and shared-time refusal families without printing any original
+registers, counts, addresses, symbols or instruction bytes. Its
+`fault_mask` carries source-defined categorical bits only:
+
+- 1: inactive V1402 owner callback gate
+- 2: second ACK rejection
+- 4: shared-time rejection
+- 8: original post-alarm OS-time rejection
+- 16: original post-alarm callback rejection
+- 32: original fifth-alarm rejection
+- 64: third SI-transfer rejection
+- 128: held epilogue rejection
+- 256: SI-frontier rejection
+
+A combined generic ACK and specific shared-time refusal is preserved
+as `fault=multiple fault_mask=6`, not mistaken for original progress.
+All raw witnesses remain private. Canonical guest marker counts are
+saturated at two and remain advisory. The strict V1403 same-process
+auditor alone determines whether execution is accepted.

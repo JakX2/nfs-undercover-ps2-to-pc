@@ -35,6 +35,8 @@ class WindowsOriginalFaultCensus(unittest.TestCase):
         samples=(
             (b'V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0','callback_gate'),
             (b'V1103_POSTALARM_TIME_FAULT route=7 witness=2 stage=3','os_time'),
+            (b'V958_ACK_INVALID kind=1 stage=2 reason=7 call_reason=1 visits=10','second_ack'),
+            (b'V989_SHARED_REFUSAL guard=1 frame=1 depth=1 visits=20','shared_time'),
             (b'V1095_AFTER_ALARM_FAULT route=7 prefix=1 stage=1','callback'),
             (b'V1048_THIRD_ALARM_FAULT route=5 alarm=1 queue=3 stage=2','alarm'),
             (b'V1151_HELD_EPILOGUE_FAULT stage=8 reason=1 epilogue=3 reentry=9',
@@ -50,7 +52,13 @@ class WindowsOriginalFaultCensus(unittest.TestCase):
         row=profile(b'V1095_AFTER_ALARM_FAULT bad=0x80000000\n'+
                     b'V1103_POSTALARM_TIME_FAULT bad=0x80000000\n',126)
         self.assertIn('fault=multiple',row)
+        self.assertNotIn('fault_mask=0',row)
         self.assertNotIn('0x',row)
+        dual=profile(PREFIX+b'V989_SHARED_REFUSAL guard=1 frame=0 depth=0 visits=4\n'
+                     +b'V958_ACK_INVALID kind=1 stage=2 reason=7 call_reason=1 visits=10\n',126)
+        self.assertIn('fault=multiple',dual)
+        self.assertIn('fault_mask=6',dual)
+        self.assertNotIn('guard=',dual)
         self.assertIn('fault=none',profile(b'sensitive-guest-pc=0x80000000\n',126))
 
     def test_exit_classes_and_bounded_input(self):

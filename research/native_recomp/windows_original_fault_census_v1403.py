@@ -17,6 +17,8 @@ from windows_success_time_v1403 import TIME
 # native progress, even when their shape resembles an authentic guest witness.
 FAULTS=(
     (b'V1402_CALLBACK_INACTIVE compiled=1 env=0 boot_verified=0','callback_gate'),
+    (b'V958_ACK_INVALID ','second_ack'),
+    (b'V989_SHARED_REFUSAL ','shared_time'),
     (b'V1103_POSTALARM_TIME_FAULT ','os_time'),
     (b'V1095_AFTER_ALARM_FAULT ','callback'),
     (b'V1048_THIRD_ALARM_FAULT ','alarm'),
@@ -42,11 +44,15 @@ def profile(raw:bytes, rc:int, timed_out:bool=False)->str:
         if (row==needle if needle.endswith(b' boot_verified=0') else row.startswith(needle))
     }
     fault=next(iter(families)) if len(families)==1 else 'multiple' if families else 'none'
+    # Indices are public source-defined category slots, never guest fields.
+    # Preserve simultaneous low-level + shared-time rejects without printing
+    # their private counters or register state.
+    fault_mask=sum(1<<i for i,(_,name) in enumerate(FAULTS) if name in families)
     status='timeout' if timed_out else 'zero' if rc==0 else (
         'exception' if rc<0 or rc>=0xc0000000 else 'other')
     return (
         f'V1403_WINDOWS_EXIT_CENSUS '
         f'v1400={third} v1401={alarm} v1402={callback} v1403={observed_time} '
-        f'fault={fault} exit={status} raw_present={int(bool(raw))} '
+        f'fault={fault} exit={status} fault_mask={fault_mask} raw_present={int(bool(raw))} '
         f'boot_verified=0'
     )
