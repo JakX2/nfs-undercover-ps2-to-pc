@@ -347,3 +347,35 @@ failure. The Linux owner-header check now expects
 `NWII_TRACE_EXIT_SITE(1,126)`. Non-owner runtime exits still use the
 original `NWII_TRACE_EXIT` macro. The CI checker and explicit workflow
 contract regression test were updated together before any private rerun.
+
+
+## One authenticated V1403 native trace with same-image V1402 control
+
+November 30 follow-up to completed owner-original run
+`46361473234`: that prior run linked the native PE and captured
+16,678 native function entries / 16,695 scope leaves / 20 resumes before
+an explicit nonzero stop. It did **not** authenticate V1400-V1403.
+Original V1402 remains an independently verified earlier milestone.
+
+This source-only head has passed the corrected trace workflow
+`46366722723` (Windows and Ubuntu) and V1403 owner source gates
+`46366722519` (Windows and Ubuntu). The now-tested opt-in
+launch performs only these two observations when V1403 fails:
+
+1. Report the first explicit stop's *public observer* exit-site ordinal
+   and exit-code category, without any guest PC or proprietary source.
+2. Run the same compiled original native image in one fresh process with
+   only the V1103 OS-time continuation runtime flag disabled. Audit its
+   callback using the strict original V1402 verifier. Keep previous flags,
+   traces, hardware profiles and linked image unchanged.
+
+A successful V1402 control does **not** verify V1403. A failed
+V1402 control identifies a problem at/before the callback under the same
+translated/traced runtime. The control cannot replace genuine game-code
+execution, must not synthesize original game behavior, and must not run
+outside the single authenticated owner job. No game executables,
+translated code or raw original traces are uploaded or checked in.
+
+The explicit trace marker on this documentation-only commit requests
+**one** owner-original CI run after the successful source gates. No
+additional original tasks or periodic jobs are to be created.
