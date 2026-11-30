@@ -379,3 +379,24 @@ translated code or raw original traces are uploaded or checked in.
 The explicit trace marker on this documentation-only commit requests
 **one** owner-original CI run after the successful source gates. No
 additional original tasks or periodic jobs are to be created.
+
+
+### Two V1402 controls on a failed V1403 trace
+
+Authenticated V1403 trace 46367007919 failed with the same 16,678 native
+entries / 16,695 scope leaves / 20 resumes and explicit nonzero stop both
+when V1103 was active and in the separately verified V1402 callback
+control with the V1103 runtime flag disabled. Neither emitted any accepted
+V1400+ witness. The stop arose outside the specially indexed owner header.
+
+The next single failure-only owner comparison retains one identical
+original native executable and original input but runs *two* cleanly
+isolated V1402 callback controls: `trace=1` (same
+instrumentation as V1403) and `trace=0` (no native C++
+scope recording), both without the V1103 runtime time flag. The
+existing V1402 strict callback auditor verifies each control separately.
+If only the untraced control passes, the C++ scope trace is implicated.
+If both fail, the newer compiled image, launch environment or earlier
+observer integration must be investigated. Neither control authorizes V1403
+or boot success. All original logs and generated images remain in owner
+scratch and are cleaned after the job.

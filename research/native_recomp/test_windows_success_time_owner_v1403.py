@@ -181,10 +181,66 @@ class WindowsTimeOwner(unittest.TestCase):
                 self.assertNotIn('private.dol',public.getvalue())
                 self.assertNotIn('0x8000',public.getvalue())
 
+
+    def test_same_image_untraced_callback_control_is_independent(self):
+        # This control isolates whether an opted-in native C++ scope trace
+        # perturbs the original guest execution before the V1402 callback.
+        from test_windows_success_callback_v1402 import SUCCESS
+        flags={
+            'NWII_TRACE':'1', 'NWII_TRACE_CALLS':'0',
+            'UNDERCOVER_V1103_POSTALARM_TIME':'1',
+            'UNDERCOVER_V1095_AFTER_ALARM':'1',
+            'UNDERCOVER_V1048_THIRD_ALARM':'1',
+            'UNDERCOVER_V1400_SUCCESS_THIRD':'1',
+        }
+        with TemporaryDirectory() as td:
+            root=Path(td);launch=root/'launch';launch.mkdir()
+            exe=root/'owner.exe';dol=root/'private.dol';config=launch/'config.toml'
+            observed=[]
+            def fake_run(args,log,deadline,*,env,cwd,timeout_status):
+                observed.append((args,dict(env),cwd))
+                log.write_bytes(SUCCESS)
+                timeout_status['expired']=False
+                return 0
+            from io import StringIO
+            from contextlib import redirect_stdout
+            buf=StringIO()
+            before=flags.copy()
+            with redirect_stdout(buf):
+                first=trace_v1402_callback_control(
+                    exe,dol,config,launch,flags,run=fake_run)
+                second=trace_v1402_callback_control(
+                    exe,dol,config,launch,flags,run=fake_run,
+                    trace_enabled=False)
+            self.assertEqual(flags,before)
+            self.assertIn('trace=1 time_disabled=1 verified=1 reason=matched',first)
+            self.assertIn('trace=0 time_disabled=1 verified=1 reason=matched',second)
+            self.assertEqual(len(observed),2)
+            for args,env,cwd in observed:
+                self.assertEqual(args,[exe,dol,config])
+                self.assertNotIn('UNDERCOVER_V1103_POSTALARM_TIME',env)
+                self.assertEqual(env['NWII_TRACE_OUT'],str(cwd))
+                self.assertEqual(env['NWII_TRACE_CALLS'],'0')
+                self.assertEqual(env['UNDERCOVER_V1400_SUCCESS_THIRD'],'1')
+            self.assertEqual(observed[0][1]['NWII_TRACE'],'1')
+            self.assertEqual(observed[1][1]['NWII_TRACE'],'0')
+            self.assertEqual(observed[0][2],launch/'v1402-control')
+            self.assertEqual(observed[1][2],launch/'v1402-control-untraced')
+            self.assertIn('V1403_CONTROL_NATIVE_SCOPE_TRACE status=absent',buf.getvalue())
+            self.assertNotIn('private.dol',buf.getvalue())
+            self.assertNotIn('0x8000',buf.getvalue())
+            for wrong in ('yes',0,None):
+                with self.subTest(wrong=wrong),self.assertRaisesRegex(
+                        BuildError,'v1403_control_activation'):
+                    trace_v1402_callback_control(
+                        exe,dol,config,launch,flags,run=fake_run,
+                        trace_enabled=wrong)
+
     def test_v1402_control_only_runs_in_traced_failed_v1403(self):
         src=inspect.getsource(build)
         self.assertIn('if owner_native_success_time and not ok and trace_capture:',src)
         self.assertIn('trace_v1402_callback_control(',src)
+        self.assertIn('exe,dol,config,launch,env,trace_enabled=False)',src)
         self.assertLess(src.index('row,ok=inspect_success_time(raw,rc'),
                         src.index('if owner_native_success_time and not ok and trace_capture:'))
         self.assertLess(src.index('if owner_native_success_time and not ok and trace_capture:'),

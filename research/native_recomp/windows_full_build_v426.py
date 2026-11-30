@@ -385,15 +385,17 @@ def native_call_trace_launch_flag(synthetic: bool, trace_capture: bool) -> str:
 
 def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
                                  launch:Path,env:dict[str,str],
-                                 run=command)->str:
+                                 run=command,trace_enabled:bool=True)->str:
     """Compare V1402 against failed V1403 in one original traced PE.
 
     This is only an optional, failure-only private owner diagnostic. It
     removes the runtime V1103 extension flag from a fresh child process,
-    preserving every other compiled function, ABI observer and trace flag.
+    preserving the compiled executable, original and previous ABI observer.
+    Only the explicitly requested native-scope trace bit may also differ.
     A successful control DOES NOT authenticate V1403 or the game boot.
     """
-    if (not all(isinstance(p,Path) for p in (exe,dol,config,launch)) or
+    if (type(trace_enabled) is not bool or
+            not all(isinstance(p,Path) for p in (exe,dol,config,launch)) or
             not isinstance(env,dict) or
             env.get('NWII_TRACE')!='1' or
             env.get('NWII_TRACE_CALLS')!='0' or
@@ -401,13 +403,14 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
             env.get('UNDERCOVER_V1095_AFTER_ALARM')!='1' or
             env.get('UNDERCOVER_V1048_THIRD_ALARM')!='1'):
         raise BuildError('v1403_control_activation')
-    control=launch/'v1402-control'
+    control=launch/('v1402-control' if trace_enabled else 'v1402-control-untraced')
     if control.exists() or control.is_symlink():
         raise BuildError('v1403_control_replay')
     control.mkdir()
     flags=env.copy()
     flags.pop('UNDERCOVER_V1103_POSTALARM_TIME')
-    flags.update(NWII_TRACE_OUT=str(control),USERPROFILE=str(control),
+    flags.update(NWII_TRACE='1' if trace_enabled else '0',
+                 NWII_TRACE_OUT=str(control),USERPROFILE=str(control),
                  HOME=str(control))
     timed={}
     rc=run([exe,dol,config],control/'private.log',20,env=flags,
@@ -428,9 +431,9 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
     # Addresses, stage logs and translated original code remain private.
     print('V1403_CONTROL_'+native_scope_trace_public(control),flush=True)
     print('V1403_CONTROL_'+native_scope_owner_site_public(control),flush=True)
-    return ('V1403_WINDOWS_CALLBACK_CONTROL same_image=1 trace=1 '
-            f'time_disabled=1 verified={int(ok)} reason={reason} '
-            'boot_verified=0')
+    return ('V1403_WINDOWS_CALLBACK_CONTROL same_image=1 '
+            f'trace={int(trace_enabled)} time_disabled=1 '
+            f'verified={int(ok)} reason={reason} boot_verified=0')
 
 def optional_call_trace(work: Path, launch: Path, symbols: Path,
                         rc: int, timed_out: bool) -> str:
@@ -1115,6 +1118,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             # extension from instrumentation, compile flags and linked code.
             print(trace_v1402_callback_control(
                 exe,dol,config,launch,env),flush=True)
+            # Same immutable PE, same original DOL and success-route flags.
+            # If this untraced control succeeds while the traced one fails,
+            # investigate native trace perturbation, not OS-time logic.
+            print(trace_v1402_callback_control(
+                exe,dol,config,launch,env,trace_enabled=False),flush=True)
         if owner_native_success_dispatch:
             # Independently certify the longest completed original guest
             # prefix, even when a later stage fails. No original data leaks.
