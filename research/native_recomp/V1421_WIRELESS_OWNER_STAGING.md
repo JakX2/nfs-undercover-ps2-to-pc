@@ -30,7 +30,7 @@ verified original V1401/V1402/V1403/V1420 successor returns.
 
 `generated_owner_index_v1421.py` indexes each staged generated
 `output_*.cpp` shard exactly once for native function declarations
-and the original pinned-emitter debug entry trace. V1119's six
+and the original pinned-emitter debug entry trace. V1119's seven requested
 wireless/lock/callback owners are then found by dictionary lookup,
 instead of repeated regular-expression passes over all shards.
 The historical full C++ instruction/label audit and direct-call

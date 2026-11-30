@@ -55,7 +55,7 @@ def install(dol,elf,root,host):
     if len(paths)<20 or any(p.is_symlink() or not p.is_file() or p.stat().st_size>64*1024*1024 for p in paths+[main]):
         raise ValueError('postalarm wireless tree')
     src={p:p.read_text() for p in paths};outer=main.read_text();changes={}
-    # The V1119 continuation owns six roots. Index declarations and exact
+    # The V1119 continuation requests seven roots (five wrapper/helper roots,\n    # callback and lock). Index declarations and exact
     # native debug entries once, rather than rescanning every full C++ shard
     # for each root. The index is private, ephemeral and not persisted
     # across mutating installer invocations.
