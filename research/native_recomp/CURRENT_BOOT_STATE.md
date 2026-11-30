@@ -2,6 +2,29 @@
 
 **Last checked:** November 30, 2026. **Track:** `research/wii-native-recomp-preflight`, draft [PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36). **This file is intentionally mutable**; refresh from GitHub Actions before editing or trusting a cached summary. The [stable operating framework](CONTINUOUS_BOOT_FRAMEWORK.md) defines how to interpret it.
 
+## In-flight original owner experiment (check before requesting another)
+
+**One** original V1403 reproduction has been admitted by
+[commit `09131562`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/09131562fb1bd30ee0b81856cb0b2eee2b41a25c)
+using the already successful V1402 runtime debug-call option:
+[owner workflow run 46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816).
+The prior [source-gate run 46382754014](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46382754014)
+passed **Windows and Ubuntu** for the [new launch-mode tests `20e759a6`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/20e759a6e6192d179fb1026f841db4b6b48cac91).
+The tagged run's own Windows and Ubuntu source gates also passed;
+private owner job `141727980620` is currently executing its
+original Windows translation/link/strict OS-time audit at the time of this
+entry. **Do not queue a duplicate**; check its terminal result and sanitized
+`V1403_WINDOWS_SUCCESS_TIME` before advancing.
+
+The independently successful [original V1402 job 46342388692](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46342388692)
+had `NATIVE_CALL_TRACE entries=0` even with `NWII_TRACE_CALLS=1`.
+Pinned NWiiRecomp's debug-call boolean guards function-entry logging;
+an observable flag dependency need not involve any actual printed calls.
+Its default guest timebase advances by instruction count unless
+`NWII_WALLTB` is enabled. Thus neither `std::cout` formatting effects nor
+wallclock timing is a confirmed root cause. Treat those as hypotheses,
+not explanations or a reason to alter faithful runtime semantics.
+
 ## Most recent authenticated original results
 
 | Claim | Evidence | What it proves / does not prove |
@@ -33,11 +56,11 @@ The failing main V1403 and its traced callback control yielded the same bounded 
 
 ## Next single development action
 
-**Investigate and remove the dependence on `NWII_TRACE_CALLS=1`, or explain it conclusively before advancing V1403.**
+**First collect the terminal result of the already-running authenticated V1403 debug-call experiment; then investigate and remove any accidental dependence on `NWII_TRACE_CALLS=1` before claiming stable continuous startup.**
 
 - Inspect the pinned NWiiRecomp `g_trace_calls` initialization and `trace_call` injection, the host launch flags and the exact callback auditor. Check whether debug calls alter instruction timing, guest scheduling, native host output/event order or verification filtering. Use public original-free reproductions first.
 - Record a strict same-image binary/control matrix that changes only one runtime flag per launch. Do not compare compiled binaries with different observer definitions as if runtime-identical.
-- With the root cause or minimal repro established, request **one** authorized owner-original V1403 execution using the historically successful debug-call mode as an explicit control; do not enable HLE or force successful return. Verify exact original time terminal before proceeding to wireless/frontend.
+- The **single** authorized debug-call-mode original V1403 run is already in progress above. Do not start another. On completion, inspect its exact original time terminal, callback-prefix status and public refusal reasons before deciding the next operation; do not enable HLE or force successful return.
 - Independently review whether the 90-KB observer header can be simplified without changing behavior. Do **not** launch a massive rewrite during this blocking investigation.
 - Recheck [workflow 46375166083](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46375166083) and current branch HEAD before the next commit; do not start a duplicate original-owner job.
 
