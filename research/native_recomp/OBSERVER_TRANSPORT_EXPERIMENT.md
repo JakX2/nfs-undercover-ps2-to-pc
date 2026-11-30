@@ -66,3 +66,25 @@ the actual synthetic entry so the transport change cannot silently
 relax the PC gate. No original-game inputs or generated guest code
 are used. A missing requested MSVC toolchain fails rather than skips.
 Original owner validation remains necessary.
+
+
+## Same-image strict return control (candidate)
+
+The original V1421 return is now authenticated (46525576831); V1422
+is requested on the primary branch. The candidate transport correction
+is still separate. The actual MSVC test in 46532867630 passed.
+Reuse the existing same-image comparison library with optional
+strict_stage='v1421' or 'v1422'. Unlike the previous native scope
+comparison, strict mode requires scope capture OFF, owner startup
+ON, the paired wireless-zero SRAM expectation and the appropriate
+callback continuation flags. Both launches use the same executable,
+original input, config bytes and EXI/SI profile identities, checked
+before and after each run. Profile file contents are not printed.
+The existing strict return auditors and normal debug-on canonical
+CALL filter are reused without changing their acceptance rules.
+Unexpected CALL output with debug OFF refuses; post-terminal activity
+remains visible to the strict audit. This control is not automatically
+invoked or connected to an owner job. It accepts a privately built PE
+only from a separately authorized caller; source tests supply synthetic
+input files and existing original-free witness samples. Both strict
+audits passing does not prove equal guest paths or a full boot.

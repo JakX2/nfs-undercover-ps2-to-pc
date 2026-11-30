@@ -18,6 +18,9 @@ on:
       - 'research/native_recomp/prepare_v419_full_start.py'
       - 'research/native_recomp/test_v419_full_start.py'
       - 'research/native_recomp/test_observer_transport_v419.py'
+      - 'research/native_recomp/same_image_flag_compare.py'
+      - 'research/native_recomp/test_same_image_flag_compare.py'
+      - 'research/native_recomp/test_same_image_strict_return.py'
       - 'research/native_recomp/audit_upstream_trace_transport.py'
       - 'research/native_recomp/test_upstream_trace_transport.py'
       - 'research/native_recomp/V1421_WIRELESS_OWNER_STAGING.md'
@@ -48,7 +51,9 @@ jobs:
                               'test_generated_owner_index_v1421.py',
                               'test_v419_full_start.py',
                               'test_observer_transport_v419.py',
-                              'test_upstream_trace_transport.py')) {
+                              'test_upstream_trace_transport.py',
+                              'test_same_image_flag_compare.py',
+                              'test_same_image_strict_return.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
