@@ -64,6 +64,8 @@ on:
       - 'research/native_recomp/test_windows_transfer_abi_build_v1040.py'
       - 'research/native_recomp/test_windows_transfer_abi_owner_v1040.py'
       - 'research/native_recomp/windows_full_build_v426.py'
+      - 'research/native_recomp/write_sram_profile_v536.py'
+      - 'research/native_recomp/wii_sram_read_witness_v534.h'
       - 'research/native_recomp/private_build_timing.py'
       - 'research/native_recomp/test_private_build_timing.py'
 permissions:

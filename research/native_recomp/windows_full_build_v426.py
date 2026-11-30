@@ -11,7 +11,7 @@ import subprocess
 import sys
 from windows_startup_scope_v434 import SCOPES,contract,audit,launch_flags,requires_exi_profile,requires_si_profile,requires_sram_profile,requires_sc_overlay,requires_external_overlay,REPORT_SCOPES,EXTERNAL_SCOPES
 from write_exi_profile_v505 import encode as encode_exi_profile,create as create_exi_profile
-from write_sram_profile_v536 import sram_fixture
+from write_sram_profile_v536 import sram_fixture,wireless_zero_fixture
 from windows_time_suffix_v750 import launch_overlay, inspect as inspect_suffix
 from windows_transfer_prefix_v751 import plan as make_transfer_plan, inspect as inspect_transfer
 from windows_transfer_return_v752 import inspect as inspect_transfer_return
@@ -598,6 +598,16 @@ def progression_contract(env: dict[str, str]) -> dict[str, str]:
     return prepared
 
 
+def select_sram_profile(scope, wireless_return=False):
+    """Match the explicit synthetic fixture to the original read witness."""
+    if type(wireless_return) is not bool:
+        raise BuildError('sram_profile_mode')
+    if wireless_return:
+        if scope!='os-si-handler-time' or not requires_sram_profile(scope):
+            raise BuildError('sram_profile_mode')
+        return wireless_zero_fixture(),'wireless-zero'
+    return (sram_fixture() if requires_sram_profile(scope) else bytes(64)),None
+
 def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy_ticks=False,owner_time_suffix=False,owner_transfer_prefix=False,owner_transfer_return=False,owner_transfer_suffix=False,owner_alarm_return=False,owner_alarm_suffix=False,owner_callback_prefix=False,owner_progression_matrix=False,owner_callback_time=False,owner_callback_frontier=False,owner_wireless_wrapper=False,owner_wireless_write=False,owner_combined_callback=False,owner_handler_return=False,owner_native_rfi=False,owner_native_second_vector=False,owner_native_second_dispatch=False,owner_native_second_ack=False,owner_native_post_ack=False,owner_native_second_time=False,owner_native_second_frontier=False,owner_native_shared_post_ack=False,owner_native_success_frontier=False,owner_native_transfer_abi=False,owner_native_success_third=False,owner_native_success_alarm=False,owner_native_success_callback=False,owner_native_success_time=False,owner_native_success_wireless_frontier=False,owner_native_success_wireless=False,owner_native_success_suffix=False,owner_native_success_handler_return=False,owner_native_success_rfi=False,owner_native_success_dispatch=False,owner_native_success_ack=False,owner_native_success_ack_helper=False,owner_native_success_ack_callback=False):
     if os.name!='nt':raise BuildError('windows_required')
     root=root.resolve();work=work.absolute()
@@ -1066,7 +1076,9 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         raise BuildError('success_ack_callback_activation')
     if requires_exi_profile(scope):
         profile=launch/'exi-test-profile.txt'
-        sram=sram_fixture() if requires_sram_profile(scope) else bytes(64)
+        sram,sram_mode=select_sram_profile(scope,owner_native_success_wireless)
+        if sram_mode is not None:
+            env['UNDERCOVER_V1224_SRAM_EXPECT']=sram_mode
         create_exi_profile(profile,encode_exi_profile(0xbeef0010,1,0x12345678,8,sram))
         env['UNDERCOVER_V501_EXI_PROFILE']=str(profile)
         print('V505_EXI_TEST_PROFILE created=1 synthetic=1 bytes=64',flush=True)

@@ -229,6 +229,37 @@ class WindowsWirelessOwner(unittest.TestCase):
             self.assertNotIn('windows_success_wireless_full_build_v1421.py (Join-Path',flow)
             self.assertNotIn('windows_success_wireless_frontier_full_build_v1420.py (Join-Path',flow)
 
+    def test_wireless_return_selects_existing_zero_id_fixture(self):
+        from write_sram_profile_v536 import sram_fixture,wireless_zero_fixture
+        from windows_full_build_v426 import select_sram_profile
+        pattern=sram_fixture()
+        zero=wireless_zero_fixture()
+        self.assertEqual(len(pattern),64)
+        self.assertEqual(len(zero),64)
+        self.assertTrue(all(int.from_bytes(pattern[i:i+2],'big') != 0
+                            for i in range(48,56,2)))
+        self.assertEqual(zero[48:56],bytes(8))
+        self.assertEqual(zero[:48]+zero[56:],pattern[:48]+pattern[56:])
+        self.assertEqual(select_sram_profile('os-si-handler-time',True),
+                         (zero,'wireless-zero'))
+        self.assertEqual(select_sram_profile('os-si-handler-time',False),
+                         (pattern,None))
+        self.assertEqual(select_sram_profile('os-sram',False),(pattern,None))
+        self.assertEqual(select_sram_profile('os-exi-id',False),(bytes(64),None))
+        for scope,mode in (('os-sram',True),('startup',True),
+                           ('os-si-handler-time',1)):
+            with self.subTest(scope=scope,mode=mode):
+                with self.assertRaisesRegex(driver.BuildError,'sram_profile_mode'):
+                    select_sram_profile(scope,mode)
+        src=inspect.getsource(build)
+        self.assertIn('select_sram_profile(scope,owner_native_success_wireless)',src)
+        self.assertIn("env['UNDERCOVER_V1224_SRAM_EXPECT']=sram_mode",src)
+        self.assertIn("encode_exi_profile(0xbeef0010,1,0x12345678,8,sram)",src)
+        # Existing C++ SRAM observer must validate the exact selected fixture.
+        witness=(HERE/'wii_sram_read_witness_v534.h').read_text(encoding='utf-8')
+        self.assertIn('std::getenv("UNDERCOVER_V1224_SRAM_EXPECT")',witness)
+        self.assertIn('std::string_view(mode)=="wireless-zero"',witness)
+
 
 if __name__=='__main__':
     unittest.main()

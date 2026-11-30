@@ -89,3 +89,24 @@ new original-free mutation tests prove metadata changes still fail
 strictly, malformed predecessors and oversized inputs refuse, and the
 public output remains constrained to enums/mask bits. This is source
 preparation; no new authenticated V1421 owner job is requested.
+
+
+## First original Windows execution and fixture correction
+
+[Run #46509294606](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46509294606)
+passed translation, observer installation, MSVC compilation/link, and
+the strict V1420 predecessor; native launch refused with
+`route=12 witness=0 stage=7`. The stage-7 handoff requires a successful
+wireless witness start and `changed()==false`. A successful start
+with a nonzero existing ID would also produce witness failure zero
+and a route refusal. This is a plausible explanation, not a uniquely
+identified failing predicate from the original log.
+
+The existing Windows builder selected the patterned SRAM fixture even
+for the unchanged-zero-ID setter test. Select the existing
+`wireless_zero_fixture()` and its matching original SRAM observer
+environment only for V1421 and later unchanged-return scopes. Preserve
+all other 56 bytes, earlier scope fixtures, actual original SRAM reads
+and writes, device behavior, and strict audit acceptance. Source tests
+check both modes and their paired observer selector. Original-game
+confirmation is pending.

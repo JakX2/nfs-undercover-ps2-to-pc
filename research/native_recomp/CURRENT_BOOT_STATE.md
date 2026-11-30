@@ -2,6 +2,34 @@
 
 **Last checked:** November 30, 2026. **Track:** `research/wii-native-recomp-preflight`, draft [PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36). **This file is intentionally mutable**; refresh from GitHub Actions before editing or trusting a cached summary. The [stable operating framework](CONTINUOUS_BOOT_FRAMEWORK.md) defines how to interpret it.
 
+## Latest owner result: V1421 handoff refused before setter entry
+
+[Original Windows run #46509294606](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46509294606)
+completed **failure**. All installation, translation and native MSVC
+compile/link stages passed; strict original V1420 predecessor is valid.
+The native execution stopped at the V1118 wireless handoff with
+`route=12 witness=0 stage=7`, before a verified setter return.
+This is not a terminal visit/store count mismatch.
+
+Source inspection identifies a likely fixture mismatch: the Windows
+builder previously selected patterned nonzero wireless IDs, whereas the
+unchanged-setter witness requires the original zero-ID call not to
+modify the payload. The existing original-free wireless-zero fixture
+clears only those eight bytes. The paired SRAM read observer already
+supports `UNDERCOVER_V1224_SRAM_EXPECT=wireless-zero`.
+Select both consistently only for the existing V1421+ unchanged-setter
+owner modes; retain the earlier patterned/no-SRAM launch defaults.
+This is a test-fixture correction, not a shipping save-memory policy or
+a proven original execution fix. Do not waive strict predecessor or
+wireless return checks.
+
+Measured owner timing: startup observer 370.094s, combined wireless
+observer 461.163s, native compile/link 752.779s, native execution 6.396s
+(failed). Earlier source-index optimization has not yet been measured
+against original inputs. Next: one source-gated original V1421 retry
+with the selected fixture, existing debug-call mode and strict audit.
+No original main, first frame or playable boot verified.
+
 ## Authenticated original V1420 Windows callsite: strict gate PASSED
 
 **Verified November 30, 2026:** [original Windows owner run
