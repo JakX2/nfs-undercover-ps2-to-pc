@@ -49,6 +49,11 @@ on:
       - 'research/native_recomp/test_windows_transfer_abi_build_v1040.py'
       - 'research/native_recomp/test_windows_transfer_abi_owner_v1040.py'
       - 'research/native_recomp/windows_full_build_v426.py'
+      - 'research/hle_bootstrap/apply_call_trace.py'
+      - 'research/hle_bootstrap/apply_generated_exit_trace.py'
+      - 'research/hle_bootstrap/call_trace.h'
+      - 'research/hle_bootstrap/test_native_call_trace.py'
+      - 'research/hle_bootstrap/test_native_call_trace_owner.py'
 permissions:
   contents: read
 concurrency:
@@ -96,12 +101,19 @@ jobs:
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+          # The tracer is opt-in. The original-free C++ executable must
+          # validate on the same host before a private original trace runs.
+          foreach ($spec in @('test_native_call_trace.py',
+                              'test_native_call_trace_owner.py')) {
+            python -m unittest discover -s research/hle_bootstrap -p $spec -v
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
   owner-original-windows:
     concurrency:
       group: v1403-private-${{ github.ref }}-${{ github.sha }}
       cancel-in-progress: false
     needs: source-gates
-    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v1403-owner-run]')))
+    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[v1403-owner-run]') || contains(github.event.head_commit.message, '[v1403-trace-run]'))))
     runs-on: windows-2022
     timeout-minutes: 150
     steps:
@@ -133,6 +145,8 @@ jobs:
           git -C $root checkout -q --detach FETCH_HEAD
           exit $LASTEXITCODE
       - name: Translate link execute and audit original Windows successful post-alarm OS-time return
+        env:
+          UNDERCOVER_NATIVE_TRACE_CAPTURE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[v1403-trace-run]') && '1' || '0' }}
         shell: pwsh
         run: |
           $original = Join-Path $env:RUNNER_TEMP 'native-v1403-originals'

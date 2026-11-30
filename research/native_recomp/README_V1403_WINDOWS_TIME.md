@@ -160,3 +160,44 @@ as `fault=multiple fault_mask=6`, not mistaken for original progress.
 All raw witnesses remain private. Canonical guest marker counts are
 saturated at two and remain advisory. The strict V1403 same-process
 auditor alone determines whether execution is accepted.
+
+
+## Authenticated retry 46351362844 and bounded native diagnostic route
+
+The [authenticated original Windows V1403 retry 46351362844](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46351362844)
+completed on November 30. Both source gates and the full original DOL/ELF
+translation, MSVC compilation and native Windows link passed. The executable
+then exited nonzero **before any canonical V1400, V1401, V1402 or V1403
+terminal**. Privacy-safe output from its owner job:
+
+```text
+V1403_WINDOWS_EXIT_CENSUS v1400=0 v1401=0 v1402=0 v1403=0 fault=none exit=other fault_mask=0 raw_present=1 boot_verified=0
+NATIVE_ORIGINAL_PREFIX stage=none authenticated=0 process_exit=other terminal_clean=0 boot_verified=0
+V1403_WINDOWS_TIME_DIAG reason=callback_cardinality boot_verified=0
+```
+
+This does not invalidate the earlier independently authenticated V1402-only
+callback prefix. In particular `fault=none` is **absence of a matched
+known fixed fault family**, not proof of success or an absence of runtime faults.
+
+The SHA-pinned Windows native build now contains an **optional** in-process
+call-scope recorder. It is not enabled for ordinary source-only tests or
+the successful earlier V1402 owner route. The existing V1403 workflow
+recognizes a separate explicit `[v1403-trace-run]` commit marker.
+Only that marker sets `UNDERCOVER_NATIVE_TRACE_CAPTURE=1` in its
+owner-original executable step, following both source gates. No second
+original-image workflow is created. The normal `[v1403-owner-run]`
+marker remains an ordinary untraced strict same-process test.
+
+The recorder observes original-translated C++ function entry, host scope exit,
+HLE dispatch, midfunction resume and unknown-dispatch category. Its fixed
+private trace stays under the ephemeral runner folder; the public summary
+contains **only source-defined categories and numeric counts**.
+An explicit `std::_Exit` snapshot and an ordinary host-process
+termination snapshot are distinguished, preserving the original process
+status. Neither a C++ scope exit nor a host process return is automatically
+a PowerPC return or a complete game boot. The strict V1403 verifier is
+unchanged and is still the sole success authority. If Windows aborts before
+the tracer starts, the public result reports an absent diagnostic rather than
+a fabricated guest event. Private original images, translated code and
+private reports remain ephemeral and are removed unconditionally.
