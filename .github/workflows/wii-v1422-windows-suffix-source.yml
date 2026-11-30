@@ -8,6 +8,7 @@ on:
       - 'research/native_recomp/README_V1422_WINDOWS_SUFFIX.md'
       - 'research/native_recomp/windows_success_suffix_v1422.py'
       - 'research/native_recomp/test_windows_success_suffix_v1422.py'
+      - 'research/native_recomp/test_windows_success_staged_dry_run.py'
       - 'research/native_recomp/windows_success_wireless_return_v1421.py'
       - 'research/native_recomp/test_windows_success_wireless_return_v1421.py'
       - 'research/native_recomp/windows_success_wireless_frontier_v1420.py'
@@ -44,7 +45,8 @@ jobs:
                               'test_windows_success_time_v1403.py',
                               'test_windows_success_wireless_frontier_v1420.py',
                               'test_windows_success_wireless_return_v1421.py',
-                              'test_windows_success_suffix_v1422.py')) {
+                              'test_windows_success_suffix_v1422.py',
+                              'test_windows_success_staged_dry_run.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }

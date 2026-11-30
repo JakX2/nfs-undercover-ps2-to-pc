@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/wii-v1420-windows-frontier-installer-source.yml'
       - 'research/native_recomp/prepare_windows_success_frontier_v1420.py'
+      - 'research/native_recomp/test_windows_success_staged_dry_run.py'
       - 'research/native_recomp/test_windows_success_frontier_build_v1420.py'
       - 'research/native_recomp/prepare_windows_success_time_v1403.py'
       - 'research/native_recomp/test_windows_success_time_build_v1403.py'
@@ -34,7 +35,8 @@ jobs:
         shell: pwsh
         run: |
           foreach ($spec in @('test_windows_success_time_build_v1403.py',
-                              'test_windows_success_frontier_build_v1420.py')) {
+                              'test_windows_success_frontier_build_v1420.py',
+                              'test_windows_success_staged_dry_run.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }

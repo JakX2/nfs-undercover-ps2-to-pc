@@ -41,6 +41,7 @@ on:
       - 'research/native_recomp/windows_success_wireless_frontier_v1420.py'
       - 'research/native_recomp/test_windows_success_wireless_frontier_v1420.py'
       - 'research/native_recomp/prepare_windows_success_frontier_v1420.py'
+      - 'research/native_recomp/test_windows_success_staged_dry_run.py'
       - 'research/native_recomp/test_windows_success_frontier_build_v1420.py'
       - 'research/native_recomp/windows_success_wireless_frontier_full_build_v1420.py'
       - 'research/native_recomp/test_windows_success_wireless_owner_build_v1421.py'
@@ -112,6 +113,7 @@ jobs:
                               'test_windows_success_time_owner_v1403.py',
                               'test_windows_success_wireless_frontier_v1420.py',
                               'test_windows_success_frontier_build_v1420.py',
+                              'test_windows_success_staged_dry_run.py',
                               'test_windows_success_wireless_owner_build_v1421.py',
                               'test_windows_success_wireless_return_v1421.py',
                               'test_windows_success_wireless_build_v1421.py',
