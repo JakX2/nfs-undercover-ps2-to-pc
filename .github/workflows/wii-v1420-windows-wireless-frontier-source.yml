@@ -16,6 +16,9 @@ on:
       - 'research/native_recomp/windows_success_third_v1400.py'
       - 'research/native_recomp/test_windows_success_third_v1400.py'
       - 'research/native_recomp/audit_v1114_postalarm_frontier.py'
+      - 'research/native_recomp/wii_frontier_ordered_path_v1420.h'
+      - 'research/native_recomp/test_frontier_ordered_path_v1420.cpp'
+      - 'research/native_recomp/test_frontier_ordered_path_v1420.py'
       - 'research/native_recomp/README_V1420_WINDOWS_WIRELESS_FRONTIER.md'
 permissions:
   contents: read
@@ -42,7 +45,8 @@ jobs:
                               'test_windows_success_alarm_v1401.py',
                               'test_windows_success_callback_v1402.py',
                               'test_windows_success_time_v1403.py',
-                              'test_windows_success_wireless_frontier_v1420.py')) {
+                              'test_windows_success_wireless_frontier_v1420.py',
+                              'test_frontier_ordered_path_v1420.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }

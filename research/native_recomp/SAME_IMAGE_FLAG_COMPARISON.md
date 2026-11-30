@@ -51,3 +51,23 @@ Original-free test:
 ```sh
 python -m unittest discover -s research/native_recomp -p test_same_image_flag_compare.py -v
 ```
+
+## Ordered PPC callback-label path preparation (synthetic only)
+
+The optional `wii_frontier_ordered_path_v1420.h` is a **separate,
+not-yet-wired** C++ helper for the earlier V1420 concern that a count of
+23 can hide two different paths. It maps each executed label to its
+**relative index** within a privately authenticated, strictly ascending
+table of callback labels. It retains a bounded 64-index sequence and a
+deterministic diagnostic digest; comparison uses the full index sequence,
+not the hash alone. Missing/ambiguous labels and overflow fail closed.
+Its original-free C++ probe verifies that two paths with the **same
+number of visits and identical endpoint** are distinguished.
+
+The helper is not referenced by `wii_callback_frontier_v829.h`,
+`wii_second_ack_live_v958.h`, the existing owner game executable or
+any private runner. It therefore neither collects the current original
+ordered path nor adds execution overhead to the in-progress V1420 build.
+Future private integration requires separately verifying exact label
+identity, retaining the ordered sequence only in ephemeral private
+output, and deriving a baseline from reproducible owner runs.
