@@ -15,6 +15,19 @@ on:
       - 'research/native_recomp/prepare_v1106_postalarm_time.py'
       - 'research/native_recomp/generated_owner_index_v1421.py'
       - 'research/native_recomp/test_generated_owner_index_v1421.py'
+      - 'research/native_recomp/test_legacy_owner_launch_gates.py'
+      - '.github/workflows/wii-continuous-startup.yml'
+      - '.github/workflows/wii-native-private-boot.yml'
+      - '.github/workflows/wii-v142-sc-dispatch.yml'
+      - '.github/workflows/wii-v59-fast-check.yml'
+      - '.github/workflows/wii-v594-report-translation.yml'
+      - '.github/workflows/wii-v60-fast-check.yml'
+      - '.github/workflows/wii-v603-full-report.yml'
+      - '.github/workflows/wii-v609-full-arena.yml'
+      - '.github/workflows/wii-v61-fast-check.yml'
+      - '.github/workflows/wii-v616-full-irq.yml'
+      - '.github/workflows/wii-v831-callback-frontier.yml'
+      - '.github/workflows/wii-v84-second-ack.yml'
       - 'research/native_recomp/V1421_WIRELESS_OWNER_STAGING.md'
 permissions:
   contents: read
@@ -40,7 +53,8 @@ jobs:
           foreach ($spec in @('test_windows_success_frontier_build_v1420.py',
                               'test_windows_success_staged_dry_run.py',
                               'test_windows_success_wireless_build_v1421.py',
-                              'test_generated_owner_index_v1421.py')) {
+                              'test_generated_owner_index_v1421.py',
+                              'test_legacy_owner_launch_gates.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }

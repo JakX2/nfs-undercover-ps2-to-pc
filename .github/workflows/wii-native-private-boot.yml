@@ -22,7 +22,7 @@ jobs:
           python3 -m unittest discover -s research/native_recomp -p test_boot_progress.py -v
   original:
     needs: syntax
-    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

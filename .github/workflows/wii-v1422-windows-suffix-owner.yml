@@ -120,7 +120,8 @@ jobs:
                               'test_windows_success_suffix_v1422.py',
                               'test_windows_success_suffix_owner_build_v1422.py',
                               'test_v1029_third_transfer.py',
-                              'test_v1042_transfer_abi_liveness.py')) {
+                              'test_v1042_transfer_abi_liveness.py',
+                              'test_legacy_owner_launch_gates.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }

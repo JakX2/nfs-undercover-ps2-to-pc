@@ -1,8 +1,48 @@
 # Current native boot state (evidence ledger)
 
-**Last checked:** November 30, 2026. **Track:** `research/wii-native-recomp-preflight`, draft [PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36). **This file is intentionally mutable**; refresh from GitHub Actions before editing or trusting a cached summary. The [stable operating framework](CONTINUOUS_BOOT_FRAMEWORK.md) defines how to interpret it.
+**Last checked:** December 1, 2026 (Poland local date). **Track:** `research/wii-native-recomp-preflight`, draft [PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36). **This file is intentionally mutable**; refresh from GitHub Actions before editing or trusting a cached summary. The [stable operating framework](CONTINUOUS_BOOT_FRAMEWORK.md) defines how to interpret it.
 
-## Latest owner result: V1421 handoff refused before setter entry
+## Current authenticated frontier: V1421 wireless setter/unlock return PASSED
+
+**Verified December 1, 2026 (Poland local date):** [original Windows run
+#46525576831](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46525576831),
+job 142229224040, immutable `bf896992ff2ad9abb970214b352cb785f44a7d02`.
+Both Windows/Ubuntu source gates, authenticated original DOL/ELF,
+pinned NWiiRecomp full-image translation, MSVC compilation/link, native
+launch and cleanup completed successfully. Strict owner log:
+
+```text
+V1421_WINDOWS_SUCCESS_WIRELESS exit=zero v1420_frontier_prefix_valid=1 original_wireless_return=1 token_held=1 boot_verified=0
+V1118_POSTALARM_WIRELESS_RETURN original_setter=1 original_unlock=1 changed=0 visits=66 stores=12 token=3 held=1 saved_fields=38 continuation_executed=0 boot_verified=0
+```
+
+The corrected paired wireless-zero SRAM fixture and read witness
+allow the original unchanged setter/unlock to return. The expected
+66 visits and 12 stores are now original-validated, not predictions.
+Legacy debug-call mode is retained. The successful revision also
+contains source-tested index improvements, so it is not an isolated
+one-variable comparison with the failed run. No guest continuation
+instruction after the terminal, original main, first frame or gameplay
+is yet verified.
+
+Measured wall times (first failed attempt -> successful retry):
+startup observer 370.094 -> 333.851s; composed wireless observer
+461.163 -> 360.394s; combined native compile/link 752.779 -> 759.793s;
+native launch 6.396s (failed) -> 6.374s (passed). Different runner and
+source revision; not a controlled benchmark of the optimizations.
+
+**Next single original action:** request one existing V1422 owner job
+using its explicit authorization marker, unchanged V1421 runtime
+configuration and the existing strict callback suffix audit. Previous
+V1422 source gates passed (46525576834), original job was skipped.
+Do not start a later owner stage before the actual V1422 result.
+The V1422 request additionally promotes only previously tested
+historical CI launch restrictions from `32ba97d`; experimental runtime
+transport, startup label and wrapper optimizations remain unmerged.
+The legacy policy document describes the earlier isolated candidate;
+its launch conditions and static tests are now integrated.
+
+## Historical first V1421 owner result: handoff refused before setter entry
 
 [Original Windows run #46509294606](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46509294606)
 completed **failure**. All installation, translation and native MSVC
@@ -92,7 +132,7 @@ its owner job completes.**
 
 ## Latest verified original Windows continuation
 
-**V1420 original wireless setter callsite is verified.** Its complete
+**Historical V1420 original wireless setter callsite is verified.** Its complete
 same-process V1403 OS-time predecessor and callback frontier passed with
 23 authenticated PPC visits, three checked stores, zero wireless ID and
 held third token. The earlier original
@@ -100,10 +140,9 @@ held third token. The earlier original
 #46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
 remains a separately authenticated predecessor, not the current frontier.
 
-**Next original execution target:** original V1421 wireless setter and
-unlock return, then callback/interrupt continuation. Predicted V1421
-66-visits/12-stores has only synthetic validation and must pass owner
-execution before acceptance. [Issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
+**Historical target:** V1421 wireless setter and unlock return. This
+has since passed with 66 visits and 12 stores, as recorded above.
+Current target is V1422 callback/interrupt continuation. [Issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
 tracks the still-unexplained `NWII_TRACE_CALLS` correlation; the
 verified debug-call mode is a development diagnostic, not a production fix.
 
@@ -142,24 +181,17 @@ The failing main V1403 and its traced callback control yielded the same bounded 
 
 ## Next single development action
 
-**Run one authenticated original Windows V1421 wireless setter and unlock
-return through the already staged workflow.** This documentation commit
-requests the single tagged owner run; original execution is gated on
-passing both Windows and Ubuntu source suites.
+**Run one authenticated original Windows V1422 callback suffix through
+the already staged owner workflow.** This request follows the strict
+V1421 pass, and preserves its SRAM fixture, translator pin, compiler
+and legacy debug-call configuration. Both fresh source gates must pass.
+Use the existing same-process predecessor auditor; do not relax visit,
+poll, token or state validation. If the callback suffix passes,
+continue the already staged handler return and interrupt chain.
+Otherwise diagnose the first real divergence; do not infer progress
+from a source test or a later missing terminal.
 
-- If original V1421 passes, continue into the existing V1422 callback
-  suffix and return/interrupt chain, favoring one continuous executable
-  over additional micro-checkpoint rebuilds.
-- If it fails, classify installer, native build, guest return, and strict
-  audit metadata. The bounded V1421 visit/store/shape refusal diagnostics
-  must not change accepted original outcomes.
-- Preserve the proven debug-call launch condition while [issue
-  #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
-  remains unresolved; use native stage-duration telemetry to focus later
-  observer/compile optimization. Do not duplicate private owner jobs or
-  expose proprietary code.
-
-**No local user gameplay test is presently needed.** Current blockers require authenticated original-game CI.
+No local user gameplay test is presently needed.
 
 ## Parallel work that does not alter faithful owner claims
 

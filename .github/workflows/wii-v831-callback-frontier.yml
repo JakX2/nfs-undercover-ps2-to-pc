@@ -30,7 +30,11 @@ jobs:
           bash -n research/native_recomp/run_v575_dsp_sc_launch.sh
   owner-preflight:
     needs: original-free
-    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
+    if: >-
+      github.ref == 'refs/heads/research/wii-native-recomp-preflight' &&
+      vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'V839 launch live wireless frontier') ||
+      contains(github.event.head_commit.message, 'V856 launch live wireless wrapper'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
