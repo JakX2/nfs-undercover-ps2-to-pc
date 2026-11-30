@@ -27,10 +27,11 @@ class GeneratedRootIndex:
     def __init__(self, sources: Mapping[Path, str], required: tuple[int,...],
                  *, stage: str = 'wireless'):
         # Only known installer categories may appear in public refusal rows.
-        if type(stage) is not str or stage not in ('wireless', 'time'):
+        if type(stage) is not str or stage not in ('wireless', 'time', 'wrapper'):
             raise ValueError('generated owner index stage')
-        self._tree_error = f'postalarm {stage} tree'
-        self._owner_error = f'postalarm {stage} owner'
+        category = 'wrapper' if stage == 'wrapper' else f'postalarm {stage}'
+        self._tree_error = f'{category} tree'
+        self._owner_error = f'{category} owner'
         if not sources or any(type(s) is not str for s in sources.values()):
             raise ValueError(self._tree_error)
         # Limit the index to the actual verified requested roots:

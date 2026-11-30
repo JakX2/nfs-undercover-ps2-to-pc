@@ -173,6 +173,43 @@ class GeneratedOwnerIndexTests(unittest.TestCase):
         self.assertNotIn('owns_root(',source)
         self.assertNotIn('entry_count(',source)
 
+    def test_wrapper_owner_snapshot_matches_legacy_and_fixed_errors(self):
+        roots=tuple(0x80004000+i*4 for i in range(7))
+        a,b=Path('output_0.cpp'),Path('output_1.cpp')
+        src={a:''.join(row(x) for x in roots[:4]),
+             b:''.join(row(x,symbol='func') for x in roots[4:])}
+        index=GeneratedRootIndex(src,roots,stage='wrapper')
+        for x in roots:
+            self.assertEqual(index.owner(x),legacy(src,x))
+        with self.assertRaisesRegex(ValueError,'^wrapper tree$'):
+            GeneratedRootIndex({},roots,stage='wrapper')
+        with self.assertRaisesRegex(ValueError,'^wrapper owner$'):
+            index.owner(0x80000000)
+        # Duplicate definitions in a single shard are invalid even
+        # when only one debug entry exists.
+        src[b]+=row(roots[4],trace=False)
+        with self.assertRaisesRegex(ValueError,'^wrapper owner$'):
+            GeneratedRootIndex(src,roots,stage='wrapper').owner(roots[4])
+        self.assertEqual(index.owner(roots[4]),b)
+
+    def test_wrapper_installer_keeps_exact_code_checks(self):
+        import inspect
+        import prepare_v847_wireless_wrapper as target
+        source=inspect.getsource(target.install)
+        for marker in ("GeneratedRootIndex(src,tuple({C,L,*order}),stage='wrapper')",
+                       'return index.owner(a)',
+                       'exact_function(s,a)', 'verify_direct(body,site,dst)',
+                       'audit_native([body],outer,rows)',
+                       "verify_order(body,pc,w,'v709')",
+                       'patch_label(out,pc,w)',
+                       "verify_order(out,pc,w,'v847')",
+                       'audit_native([body],outer,{L:(L,lw)})',
+                       'wrapper call geometry',
+                       'wrapper destination'):
+            self.assertIn(marker,source)
+        self.assertNotIn('owns_root(',source)
+        self.assertNotIn('entry_count(',source)
+
 
 if __name__=='__main__':
     unittest.main()

@@ -15,7 +15,7 @@ from prepare_owner_callback_frontier_v820 import plan as frontier_plan
 from prepare_owner_scheduler_v722 import reachable
 from prepare_v625_ipc_client import audit_native
 from prepare_v680_si_helper import exact_function,verify_direct
-from prepare_v709_os_leaves import owns_root,entry_count
+from generated_owner_index_v1421 import GeneratedRootIndex
 from prepare_v813_callback_time import verify_order
 from prepare_v807_callback_prefix import SI
 from audit_callback_frontiers_v799 import call_sites
@@ -81,10 +81,9 @@ def install(dol,elf,root,host):
         raise ValueError('wrapper tree')
     src={p:p.read_text() for p in paths};outer=main.read_text()
     changes={};labels=direct=shared=0
+    index=GeneratedRootIndex(src,tuple({C,L,*order}),stage='wrapper')
     def owner(a):
-        found=[p for p,s in src.items() if owns_root(s,a)]
-        if len(found)!=1 or sum(entry_count(s,a) for s in src.values())!=1:raise ValueError('wrapper owner')
-        return found[0]
+        return index.owner(a)
     def rewrite(a,rows,callee_edges,shared_leaf=False):
         nonlocal labels,direct,shared
         p=owner(a);s=changes.get(p,src[p]);body=exact_function(s,a)

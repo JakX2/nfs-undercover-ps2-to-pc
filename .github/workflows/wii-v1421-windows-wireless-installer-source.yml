@@ -15,6 +15,8 @@ on:
       - 'research/native_recomp/prepare_v1106_postalarm_time.py'
       - 'research/native_recomp/generated_owner_index_v1421.py'
       - 'research/native_recomp/test_generated_owner_index_v1421.py'
+      - 'research/native_recomp/prepare_v847_wireless_wrapper.py'
+      - 'research/native_recomp/test_v847_wireless_wrapper.py'
       - 'research/native_recomp/generated_label_query.py'
       - 'research/native_recomp/test_generated_label_query.py'
       - 'research/native_recomp/test_legacy_owner_launch_gates.py'
@@ -55,6 +57,7 @@ jobs:
                               'test_windows_success_staged_dry_run.py',
                               'test_windows_success_wireless_build_v1421.py',
                               'test_generated_owner_index_v1421.py',
+                              'test_v847_wireless_wrapper.py',
                               'test_generated_label_query.py',
                               'test_v594_boot_report.py',
                               'test_v603_boot_report.py',

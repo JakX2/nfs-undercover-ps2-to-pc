@@ -94,3 +94,20 @@ integration needs Windows/Ubuntu source CI before any promotion.
 The experiment is isolated because legacy startup workflows can
 automatically launch original-owner tests on primary branch changes.
 No original owner run is authorized by this experimental branch.
+
+
+## Earlier wireless wrapper owner queries
+
+V847 also scans every generated shard for each of its five ordered
+function roots, the callback root and the lock root. Reuse the existing
+bounded ownership index with the legacy `wrapper tree` and
+`wrapper owner` refusal categories. The snapshot is constructed only
+from the current installer's read sources; later staged writes remain
+local to the installer, and all exact native body, word, call-edge,
+scheduler-order, resume, shared OS-leaf and destination checks remain.
+Duplicate definitions in one shard now refuse earlier, just as in the
+previous indexed V1119 path. Seven-root parity and legacy error-category
+tests plus the existing V847 patch tests run on Windows and Ubuntu.
+No original timing improvement is claimed until an authorized owner
+run measures it. Keep the candidate isolated while the current V1421
+owner retry runs.
