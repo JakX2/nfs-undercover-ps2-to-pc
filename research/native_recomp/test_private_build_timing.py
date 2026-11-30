@@ -35,7 +35,8 @@ class PrivateBuildTiming(unittest.TestCase):
 
     def test_all_74_original_observer_and_build_stages_have_fixed_labels(self):
         # The authenticated original V1420 build emitted 74 named stage
-        # boundaries. The next owner run must measure all, not only its
+        # boundaries, plus the V1421 wireless installer and native launch.
+        # The next owner run must measure all, not only its
         # compile/link stage: observer stages dominate total turnaround.
         critical=(
             'startup_observer','success_wireless_frontier_observer',
@@ -44,7 +45,7 @@ class PrivateBuildTiming(unittest.TestCase):
             'success_wireless_observer','native_build','translation',
         )
         self.assertTrue(set(critical).issubset(timing.TIMED_STAGES))
-        self.assertEqual(len(timing.TIMED_STAGES), 75)
+        self.assertEqual(len(timing.TIMED_STAGES), 76)
         with patch.dict(os.environ, {'UNDERCOVER_PRIVATE_BUILD_TIMING':'1'}):
             for name in critical:
                 with self.subTest(stage=name):

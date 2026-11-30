@@ -102,7 +102,8 @@ independently authored `private_build_timing.py` wall-clock diagnostic.
 `UNDERCOVER_PRIVATE_BUILD_TIMING=1` makes the existing private Windows
 builder report sanitized `V426_WINDOWS_DURATION` records for
 all **74 explicitly allowlisted** named stages observed in the original
-V1420 owner log, plus `native_execution`. That includes original-game
+V1420 owner log, plus the next V1421 `success_wireless_observer` and
+`native_execution`. That includes original-game
 translation, every serial observer/patch stage, `native_config` and
 the combined `native_build`. Unknown stage strings are rejected so
 private symbols or paths cannot become public labels.

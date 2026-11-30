@@ -36,7 +36,8 @@ TIMED_STAGES=frozenset((
     'second_vector_observer',    'second_dispatch_observer',    'second_ack_observer',
     'success_wireless_frontier_observer',    'external_translation_audit',    'dispatcher_epilogue_preflight',
     'report_translation_audit',    'bat_translation_audit',    'strict_runtime_loader',
-    'native_config',    'native_build',    'native_execution',
+    'native_config',    'native_build',    'success_wireless_observer',
+    'native_execution',
 ))
 OUTCOMES=frozenset(('passed','failed','timeout','exception'))
 MAX_ELAPSED_MS=9_000_000

@@ -59,7 +59,7 @@ corrects only that mock. The next tagged commit requests exactly
 **one corrected V1421 owner job**, with unchanged guest code, strict
 auditor and verified V1403/V1420 debug-call mode. Default-off timing now
 covers all 74 public stage names seen in the original V1420 owner log,
-plus the native launch. **No V1421 original return can be claimed before
+plus the V1421 wireless observer and native launch. **No V1421 original return can be claimed before
 its owner job completes.**
 
 ## Latest verified original Windows continuation
