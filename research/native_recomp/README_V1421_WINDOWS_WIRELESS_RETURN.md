@@ -45,3 +45,12 @@ V1400-V1420 predecessor and auditing the same-process original V1121
 terminal. Normal CI does not download the original DOL or execute this
 mode. Neither source-only approval nor this integration proves a
 V1421 original Windows return, complete boot, `main()`, or gameplay.
+
+
+## Next original Windows continuation: preserve V1403/V1420 trace control
+
+The authenticated [V1420 original Windows run #46489677335](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46489677335) passed the full original V1403 time prefix and emitted the original 23-visit wireless callsite witness. Its strict auditor initially refused the stale predicted 17-visit count; the [corrected V1420 owner rerun #46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267) remains in progress as of this note. **V1421 setter execution is not yet authenticated or authorized by a completed strict V1420 result.**
+
+The V1421 existing private owner workflow previously launched with `UNDERCOVER_NATIVE_TRACE_SUMMARY` unset (meaning `NWII_TRACE_CALLS=0`), unlike the verified V1403/V1420 trace-enabled path. A tagged future `[v1421-owner-run]` now sets `UNDERCOVER_NATIVE_TRACE_SUMMARY=1` for the *single existing* translation/link/execute step, retaining the already validated `NWII_TRACE_CALLS=1` debug-call launch behavior, and automatically applying the existing canonical `[CALL]` audit filter. It does **not** enable `NWII_CALL_TRACE=1` scope instrumentation. Untagged/manual runs retain the trace-off default. This is a controlled diagnostic dependency, **not** a production requirement or resolution of [issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41).
+
+The original-free `test_windows_success_wireless_owner_build_v1421.py` validates the tagged gate, launch flags, strict original V1421 audit under preterminal canonical debug entries and rejection of malformed or after-terminal trace chatter. **No V1421 owner-original run is requested by this source-only preparation.**

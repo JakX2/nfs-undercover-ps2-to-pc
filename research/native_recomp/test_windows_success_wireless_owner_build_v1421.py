@@ -125,6 +125,42 @@ class WindowsWirelessOwner(unittest.TestCase):
         self.assertFalse(strict_frontier(audit_view(SUCCESS+b'[CALL] malformed'+bytes([10])),0)[1])
         self.assertFalse(strict_frontier(audit_view(SUCCESS+b'UNRECOGNIZED'+bytes([10])),0)[1])
 
+
+    def test_v1421_owner_preserves_last_verified_debug_call_mode(self):
+        flow = (HERE.parents[1] /
+                '.github/workflows/wii-v1421-windows-wireless-owner.yml'
+                ).read_text(encoding='utf-8')
+        marker = ("UNDERCOVER_NATIVE_TRACE_SUMMARY: ${{ github.event_name == 'push' "
+                  "&& contains(github.event.head_commit.message, '[v1421-owner-run]') "
+                  "&& '1' || '0' }}")
+        self.assertEqual(flow.count(marker), 1)
+        self.assertLess(flow.index('needs: source-gates'), flow.index(marker))
+        self.assertLess(flow.index('Authenticate private DOL and ELF'), flow.index(marker))
+        self.assertLess(flow.index(marker), flow.index(
+            'windows_success_wireless_full_build_v1421.py (Join-Path'))
+        self.assertNotIn('UNDERCOVER_NATIVE_TRACE_CAPTURE:', flow)
+        from windows_full_build_v426 import native_call_trace_launch_flag
+        with patch.dict(driver.os.environ, {'UNDERCOVER_NATIVE_TRACE_SUMMARY': '1'}):
+            self.assertEqual(native_call_trace_launch_flag(False, False), '1')
+            self.assertEqual(native_call_trace_launch_flag(False, True), '0')
+        with patch.dict(driver.os.environ, {'UNDERCOVER_NATIVE_TRACE_SUMMARY': '0'}):
+            self.assertEqual(native_call_trace_launch_flag(False, False), '0')
+        from trace_calls import audit_view
+        from test_windows_success_wireless_return_v1421 import (
+            SUCCESS, PREFIX, WIRELESS,
+        )
+        from windows_success_wireless_return_v1421 import inspect as verify
+        canonical = (b'[CALL] 0x8000403C lr=0x8000401C '
+                     b'r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x0 '
+                     b'r13=0x0 r1=0x80000000' + bytes([10]))
+        interleaved = PREFIX + canonical + WIRELESS + bytes([10])
+        self.assertFalse(verify(interleaved, 0)[1])
+        self.assertTrue(verify(audit_view(interleaved), 0)[1])
+        self.assertTrue(verify(audit_view(SUCCESS), 0)[1])
+        self.assertFalse(verify(audit_view(SUCCESS + canonical), 0)[1])
+        self.assertFalse(verify(audit_view(SUCCESS + b'[CALL] invalid' + bytes([10])), 0)[1])
+        self.assertFalse(verify(audit_view(SUCCESS + b'UNRECOGNIZED' + bytes([10])), 0)[1])
+
     def test_owner_workflows_keep_private_inputs_separate(self):
         for version,name,entry,mode in (
             (1420,'wii-v1420-windows-frontier-owner.yml',
