@@ -201,3 +201,14 @@ unchanged and is still the sole success authority. If Windows aborts before
 the tracer starts, the public result reports an absent diagnostic rather than
 a fabricated guest event. Private original images, translated code and
 private reports remain ephemeral and are removed unconditionally.
+
+
+### One-shot native trace request (source-gated)
+
+A single authenticated Windows V1403 diagnostic run has been requested with
+the explicit `[v1403-trace-run]` commit marker. This opt-in reuses
+the *same* private owner job and its immutable private input provenance,
+original-prefix strict verifier, and cleanup, while recording bounded native
+scope events inside its ephemeral launch directory. The request itself is
+**not** an execution result. See the resulting GitHub Actions job for the
+numeric `NATIVE_SCOPE_TRACE` report and strict V1403 outcome.
