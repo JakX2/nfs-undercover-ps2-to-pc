@@ -417,16 +417,18 @@ def native_call_trace_launch_flag(synthetic: bool, trace_capture: bool) -> str:
 
 def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
                                  launch:Path,env:dict[str,str],
-                                 run=command,trace_enabled:bool=True)->str:
+                                 run=command,trace_enabled:bool=True,
+                                 call_debug:bool=False)->str:
     """Compare V1402 against failed V1403 in one original traced PE.
 
     This is only an optional, failure-only private owner diagnostic. It
     removes the runtime V1103 extension flag from a fresh child process,
     preserving the compiled executable, original and previous ABI observer.
-    Only the explicitly requested native-scope trace bit may also differ.
+    Only the explicitly requested native-scope and debug [CALL] bits differ.
     A successful control DOES NOT authenticate V1403 or the game boot.
     """
-    if (type(trace_enabled) is not bool or
+    if (type(trace_enabled) is not bool or type(call_debug) is not bool or
+            (trace_enabled and call_debug) or
             not all(isinstance(p,Path) for p in (exe,dol,config,launch)) or
             not isinstance(env,dict) or
             env.get('NWII_TRACE')!='1' or
@@ -435,13 +437,16 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
             env.get('UNDERCOVER_V1095_AFTER_ALARM')!='1' or
             env.get('UNDERCOVER_V1048_THIRD_ALARM')!='1'):
         raise BuildError('v1403_control_activation')
-    control=launch/('v1402-control' if trace_enabled else 'v1402-control-untraced')
+    control=launch/('v1402-control-debug-calls' if call_debug else
+                    'v1402-control' if trace_enabled else
+                    'v1402-control-untraced')
     if control.exists() or control.is_symlink():
         raise BuildError('v1403_control_replay')
     control.mkdir()
     flags=env.copy()
     flags.pop('UNDERCOVER_V1103_POSTALARM_TIME')
     flags.update(NWII_TRACE='1' if trace_enabled else '0',
+                 NWII_TRACE_CALLS='1' if call_debug else '0',
                  NWII_TRACE_OUT=str(control),USERPROFILE=str(control),
                  HOME=str(control))
     timed={}
@@ -453,6 +458,11 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
             'expired' not in timed or type(timed['expired']) is not bool):
         raise BuildError('v1403_control_log')
     raw=private.read_bytes()
+    # The previously successful V1402 owner configured pinned debug [CALL].
+    # The strict filter retains malformed rows and post-terminal activity.
+    if call_debug:
+        from trace_calls import audit_view
+        raw=audit_view(raw)
     _,ok=inspect_success_callback(raw,rc,timed['expired'])
     if ok:
         reason='matched'
@@ -466,7 +476,8 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
     print('V1403_CONTROL_'+native_scope_exit_origin_public(control),flush=True)
     return ('V1403_WINDOWS_CALLBACK_CONTROL same_image=1 '
             f'trace={int(trace_enabled)} time_disabled=1 '
-            f'verified={int(ok)} reason={reason} boot_verified=0')
+            f'verified={int(ok)} reason={reason} '
+            f'calls={int(call_debug)} boot_verified=0')
 
 def optional_call_trace(work: Path, launch: Path, symbols: Path,
                         rc: int, timed_out: bool) -> str:
@@ -1157,6 +1168,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             # investigate native trace perturbation, not OS-time logic.
             print(trace_v1402_callback_control(
                 exe,dol,config,launch,env,trace_enabled=False),flush=True)
+            # Restore V1402's previously authenticated debug [CALL] mode
+            # with native scope capture off, preserving the same original PE.
+            print(trace_v1402_callback_control(
+                exe,dol,config,launch,env,trace_enabled=False,
+                call_debug=True),flush=True)
         if owner_native_success_dispatch:
             # Independently certify the longest completed original guest
             # prefix, even when a later stage fails. No original data leaks.
