@@ -149,7 +149,7 @@ class NativeTrace(unittest.TestCase):
             self.assertIn('addr=0x80004000',data)
             self.assertRegex(data,r'entries=2 leaves=3 hle=1 resumes=1 coalesced=4999 unknown=1')
             self.assertIn('stop=explicit_zero code=0',data)
-            self.assertIn('unknown=1 last=leave',data)
+            self.assertIn('unknown=1 last=leave depth=0',data)
             private.unlink()
             # Thousands of distinct synthetic native functions must retain
             # bounded memory and report sizes, not an unbounded call history.
@@ -162,7 +162,18 @@ class NativeTrace(unittest.TestCase):
             self.assertEqual(overflow.count('first seq='),128)
             self.assertEqual(overflow.count('head seq='),24)
             self.assertEqual(overflow.count('tail seq='),64)
-            self.assertIn('last=leave',overflow)
+            self.assertIn('last=leave depth=0',overflow)
+            private.unlink()
+            # Deliberate exit *inside* an active translated host scope
+            # captures a bounded, private native call-chain frame.
+            p=subprocess.run([exe,'stop-inside'],env=env,capture_output=True,timeout=15)
+            self.assertEqual(p.returncode,17,p.stdout+p.stderr)
+            self.assertNotIn(b'0x8000',p.stdout)
+            self.assertTrue(private.is_file())
+            nested=private.read_text(encoding='utf-8')
+            self.assertIn('stop=explicit_nonzero code=17',nested)
+            self.assertIn('last=enter depth=1',nested)
+            self.assertIn('frame0=0x80006000',nested)
             private.unlink()
             # Host normal termination must be distinguishable from a PPC
             # guest function returning, and its original exit code retained.
@@ -173,7 +184,7 @@ class NativeTrace(unittest.TestCase):
                     self.assertNotIn(b'0x8000',p.stdout)
                     report=private.read_text(encoding='utf-8')
                     self.assertIn('stop=normal_process_exit code=-1',report)
-                    self.assertIn('unknown=1 last=leave',report)
+                    self.assertIn('unknown=1 last=leave depth=0',report)
                     self.assertRegex(report,
                         r'entries=2 leaves=3 hle=1 resumes=1 coalesced=4999 unknown=1')
                     private.unlink()

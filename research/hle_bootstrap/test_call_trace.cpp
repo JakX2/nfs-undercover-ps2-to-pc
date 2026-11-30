@@ -20,6 +20,11 @@ static void resumed_function(CPU& ctx) {
     ctx.pc=0x80004010u;
 }
 
+[[noreturn]] static void stop_inside_scope(CPU& ctx) {
+    NWII_TRACE_SCOPE(0x80006000u,ctx,0);
+    NWII_TRACE_EXIT(17);
+}
+
 int main(int argc,char** argv) {
     if (argc!=2) return 2;
     CPU ctx{};
@@ -36,6 +41,10 @@ int main(int argc,char** argv) {
     if (std::strcmp(argv[1],"disabled")==0) NWII_TRACE_EXIT(0);
     if (std::strcmp(argv[1],"normal")==0) return 0;
     if (std::strcmp(argv[1],"host-exit")==0) std::exit(5);
+    if (std::strcmp(argv[1],"stop-inside")==0) {
+        ctx.pc=0x80006000u;
+        stop_inside_scope(ctx);
+    }
 #if defined(NWII_CALL_TRACE) && NWII_CALL_TRACE == 1
     if (std::strcmp(argv[1],"overflow")==0) {
         for (std::uint32_t i=0;i<5000u;++i) {

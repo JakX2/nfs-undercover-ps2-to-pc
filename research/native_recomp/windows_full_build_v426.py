@@ -106,18 +106,19 @@ def native_scope_trace_public(launch:Path)->str:
             rb'entries=([0-9]{1,20}) leaves=([0-9]{1,20}) '
             rb'hle=([0-9]{1,20}) resumes=([0-9]{1,20}) '
             rb'coalesced=([0-9]{1,20}) unknown=([0-9]{1,20}) '
-            rb'last=(none|enter|leave|resume|hle|unknown)',
+            rb'last=(none|enter|leave|resume|hle|unknown) depth=([0-9]{1,2})',
             row)
         if hit is None:return prefix+'status=invalid boot_verified=0'
-        stop,code,*counts,last=hit.groups()
+        stop,code,*counts,last,depth=hit.groups()
         if ((stop==b'explicit_zero' and int(code)!=0) or
             (stop==b'explicit_nonzero' and int(code)==0) or
-            (stop==b'normal_process_exit' and int(code)!=-1)):
+            (stop==b'normal_process_exit' and int(code)!=-1) or
+            int(depth)>32):
             return prefix+'status=invalid boot_verified=0'
         names=('entries','leaves','hle','resumes','coalesced','unknown')
         fields=' '.join(k+'='+str(int(v)) for k,v in zip(names,counts))
         return (prefix+'status=ok '+fields+' stop='+stop.decode('ascii')+
-                ' last='+last.decode('ascii')+' boot_verified=0')
+                ' last='+last.decode('ascii')+' depth='+str(int(depth))+' boot_verified=0')
     except (OSError,ValueError,UnicodeError):
         return prefix+'status=invalid boot_verified=0'
 

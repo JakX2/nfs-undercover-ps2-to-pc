@@ -138,9 +138,13 @@ remain unchanged. The builder:
 3. Compiles the generated executable with `NWII_CALL_TRACE=1`, launches with
    `NWII_TRACE=1` and `NWII_TRACE_CALLS=0`, and saves the bounded report in
    the private launch directory (`NWII_TRACE_OUT`).
-4. Publishes **numeric counters and one fixed last-event category only**
-   from the first two validated report lines. The last-event category is one
-   of `none`, `enter`, `leave`, `resume`, `hle` or `unknown`, never a guest PC.
+4. Publishes **numeric counters, one fixed last-event category, and a
+   bounded native C++ scope depth (0–32)** from the first two validated report
+   lines. The last-event category is one of `none`, `enter`, `leave`, `resume`,
+   `hle` or `unknown`, never a guest PC. The active 0–32 function identities
+   are recorded only in the ephemeral **private** report. This is a C++ host
+   scope chain, not a decoded PowerPC stack or proof of any guest return;
+   a normal-process `atexit` callback may execute on another host thread.
    No guest addresses, source snippets, symbol names or register values are
    printed to CI. Existing strict original-startup audits are unchanged.
    If a process crashes before an explicit exit, the report may be absent.

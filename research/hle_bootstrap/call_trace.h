@@ -21,6 +21,11 @@ struct Event {
     std::uint32_t kind{}, address{}, pc{}, lr{};
 };
 inline constexpr std::size_t HEAD=24, TAIL=64, FIRST=128, UNIQUE=4096;
+inline constexpr std::size_t MAX_FRAMES=32;
+// This is the native instrumented C++ scope chain, not a decoded PowerPC
+// stack. Store only in the authenticated ephemeral private report.
+inline thread_local std::array<std::uint32_t,MAX_FRAMES> active_frames{};
+inline thread_local unsigned active_depth=0;
 
 struct State {
     std::mutex lock;
@@ -72,13 +77,13 @@ struct State {
                         "none","enter","leave","resume","hle","unknown"};
                     const auto kind=written?tail[static_cast<std::size_t>((written-1)%TAIL)].kind:0u;
                     const char* last=kind<kinds.size()?kinds[kind]:"none";
-                    std::fprintf(f,"stop=%s code=%d entries=%llu leaves=%llu hle=%llu resumes=%llu coalesced=%llu unknown=%llu last=%s\n",
+                    std::fprintf(f,"stop=%s code=%d entries=%llu leaves=%llu hle=%llu resumes=%llu coalesced=%llu unknown=%llu last=%s depth=%u\n",
                         why,code,static_cast<unsigned long long>(entries),
                         static_cast<unsigned long long>(scope_leaves),
                         static_cast<unsigned long long>(hle_entries),
                         static_cast<unsigned long long>(resumes),
                         static_cast<unsigned long long>(coalesced.load()),
-                        static_cast<unsigned long long>(unknown),last);
+                        static_cast<unsigned long long>(unknown),last,active_depth);
                     auto emit=[&](const char* part, const Event& e) {
                         std::fprintf(f,"%s seq=%llu kind=%u addr=0x%08x pc=0x%08x lr=0x%08x\n",
                             part,static_cast<unsigned long long>(e.sequence),e.kind,e.address,e.pc,e.lr);
@@ -88,6 +93,8 @@ struct State {
                     const std::size_t t=static_cast<std::size_t>((written<TAIL)?written:TAIL);
                     const std::size_t begin=static_cast<std::size_t>((written>=TAIL)?written%TAIL:0);
                     for (std::size_t i=0;i<t;++i) emit("tail",tail[(begin+i)%TAIL]);
+                    for (unsigned i=0;i<active_depth;++i)
+                        std::fprintf(f,"frame%u=0x%08x\n",i,active_frames[i]);
                     std::fclose(f);
                 }
             }
@@ -129,11 +136,15 @@ inline void record(unsigned kind,std::uint32_t fn,std::uint32_t pc,std::uint32_t
 template <typename Context> struct Scope {
     Context& ctx;
     std::uint32_t function, entrypc, entrylr;
-    bool active, resumed, candidate;
+    bool active, resumed, candidate, pushed;
     Scope(std::uint32_t fn,Context& c,unsigned hle)
       : ctx(c),function(fn),entrypc(c.pc),entrylr(c.lr),
-        active(enabled()),resumed(false),candidate(false) {
+        active(enabled()),resumed(false),candidate(false),pushed(false) {
         if (!active) return;
+        if (active_depth<MAX_FRAMES) {
+            active_frames[active_depth++]=fn;
+            pushed=true;
+        }
         resumed=(!hle && c.pc!=fn);
         if (resumed) {
             candidate=previous.valid && previous.function==fn &&
@@ -151,6 +162,7 @@ template <typename Context> struct Scope {
                 previous.exitpc==ctx.pc && previous.exitlr==ctx.lr;
             if (same) {
                 state().coalesced.fetch_add(1,std::memory_order_relaxed);
+                if (pushed && active_depth) --active_depth;
                 return;
             }
             if (candidate) record(RESUME,function,entrypc,entrylr);
@@ -159,6 +171,7 @@ template <typename Context> struct Scope {
         } else {
             record(LEAVE,function,ctx.pc,ctx.lr);
         }
+        if (pushed && active_depth) --active_depth;
     }
     Scope(const Scope&)=delete;
     Scope& operator=(const Scope&)=delete;
