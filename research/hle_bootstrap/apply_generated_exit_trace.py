@@ -13,6 +13,8 @@ import re
 OLD='std::_Exit('
 NEW='NWII_TRACE_EXIT('
 OWNER_NEW='NWII_TRACE_EXIT_SITE('
+CLASS_NEW='NWII_TRACE_EXIT_CLASS('
+SOURCE_CLASSES=frozenset(range(0,7))
 INCLUDE='#include "runtime/call_trace.h"\n'
 MAX_SIZE=64*1024*1024
 MAX_SITES=20_000
@@ -21,10 +23,13 @@ MAX_SITES=20_000
 TOKEN=re.compile(r'R"|//|/\*|["\x27]|std::_Exit\(')
 
 
-def rewrite_native_exits(source:str,owner_sites:bool=False)->tuple[str,int]:
-    """Rewrite C++ calls only. Stable ordinals are public-observer-only."""
+def rewrite_native_exits(source:str,owner_sites:bool=False,
+                         origin:int=0)->tuple[str,int]:
+    """Rewrite C++ calls only; no original-code addresses are exposed."""
     if type(owner_sites) is not bool:
         raise ValueError('generated_owner_site_mode')
+    if type(origin) is not int or origin not in SOURCE_CLASSES or (owner_sites and origin):
+        raise ValueError('generated_origin_mode')
     sites=[]
     skip_until=0
     for hit in TOKEN.finditer(source):
@@ -66,7 +71,8 @@ def rewrite_native_exits(source:str,owner_sites:bool=False)->tuple[str,int]:
     if not sites:return source,0
     chunks=[];start=0
     for ordinal,at in enumerate(sites,1):
-        replacement=(OWNER_NEW+str(ordinal)+',' if owner_sites else NEW)
+        replacement=(OWNER_NEW+str(ordinal)+',' if owner_sites else
+                     CLASS_NEW+str(origin)+',' if origin else NEW)
         chunks.extend((source[start:at],replacement))
         start=at+len(OLD)
     chunks.append(source[start:])
@@ -100,9 +106,27 @@ def sources(generated:Path)->tuple[Path,...]:
     return tuple(shards+[main]+sources+headers)
 
 
+def origin_class(generated:Path,native_runtime:Path,path:Path)->int:
+    """Only C++ source category, not guest code identity."""
+    if path==generated/'main_output.cpp':
+        return 5
+    if path.parent==generated and re.fullmatch(r'output_[0-9]+\.cpp',path.name):
+        return 4
+    if path.is_relative_to(native_runtime/'src') and path.suffix=='.cpp':
+        return 3
+    if path.is_relative_to(native_runtime/'include/undercover') and path.suffix=='.h':
+        return 2
+    if path.is_relative_to(native_runtime/'include') and path.suffix=='.h':
+        return 6
+    raise ValueError('generated_origin')
+
+
 def install(generated:Path,require_owner:bool=False)->int:
     if type(require_owner) is not bool:raise ValueError('generated_owner_observer')
     files=sources(generated)
+    runtime=generated/'nWiiRuntime'
+    native_runtime=(runtime if (runtime/'src').is_dir() else
+                    runtime/'nWiiRuntime')
     owners=[p for p in files if p.name=='wii_second_ack_live_v958.h']
     if require_owner and len(owners)!=1:
         raise ValueError('generated_owner_observer')
@@ -113,8 +137,11 @@ def install(generated:Path,require_owner:bool=False)->int:
             raise ValueError('generated_source')
         old=path.read_text(encoding='utf-8')
         if OLD not in old:continue
-        if NEW in old or OWNER_NEW in old:raise ValueError('generated_partial')
-        new,count=rewrite_native_exits(old,owner_sites=path in owners)
+        if NEW in old or OWNER_NEW in old or CLASS_NEW in old:
+            raise ValueError('generated_partial')
+        kind=0 if path in owners else origin_class(generated,native_runtime,path)
+        new,count=rewrite_native_exits(old,owner_sites=path in owners,
+                                       origin=kind)
         if not count:continue
         found+=count
         if found>MAX_SITES:raise ValueError('generated_sites')
@@ -137,7 +164,7 @@ def install(generated:Path,require_owner:bool=False)->int:
     # Preflight all destination files before modifying even one file.
     for path,(data,count) in changes.items():
         original=path.read_text(encoding='utf-8')
-        marker=OWNER_NEW if path in owners else NEW
+        marker=OWNER_NEW if path in owners else CLASS_NEW
         if data.count(marker)!=original.count(marker)+count:
             raise ValueError('generated_result')
     for path,(data,_) in changes.items():
