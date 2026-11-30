@@ -418,16 +418,18 @@ def native_call_trace_launch_flag(synthetic: bool, trace_capture: bool) -> str:
 def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
                                  launch:Path,env:dict[str,str],
                                  run=command,trace_enabled:bool=True,
-                                 call_debug:bool=False)->str:
+                                 call_debug:bool=False,replay:bool=False)->str:
     """Compare V1402 against failed V1403 in one original traced PE.
 
     This is only an optional, failure-only private owner diagnostic. It
     removes the runtime V1103 extension flag from a fresh child process,
     preserving the compiled executable, original and previous ABI observer.
-    Only the explicitly requested native-scope and debug [CALL] bits differ.
-    A successful control DOES NOT authenticate V1403 or the game boot.
+    Each launch also has a distinct sandbox path, so outcomes are correlated,
+    not a pure one-variable experiment. A/B/A replay probes run-order warm-up.
+    A successful control does not authenticate V1403 or game boot.
     """
     if (type(trace_enabled) is not bool or type(call_debug) is not bool or
+            type(replay) is not bool or (replay and (trace_enabled or call_debug)) or
             (trace_enabled and call_debug) or
             not all(isinstance(p,Path) for p in (exe,dol,config,launch)) or
             not isinstance(env,dict) or
@@ -437,7 +439,8 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
             env.get('UNDERCOVER_V1095_AFTER_ALARM')!='1' or
             env.get('UNDERCOVER_V1048_THIRD_ALARM')!='1'):
         raise BuildError('v1403_control_activation')
-    control=launch/('v1402-control-debug-calls' if call_debug else
+    control=launch/('v1402-control-untraced-replay' if replay else
+                    'v1402-control-debug-calls' if call_debug else
                     'v1402-control' if trace_enabled else
                     'v1402-control-untraced')
     if control.exists() or control.is_symlink():
@@ -477,7 +480,8 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
     return ('V1403_WINDOWS_CALLBACK_CONTROL same_image=1 '
             f'trace={int(trace_enabled)} time_disabled=1 '
             f'verified={int(ok)} reason={reason} '
-            f'calls={int(call_debug)} boot_verified=0')
+            f'calls={int(call_debug)}' +
+            (' replay=1' if replay else '') + ' boot_verified=0')
 
 def optional_call_trace(work: Path, launch: Path, symbols: Path,
                         rc: int, timed_out: bool) -> str:
@@ -1173,6 +1177,10 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             print(trace_v1402_callback_control(
                 exe,dol,config,launch,env,trace_enabled=False,
                 call_debug=True),flush=True)
+            # A/B/A: detect whether an untraced control changes after B.
+            print(trace_v1402_callback_control(
+                exe,dol,config,launch,env,trace_enabled=False,
+                replay=True),flush=True)
         if owner_native_success_dispatch:
             # Independently certify the longest completed original guest
             # prefix, even when a later stage fails. No original data leaks.

@@ -541,3 +541,18 @@ changed original executable or weakened strict witness is authorized.
 An owner result is **not** known at authoring. Its source-gated outcome
 must be checked by immutable GitHub Actions job before claiming any
 original V1403 continuation. This request is not a game boot or main().
+
+### Untraced replay after V1402 debug control (November 30)
+
+The failure-only native-scope-traced V1403 comparison now adds a fourth
+**untraced A replay** after the debug-call B control, making an A/B/A
+sequence in the same original native PE. Both A launches use `NWII_TRACE=0`,
+`NWII_TRACE_CALLS=0`, the V1103 runtime route disabled, and strict V1402
+audit, but fresh isolated HOME/USERPROFILE and working directories. The replay
+row adds only `replay=1`; older control rows are unchanged. This may expose
+launch order or warm-up as an alternate explanation but cannot remove the
+private working-path confound or prove original V1403. Source-only negative
+tests cover replay identity, isolation, already-used paths and invalid flags.
+
+The already authorized debug-only [run 46383038816](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46383038816)
+is pinned to an earlier commit and **does not execute this new replay**.

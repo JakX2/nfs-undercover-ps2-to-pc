@@ -318,12 +318,63 @@ class WindowsTimeOwner(unittest.TestCase):
                     trace_enabled=True,call_debug=True)
             self.assertFalse(any(launch.iterdir()))
 
+    def test_untraced_callback_replay_after_debug_is_strict_and_isolated(self):
+        # A/B/A can expose launch-order warm-up without weakening the audit.
+        from test_windows_success_callback_v1402 import SUCCESS
+        flags={'NWII_TRACE':'1','NWII_TRACE_CALLS':'0',
+               'UNDERCOVER_V1103_POSTALARM_TIME':'1',
+               'UNDERCOVER_V1095_AFTER_ALARM':'1',
+               'UNDERCOVER_V1048_THIRD_ALARM':'1'}
+        with TemporaryDirectory() as td:
+            root=Path(td); launch=root/'launch'; launch.mkdir()
+            seen=[]
+            def run(args,log,deadline,*,env,cwd,timeout_status):
+                seen.append((tuple(args),dict(env),cwd))
+                log.write_bytes(SUCCESS)
+                timeout_status['expired']=False
+                return 0
+            from io import StringIO
+            from contextlib import redirect_stdout
+            with redirect_stdout(StringIO()):
+                first=trace_v1402_callback_control(
+                    root/'owner.exe',root/'private.dol',root/'config.toml',
+                    launch,flags,run=run,trace_enabled=False)
+                again=trace_v1402_callback_control(
+                    root/'owner.exe',root/'private.dol',root/'config.toml',
+                    launch,flags,run=run,trace_enabled=False,replay=True)
+            self.assertIn('verified=1 reason=matched calls=0 boot_verified=0',first)
+            self.assertIn('verified=1 reason=matched calls=0 replay=1 boot_verified=0',again)
+            self.assertEqual(len(seen),2)
+            self.assertEqual(seen[0][0],seen[1][0])
+            self.assertEqual(seen[0][1]['NWII_TRACE_CALLS'],seen[1][1]['NWII_TRACE_CALLS'])
+            self.assertEqual(seen[0][1]['NWII_TRACE'],seen[1][1]['NWII_TRACE'])
+            self.assertEqual(seen[0][1]['NWII_TRACE'],'0')
+            for _,env,cwd in seen:
+                self.assertNotIn('UNDERCOVER_V1103_POSTALARM_TIME',env)
+                self.assertEqual(env['HOME'],str(cwd))
+                self.assertEqual(env['USERPROFILE'],str(cwd))
+            self.assertNotEqual(seen[0][2],seen[1][2])
+            self.assertEqual(seen[0][2].name,'v1402-control-untraced')
+            self.assertEqual(seen[1][2].name,'v1402-control-untraced-replay')
+            with self.assertRaisesRegex(BuildError,'v1403_control_replay'):
+                trace_v1402_callback_control(
+                    root/'owner.exe',root/'private.dol',root/'config.toml',
+                    launch,flags,run=run,trace_enabled=False,replay=True)
+            for trace_enabled,call_debug in ((True,False),(False,True)):
+                with self.assertRaisesRegex(BuildError,'v1403_control_activation'):
+                    trace_v1402_callback_control(
+                        root/'owner.exe',root/'private.dol',root/'config.toml',
+                        launch,flags,run=run,trace_enabled=trace_enabled,
+                        call_debug=call_debug,replay=True)
+            self.assertEqual(flags['UNDERCOVER_V1103_POSTALARM_TIME'],'1')
+
     def test_v1402_control_only_runs_in_traced_failed_v1403(self):
         src=inspect.getsource(build)
         self.assertIn('if owner_native_success_time and not ok and trace_capture:',src)
         self.assertIn('trace_v1402_callback_control(',src)
         self.assertIn('exe,dol,config,launch,env,trace_enabled=False)',src)
         self.assertIn('call_debug=True),flush=True)',src)
+        self.assertIn('replay=True),flush=True)',src)
         self.assertLess(src.index('row,ok=inspect_success_time(raw,rc'),
                         src.index('if owner_native_success_time and not ok and trace_capture:'))
         self.assertLess(src.index('if owner_native_success_time and not ok and trace_capture:'),
