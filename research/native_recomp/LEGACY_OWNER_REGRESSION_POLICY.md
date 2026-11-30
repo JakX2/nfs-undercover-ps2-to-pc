@@ -30,3 +30,17 @@ check cannot initiate original execution. This deliberately serializes
 an explicitly requested historical regression behind source tests;
 ordinary source pushes still skip it. The current native Windows
 owner workflow remains unchanged.
+
+
+## Prospective primary push inventory
+
+The five gated historical jobs are not a complete repository census.
+Before promotion, the isolated source matrix now fetches only the
+current primary repository source tree, computes the candidate-vs-primary
+changed path set, and inventories all potentially matching push
+workflows. It conservatively overmatches glob syntax and does not
+subtract exclusions. Private input and staging hints plus gate
+categories are review aids, not authorization or an exhaustive proof
+of private behavior. Ordinary workflow names and fixed job/category
+labels are printed, never game inputs or secret values. The actual
+inventory must be reviewed before a primary push.

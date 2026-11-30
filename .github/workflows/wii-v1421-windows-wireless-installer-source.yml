@@ -20,6 +20,8 @@ on:
       - 'research/native_recomp/generated_label_query.py'
       - 'research/native_recomp/test_generated_label_query.py'
       - 'research/native_recomp/test_legacy_owner_launch_gates.py'
+      - 'research/native_recomp/audit_owner_push_inventory.py'
+      - 'research/native_recomp/test_owner_push_inventory.py'
       - '.github/workflows/wii-continuous-startup.yml'
       - '.github/workflows/wii-v594-report-translation.yml'
       - '.github/workflows/wii-v603-full-report.yml'
@@ -67,3 +69,15 @@ jobs:
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+      - name: Inventory prospective primary-branch push workflows
+        if: github.ref == 'refs/heads/experiment/wii-startup-label-scan'
+        shell: pwsh
+        run: |
+          python -m pip install --quiet 'PyYAML==6.0.2'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python -m unittest discover -s research/native_recomp -p test_owner_push_inventory.py -v
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git fetch --no-tags --depth=1 origin refs/heads/research/wii-native-recomp-preflight
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python research/native_recomp/audit_owner_push_inventory.py --base FETCH_HEAD --root .
+          if ($LASTEXITCODE -ne 0) { exit 1 }
