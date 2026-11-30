@@ -111,3 +111,31 @@ tests plus the existing V847 patch tests run on Windows and Ubuntu.
 No original timing improvement is claimed until an authorized owner
 run measures it. Keep the candidate isolated while the current V1421
 owner retry runs.
+
+
+## Existing handler-return and interrupt continuation
+
+Original V1421 passed in 46525576831; V1422 is in progress at
+b38dfba. The next pre-existing V1430/V1440 installers still scan
+every generated shard separately for each function root. Reuse
+the bounded snapshot index in V1134 callback return, V1146 held
+handler return and V1152 pending epilogue. Retain the exact shared
+restore alias audit, native code and coverage checks, indirect and
+direct edges, dispatcher resume identity and hook order. For the
+epilogue collect all roots from its existing entry table, vector,
+trampoline, dispatcher, expected labels and edge-owner list; do
+not assume those sets are identical. No index survives an installer
+write. Duplicate definitions refuse earlier under existing fixed
+error categories. Existing focused tests and new parity/static
+contract tests run in the same source-only matrix.
+
+The fixed timing allowlist now includes the seven existing
+successor observer stage names from V1422 through V1462 (83 total
+names). It does not activate telemetry or change deadlines in an
+original job. The original-free tests check exact stage names
+against the existing builder and preserve the default-off behavior.
+Actual performance and original execution remain unverified for
+these candidate installer changes. The primary branch already
+contains the historical launch policy: when promoting, transplant
+only the intended installer/test/timing deltas against current
+primary and preserve its newer evidence ledger.

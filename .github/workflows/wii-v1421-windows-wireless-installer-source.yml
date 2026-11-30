@@ -15,6 +15,16 @@ on:
       - 'research/native_recomp/prepare_v1106_postalarm_time.py'
       - 'research/native_recomp/generated_owner_index_v1421.py'
       - 'research/native_recomp/test_generated_owner_index_v1421.py'
+      - 'research/native_recomp/prepare_v1134_postalarm_return.py'
+      - 'research/native_recomp/prepare_v1146_postalarm_handler_return.py'
+      - 'research/native_recomp/prepare_v1152_held_epilogue.py'
+      - 'research/native_recomp/private_build_timing.py'
+      - 'research/native_recomp/test_private_build_timing.py'
+      - 'research/native_recomp/test_v1141_postalarm_handler.py'
+      - 'research/native_recomp/test_v1146_postalarm_handler_return.py'
+      - 'research/native_recomp/test_v1152_held_epilogue.py'
+      - 'research/native_recomp/test_windows_success_handler_owner_build_v1430.py'
+      - 'research/native_recomp/test_windows_success_rfi_owner_build_v1440.py'
       - 'research/native_recomp/prepare_v847_wireless_wrapper.py'
       - 'research/native_recomp/test_v847_wireless_wrapper.py'
       - 'research/native_recomp/generated_label_query.py'
@@ -72,7 +82,13 @@ jobs:
                               'test_v603_boot_report.py',
                               'test_v609_arena_clear.py',
                               'test_v616_irq_enable.py',
-                              'test_legacy_owner_launch_gates.py')) {
+                              'test_legacy_owner_launch_gates.py',
+                              'test_private_build_timing.py',
+                              'test_v1141_postalarm_handler.py',
+                              'test_v1146_postalarm_handler_return.py',
+                              'test_v1152_held_epilogue.py',
+                              'test_windows_success_handler_owner_build_v1430.py',
+                              'test_windows_success_rfi_owner_build_v1440.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }

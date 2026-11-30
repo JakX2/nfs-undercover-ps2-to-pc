@@ -12,7 +12,7 @@ from prepare_v1124_postalarm_suffix import render as render_suffix
 from prepare_v1097_after_alarm import patch_label,fmt,ACTIVE,SI,OLD_SUPPRESS,NEW_SUPPRESS,OLD_ACTIVE,OLD_THIRD
 from prepare_v1106_postalarm_time import verify_resume
 from prepare_v680_si_helper import exact_function,verify_direct
-from prepare_v709_os_leaves import owns_root,entry_count
+from generated_owner_index_v1421 import GeneratedRootIndex
 from prepare_v625_ipc_client import audit_native
 from prepare_owner_indirect_callback_v806 import verify_indirect
 from prepare_v726_handler_return import verify_resume_dispatch
@@ -122,10 +122,9 @@ def install(dol,elf,root,host):
     if len(paths)<20 or any(p.is_symlink() or not p.is_file() or p.stat().st_size>64*1024*1024 for p in paths+[main]):
         raise ValueError('postalarm return tree')
     src={p:p.read_text() for p in paths};outer=main.read_text();changes={}
+    index=GeneratedRootIndex(src,tuple({C,R,HANDLER}),stage='return')
     def owner(a):
-        hits=[p for p,s in src.items() if owns_root(s,a)]
-        if len(hits)!=1 or sum(entry_count(s,a) for s in src.values())!=1:raise ValueError('postalarm return owner')
-        return hits[0]
+        return index.owner(a)
     for a,rows in ((C,{call+4+4*i:w for i,w in enumerate(tail)}),
                    (R,{R+4*i:w for i,w in enumerate(restore)}),(HANDLER,{caller:caller_word})):
         p=owner(a);source=changes.get(p,src[p]);body=exact_function(source,a);out=body

@@ -210,6 +210,53 @@ class GeneratedOwnerIndexTests(unittest.TestCase):
         self.assertNotIn('owns_root(',source)
         self.assertNotIn('entry_count(',source)
 
+    def test_handler_and_rfi_index_categories_and_snapshot(self):
+        roots=tuple(0x80004000+i*4 for i in range(12))
+        a,b=Path('output_0.cpp'),Path('output_1.cpp')
+        src={a:''.join(row(x) for x in roots[:8]),
+             b:''.join(row(x,symbol='func') for x in roots[8:])}
+        for stage,category,requested in (
+                ('return','postalarm return',roots[:3]),
+                ('held return','held return',roots[7:10]),
+                ('held epilogue','held epilogue',roots)):
+            with self.subTest(stage=stage):
+                index=GeneratedRootIndex(src,requested,stage=stage)
+                for x in requested:self.assertEqual(index.owner(x),legacy(src,x))
+                with self.assertRaisesRegex(ValueError,'^'+category+' tree$'):
+                    GeneratedRootIndex({},requested,stage=stage)
+                with self.assertRaisesRegex(ValueError,'^'+category+' owner$'):
+                    index.owner(0)
+                bad=dict(src)
+                bad[b]+=row(requested[0],trace=False)
+                with self.assertRaisesRegex(ValueError,'^'+category+' owner$'):
+                    GeneratedRootIndex(bad,requested,stage=stage).owner(requested[0])
+                self.assertEqual(index.owner(requested[0]),legacy(src,requested[0]))
+
+    def test_successor_installers_keep_native_semantic_audits(self):
+        import inspect
+        import prepare_v1134_postalarm_return as callback
+        import prepare_v1146_postalarm_handler_return as handler
+        import prepare_v1152_held_epilogue as epilogue
+        for mod,markers in (
+                (callback,("GeneratedRootIndex(src,tuple({C,R,HANDLER}),stage='return')",
+                           'verify_direct(body,call,R)','verify_indirect(body,site)',
+                           'verify_resume_dispatch(outer,HANDLER,caller)',
+                           'audit_native([body],outer,expected)','patch_return_label(out,pc,w,a==HANDLER)')),
+                (handler,("GeneratedRootIndex(src,tuple({HANDLER,R,DISPATCH}),stage='held return')",
+                          'audit_shared_alias(src.values(),outer,R,restore)!=16',
+                          'verify_resume_dispatch(outer,DISPATCH,resume)',
+                          'audit_native([body],outer,check)','patch_restore(out,pc,x)')),
+                (epilogue,("stage='held epilogue')",'audit_native(src.values(),outer,expected)',
+                           'verify_resume_dispatch(outer,DISPATCH,j)',
+                           'verify_direct(body,pc,dst_pc)',
+                           'postalarm_handler_dispatch_resume({arg});',
+                           'patch_label(out,pc,w,pc in vectors,a in (DISABLE,RESTORE))'))):
+            with self.subTest(module=mod.__name__):
+                source=inspect.getsource(mod.install)
+                for marker in ('return index.owner(a)',*markers):self.assertIn(marker,source)
+                self.assertNotIn('owns_root(',source)
+                self.assertNotIn('entry_count(',source)
+
 
 if __name__=='__main__':
     unittest.main()

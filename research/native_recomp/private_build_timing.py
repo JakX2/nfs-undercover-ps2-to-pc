@@ -37,7 +37,10 @@ TIMED_STAGES=frozenset((
     'success_wireless_frontier_observer',    'external_translation_audit',    'dispatcher_epilogue_preflight',
     'report_translation_audit',    'bat_translation_audit',    'strict_runtime_loader',
     'native_config',    'native_build',    'success_wireless_observer',
-    'native_execution',
+    'success_suffix_observer', 'success_handler_return_observer',
+    'success_rfi_observer', 'success_dispatch_observer',
+    'success_ack_observer', 'success_ack_helper_observer',
+    'success_ack_callback_observer', 'native_execution',
 ))
 OUTCOMES=frozenset(('passed','failed','timeout','exception'))
 MAX_ELAPSED_MS=9_000_000

@@ -45,7 +45,7 @@ class PrivateBuildTiming(unittest.TestCase):
             'success_wireless_observer','native_build','translation',
         )
         self.assertTrue(set(critical).issubset(timing.TIMED_STAGES))
-        self.assertEqual(len(timing.TIMED_STAGES), 76)
+        self.assertEqual(len(timing.TIMED_STAGES), 83)
         with patch.dict(os.environ, {'UNDERCOVER_PRIVATE_BUILD_TIMING':'1'}):
             for name in critical:
                 with self.subTest(stage=name):
@@ -55,6 +55,20 @@ class PrivateBuildTiming(unittest.TestCase):
                            'guest_func_8000', 'x\\nowner_pc', 'fake_observer'):
                 with self.subTest(unsafe=unsafe):
                     self.assertIsNone(timing.begin(unsafe))
+
+    def test_successor_timing_labels_match_existing_builder(self):
+        import inspect
+        import re
+        source=inspect.getsource(driver.build)
+        successors={
+            'success_suffix_observer','success_handler_return_observer',
+            'success_rfi_observer','success_dispatch_observer',
+            'success_ack_observer','success_ack_helper_observer',
+            'success_ack_callback_observer',
+        }
+        actual=set(re.findall(r"run_stage\('([^']+)'",source))
+        self.assertTrue(successors.issubset(actual))
+        self.assertTrue(successors.issubset(timing.TIMED_STAGES))
 
     def test_selected_original_stages_emit_fixed_bounded_durations(self):
         for stage in timing.TIMED_STAGES - {'native_execution'}:

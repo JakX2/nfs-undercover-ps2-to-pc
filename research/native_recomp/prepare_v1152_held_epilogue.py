@@ -12,7 +12,7 @@ from make_private_elf_symbol_map import parse_functions
 from prepare_v1141_postalarm_handler import block_at
 from prepare_v1097_after_alarm import ACTIVE,SI,fmt,inherited_hooks
 from prepare_v680_si_helper import exact_function,verify_direct
-from prepare_v709_os_leaves import owns_root,entry_count
+from generated_owner_index_v1421 import GeneratedRootIndex
 from prepare_v625_ipc_client import audit_native
 from prepare_v726_handler_return import verify_resume_dispatch
 from prepare_v1029_third_transfer import replace_body,include_once
@@ -108,10 +108,9 @@ def install(dol,elf,root,host):
     if set(ep)&set(vectors):raise ValueError('held epilogue geometry')
     expected={**ep,**vectors,DISPATCH:(DISPATCH,dw)}
     if audit_native(src.values(),outer,expected)!=len(expected):raise ValueError('held epilogue coverage')
+    index=GeneratedRootIndex(src,tuple({*entries,VECTOR,TRAMP,DISPATCH,*[a for a,_ in expected.values()],*[a for a,_ in edges]}),stage='held epilogue')
     def owner(a):
-        hits=[p for p,s in src.items() if owns_root(s,a)]
-        if len(hits)!=1 or sum(entry_count(s,a) for s in src.values())!=1:raise ValueError('held epilogue owner')
-        return hits[0]
+        return index.owner(a)
     for a in (*entries,VECTOR,TRAMP,DISPATCH):owner(a)
     verify_resume_dispatch(outer,DISPATCH,j)
     for a,links in edges:

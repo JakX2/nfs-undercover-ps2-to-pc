@@ -12,7 +12,7 @@ from prepare_v738_handler_restore import audit_shared_alias
 from prepare_v1097_after_alarm import ACTIVE,SI,fmt,patch_label
 from prepare_v1106_postalarm_time import verify_resume
 from prepare_v680_si_helper import exact_function,verify_direct
-from prepare_v709_os_leaves import owns_root,entry_count
+from generated_owner_index_v1421 import GeneratedRootIndex
 from prepare_v625_ipc_client import audit_native
 from prepare_v726_handler_return import verify_resume_dispatch
 from prepare_v1029_third_transfer import replace_body,include_once
@@ -102,10 +102,9 @@ def install(dol,elf,root,host):
     if len(paths)<20 or any(x.is_symlink() or not x.is_file() or x.stat().st_size>64*1024*1024 for x in paths+[main]):
         raise ValueError('held return tree')
     src={x:x.read_text() for x in paths};outer=main.read_text();changes={}
+    index=GeneratedRootIndex(src,tuple({HANDLER,R,DISPATCH}),stage='held return')
     def owner(a):
-        hits=[p for p,s in src.items() if owns_root(s,a)]
-        if len(hits)!=1 or sum(entry_count(s,a) for s in src.values())!=1:raise ValueError('held return owner')
-        return hits[0]
+        return index.owner(a)
     if audit_shared_alias(src.values(),outer,R,restore)!=16:raise ValueError('held return coverage')
     verify_resume_dispatch(outer,DISPATCH,resume)
     for a,labels in ((HANDLER,{call+4+4*i:x for i,x in enumerate(tail)}),
