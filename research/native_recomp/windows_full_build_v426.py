@@ -170,6 +170,38 @@ def native_scope_owner_site_public(launch:Path)->str:
     except (OSError,ValueError,UnicodeError):
         return prefix+'status=invalid boot_verified=0'
 
+
+def native_scope_exit_origin_public(launch:Path)->str:
+    """Only a static C++ file kind, never a guest symbol or source path."""
+    prefix='NATIVE_TRACE_EXIT_ORIGIN '
+    summary=native_scope_trace_public(launch)
+    if summary=='NATIVE_SCOPE_TRACE status=absent boot_verified=0':
+        return prefix+'status=absent boot_verified=0'
+    if not summary.startswith('NATIVE_SCOPE_TRACE status=ok '):
+        return prefix+'status=invalid boot_verified=0'
+    kinds=('other','owner_observer','owner_support','runtime_source',
+           'translated_function','translated_dispatch','runtime_header')
+    try:
+        private=launch/'native_trace.private.txt'
+        with private.open('rb') as f:
+            heading=f.readline(80).rstrip(b'\r\n')
+            stop=f.readline(256).rstrip(b'\r\n')
+            site=f.readline(64).rstrip(b'\r\n')
+            kind=f.readline(64).rstrip(b'\r\n')
+        if heading!=b'PRIVATE OWNER TRACE. Never publish or upload.':
+            raise ValueError('exit_origin_heading')
+        match=re.fullmatch(rb'exit_origin=([0-6])',kind)
+        site_match=re.fullmatch(rb'owner_exit_site=(0|[1-9][0-9]{0,4})',site)
+        if match is None or site_match is None:
+            raise ValueError('exit_origin_shape')
+        number=int(match.group(1))
+        ordinal=int(site_match.group(1))
+        if (ordinal>20000 or (number==1)!=(ordinal>0)):
+            raise ValueError('exit_origin_owner_mismatch')
+        return prefix+'status=ok category='+kinds[number]+' boot_verified=0'
+    except (OSError,ValueError,UnicodeError):
+        return prefix+'status=invalid boot_verified=0'
+
 def one(s,old,new):
     if s.count(old)!=1 or new in s:raise BuildError('source_seam')
     return s.replace(old,new,1)
@@ -431,6 +463,7 @@ def trace_v1402_callback_control(exe:Path,dol:Path,config:Path,
     # Addresses, stage logs and translated original code remain private.
     print('V1403_CONTROL_'+native_scope_trace_public(control),flush=True)
     print('V1403_CONTROL_'+native_scope_owner_site_public(control),flush=True)
+    print('V1403_CONTROL_'+native_scope_exit_origin_public(control),flush=True)
     return ('V1403_WINDOWS_CALLBACK_CONTROL same_image=1 '
             f'trace={int(trace_enabled)} time_disabled=1 '
             f'verified={int(ok)} reason={reason} boot_verified=0')
@@ -1020,6 +1053,7 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
         print(native_scope_trace_public(launch),flush=True)
         if owner_native_success_time:
             print(native_scope_owner_site_public(launch),flush=True)
+            print(native_scope_exit_origin_public(launch),flush=True)
     # Do not let NWiiRecomp [CALL] instrumentation alter exact guest-witness
     # ordering. Keep the original raw file exclusively for private diagnosis;
     # strip only canonical pinned-runtime trace rows from the audit view.

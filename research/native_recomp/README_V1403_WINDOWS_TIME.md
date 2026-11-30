@@ -400,3 +400,26 @@ If both fail, the newer compiled image, launch environment or earlier
 observer integration must be investigated. Neither control authorizes V1403
 or boot success. All original logs and generated images remain in owner
 scratch and are cleaned after the job.
+
+
+### Exit provenance: bounded C++ source category
+
+The two authenticated launches from V1403 owner run `46367007919`
+both failed before an accepted V1400 witness and both recorded the same
+16,678 native function entries / 16,695 C++ scope leaves / 20 resumes,
+with explicit nonzero stop and origin *outside* the indexed primary
+observer.
+
+The optional native exit rewriter now labels **only the category of the
+C++ file** containing a literal early exit: primary observer, other
+observer-support header, pinned NWiiRuntime C++ implementation,
+translated function shard, translated dispatcher or pinned runtime
+header. The original source itself is unchanged in the nontraced
+configuration, and each rewritten exit preserves its original code.
+No guest address, symbol, instruction or generated filename can
+appear in the public category. Private reports record a numeric
+`exit_origin`, while public
+`NATIVE_TRACE_EXIT_ORIGIN` maps it to one of seven fixed
+strings. This does not claim that a guest PPC return occurred or prove
+that the game booted. Original-free generated-shard workflows compile
+both traced and untraced instrumentation paths.

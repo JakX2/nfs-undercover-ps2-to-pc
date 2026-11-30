@@ -11,7 +11,8 @@ import unittest
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'native_recomp'))
 from windows_full_build_v426 import (build,native_scope_trace_public,
-                                    native_scope_owner_site_public)
+                                    native_scope_owner_site_public,
+                                    native_scope_exit_origin_public)
 import apply_host_main_trace as host_main
 
 
@@ -214,6 +215,47 @@ class OwnerTraceContract(unittest.TestCase):
         self.assertIn("grep -q 'NWII_TRACE_EXIT_CLASS(6,9)'",flow)
         self.assertIn("Select-String -Quiet 'NWII_TRACE_EXIT_CLASS\\(6,7\\)'",flow)
         self.assertNotIn("grep -q 'NWII_TRACE_EXIT(42)'",flow)
+
+
+    def test_exit_origin_reports_fixed_file_category_without_guest_data(self):
+        with tempfile.TemporaryDirectory() as td:
+            launch=Path(td)
+            private=launch/'native_trace.private.txt'
+            self.assertEqual(native_scope_exit_origin_public(launch),
+                             'NATIVE_TRACE_EXIT_ORIGIN status=absent boot_verified=0')
+            header='PRIVATE OWNER TRACE. Never publish or upload.\n'
+            summary=('stop=explicit_nonzero code=126 entries=12 leaves=11 '
+                     'hle=0 resumes=0 coalesced=0 unknown=0 '
+                     'last=enter depth=3\n')
+            kinds=('other','owner_observer','owner_support',
+                   'runtime_source','translated_function',
+                   'translated_dispatch','runtime_header')
+            for n,name in enumerate(kinds):
+                with self.subTest(origin=n):
+                    private.write_text(header+summary+
+                                       f'owner_exit_site={1 if n==1 else 0}\n'
+                                       f'exit_origin={n}\n'
+                                       'frame0=0x80004000\n')
+                    row=native_scope_exit_origin_public(launch)
+                    self.assertEqual(row,'NATIVE_TRACE_EXIT_ORIGIN status=ok '
+                                           f'category={name} boot_verified=0')
+                    self.assertNotIn('0x',row)
+                    self.assertNotIn('frame',row)
+            for record in ('exit_origin=7','exit_origin=-1','exit_origin=03',
+                           'exit_origin=4 guest_pc=0x80004000',
+                           'exit_origin=nonnumber',''):
+                private.write_text(header+summary+'owner_exit_site=0\n'+record+'\n')
+                self.assertEqual(native_scope_exit_origin_public(launch),
+                                 'NATIVE_TRACE_EXIT_ORIGIN status=invalid boot_verified=0')
+            private.write_text(header+summary+
+                               'owner_exit_site=4\nexit_origin=3\n')
+            self.assertEqual(native_scope_exit_origin_public(launch),
+                             'NATIVE_TRACE_EXIT_ORIGIN status=invalid boot_verified=0')
+            private.write_text(header+
+                'stop=normal_process_exit code=-1 entries=12 leaves=11 '
+                'hle=0 resumes=0 coalesced=0 unknown=0 last=leave depth=0\n'
+                'owner_exit_site=0\nexit_origin=0\n')
+            self.assertIn('category=other',native_scope_exit_origin_public(launch))
 
     def test_trace_is_not_a_boot_verifier(self):
         src=inspect.getsource(build)
