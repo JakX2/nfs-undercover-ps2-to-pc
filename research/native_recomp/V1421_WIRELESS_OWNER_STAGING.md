@@ -69,3 +69,28 @@ resume hooks, native coverage and total label counts remain checked as
 before. Tests cover stage-specific errors, co-located roots and a changed
 snapshot. No persistent cache or original-game speed measurement is
 introduced; the already running owner job remains pinned to earlier code.
+
+
+## Startup label scanning experiment (original-free)
+
+The first V1421 owner job measured 370.094 seconds for the composed
+startup observer. The experimental branch batches canonical label
+candidate searches in the report, arena and IRQ installers and skips
+irrelevant shards in the exact report/IRQ numeric body audits.
+The existing per-label word/body/tick checks, duplicate ownership,
+dispatch rules, predecessor composition and patch order remain unchanged.
+The broad numeric prefilter deliberately accepts leading zeroes and
+unanchored candidate locations; it is not itself proof of a label.
+Nothing is persisted across source rewrites.
+
+A local original-free prototype benchmark used twenty synthetic shards,
+10,000 generated-like functions and about 12.26 MB of text. Median of
+three runs: 19 separate canonical regex queries 1.1353s vs one batched
+query 0.0591s; IRQ leaf audit 0.1699s vs filtered 0.0718s. Nine positive
+and negative leaf parity controls and canonical query parity passed.
+These are lookup microbenchmarks, not full original build measurements.
+The standalone query tests passed locally (four test methods); complete
+integration needs Windows/Ubuntu source CI before any promotion.
+The experiment is isolated because legacy startup workflows can
+automatically launch original-owner tests on primary branch changes.
+No original owner run is authorized by this experimental branch.

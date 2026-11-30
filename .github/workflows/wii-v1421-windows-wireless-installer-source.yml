@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     # Source-only candidate verification; never activates owner-private jobs.
-    branches: [research/wii-native-recomp-preflight, experiment/wii-generated-owner-index]
+    branches: [research/wii-native-recomp-preflight, experiment/wii-generated-owner-index, experiment/wii-startup-label-scan]
     paths:
       - '.github/workflows/wii-v1421-windows-wireless-installer-source.yml'
       - 'research/native_recomp/prepare_windows_success_wireless_v1421.py'
@@ -15,6 +15,14 @@ on:
       - 'research/native_recomp/prepare_v1106_postalarm_time.py'
       - 'research/native_recomp/generated_owner_index_v1421.py'
       - 'research/native_recomp/test_generated_owner_index_v1421.py'
+      - 'research/native_recomp/generated_label_query.py'
+      - 'research/native_recomp/test_generated_label_query.py'
+      - 'research/native_recomp/prepare_v603_boot_report.py'
+      - 'research/native_recomp/prepare_v609_arena_clear.py'
+      - 'research/native_recomp/prepare_v616_irq_enable.py'
+      - 'research/native_recomp/audit_v594_report_translation.py'
+      - 'research/native_recomp/test_v594_boot_report.py'
+      - 'research/native_recomp/test_v616_irq_enable.py'
       - 'research/native_recomp/V1421_WIRELESS_OWNER_STAGING.md'
 permissions:
   contents: read
@@ -40,7 +48,12 @@ jobs:
           foreach ($spec in @('test_windows_success_frontier_build_v1420.py',
                               'test_windows_success_staged_dry_run.py',
                               'test_windows_success_wireless_build_v1421.py',
-                              'test_generated_owner_index_v1421.py')) {
+                              'test_generated_owner_index_v1421.py',
+                              'test_generated_label_query.py',
+                              'test_v594_boot_report.py',
+                              'test_v603_boot_report.py',
+                              'test_v609_arena_clear.py',
+                              'test_v616_irq_enable.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }

@@ -2,6 +2,7 @@
 """Compose the complete original two-arena lane after V603 report return."""
 import argparse,re,struct
 from pathlib import Path
+from generated_label_query import GeneratedLabelQuery
 from prepare_v419_full_start import OWNER_SHA,MAX_DOL,words_at,replace_exact
 from prepare_v466_exception_pack import edge
 from prepare_v603_boot_report import install as install_report,expectations as report_geometry
@@ -93,15 +94,17 @@ def native_zero(s,pc,w):
 def install(dol,elf,generated,host,dd=OWNER_SHA,ed=ORIGINAL_SHA256):
     h,targets,labels,z=expectations(dol,elf,dd,ed)
     counts=dict.fromkeys(targets,0);owners={};zeros=0
+    label_query=GeneratedLabelQuery(set(labels)|{z[0]})
     for p in sorted(generated.glob('output_*.cpp')):
         if p.is_symlink():raise ValueError('symlink')
         s=p.read_text(encoding='utf-8')
         for pc in counts:counts[pc]+=s.count(f'if (nwii::runtime::g_trace_calls && ctx.pc == 0x{pc:X}) nwii::runtime::trace_call(0x{pc:X}, ctx);')
+        present=label_query.present(s)
         for pc,w in labels.items():
-            if re.search(r'(?mi)^loc_'+f'{pc:X}'+r': ;$',s):
+            if pc in present:
                 if pc in owners:raise ValueError('duplicate arena label')
                 patch_label(s,pc,w);owners[pc]=p
-        if re.search(r'(?mi)^loc_'+f'{z[0]:X}'+r': ;$',s):native_zero(s,*z);zeros+=1
+        if z[0] in present:native_zero(s,*z);zeros+=1
     if any(n!=1 for n in counts.values()) or set(owners)!=set(labels) or zeros!=1:raise ValueError('arena native coverage')
     rt=generated/'nWiiRuntime';dest=rt/'include/undercover'
     files={dest/'v609_private_arena_expectations.h':h}

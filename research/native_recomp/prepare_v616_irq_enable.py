@@ -2,6 +2,7 @@
 """Opt-in native IRQ-enable continuation after the complete original arena lane."""
 import argparse,hashlib,re,struct
 from pathlib import Path
+from generated_label_query import GeneratedLabelQuery
 from prepare_v419_full_start import OWNER_SHA,MAX_DOL,words_at,direct_bl,replace_exact
 from make_private_elf_symbol_map import ORIGINAL_SHA256,parse_functions
 from audit_v264_osinit_retry_elf import read_words
@@ -62,9 +63,11 @@ def native_dispatch(main,resume,owner):
 def native_leaf(shards,main,resume,words):
     expected={ENTRY+4*i:w for i,w in enumerate(words)}
     seen=dict.fromkeys(expected,0);owner=None
+    label_query=GeneratedLabelQuery(expected)
     pat=re.compile(r'(?mi)^loc_([0-9a-f]+): ;\n    // 0x([0-9a-f]+): ([0-9a-f]+)\n')
     defs=re.compile(r'(?m)^void ((?:fn|func)_[0-9A-Fa-f]+)\(CPUContext& ctx\) \{')
     for s in shards:
+        if not label_query.may_contain_numeric(s):continue
         fs=list(defs.finditer(s))
         for i,f in enumerate(fs):
             body=s[f.end():fs[i+1].start() if i+1<len(fs) else len(s)]
@@ -90,12 +93,14 @@ def install(dol,elf,generated,host,dd=OWNER_SHA,ed=ORIGINAL_SHA256):
     if len(shards)<20 or any(p.is_symlink() or p.stat().st_size>64*1024*1024 for p in shards):raise ValueError('IRQ full image')
     native_leaf((p.read_text(encoding='utf-8') for p in shards),main,resume,words_at(dol,ENTRY,5))
     owners={};entries=0
+    label_query=GeneratedLabelQuery(labels)
     for p in sorted(generated.glob('output_*.cpp')):
         if p.is_symlink():raise ValueError('symlink')
         s=p.read_text(encoding='utf-8')
         entries+=s.count('if (nwii::runtime::g_trace_calls && ctx.pc == 0x805265C0) nwii::runtime::trace_call(0x805265C0, ctx);')
+        present=label_query.present(s)
         for pc,w in labels.items():
-            if re.search(r'(?mi)^loc_'+f'{pc:X}'+r': ;$',s):
+            if pc in present:
                 if pc in owners:raise ValueError('duplicate IRQ label')
                 patch_label(s,pc,w);owners[pc]=p
     if entries!=1 or set(owners)!=set(labels):raise ValueError('IRQ trace coverage')

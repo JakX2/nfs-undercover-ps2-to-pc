@@ -33,6 +33,10 @@ class Tests(unittest.TestCase):
         s+='}\n'
         main='\n'.join(f'case 0x{pc:X}: fn_805203C4(ctx); break;' for pc in TARGETS)
         self.assertTrue(check([s],main,BCTR,expected))
+        self.assertTrue(check(['unrelated',s,'other'],main,BCTR,expected))
+        duplicate=s.replace('fn_805203C4','fn_81000000').replace('loc_','loc_00')
+        with self.assertRaisesRegex(ValueError,'report label ownership'):
+            check([s,duplicate],main,BCTR,expected)
         for bad,m in ((s+s,main),(s.replace('fn_805203C4','fn_805203C8'),main),(s.replace('ctx.pc = ctx.ctr','ctx.pc = ctx.lr'),main),(s,main+main),(s,main.replace('fn_805203C4','other'))):
             with self.assertRaises(ValueError):check([bad],m,BCTR,expected)
 if __name__=='__main__':unittest.main()

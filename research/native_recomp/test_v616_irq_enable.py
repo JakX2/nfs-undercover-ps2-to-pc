@@ -23,6 +23,11 @@ class Tests(unittest.TestCase):
         for owner in ('func_805265C0','fn_805265C0'):
             s=source(owner);main=f'case 0x{ENTRY:X}: {owner}(ctx); break;\ncase 0x{resume:X}: {owner}(ctx); break;\n'
             self.assertEqual(native_leaf([s],main,resume,words),owner)
+            self.assertEqual(native_leaf(['unrelated',s,'other'],main,resume,words),owner)
+            self.assertEqual(native_leaf([s.replace('loc_','loc_00')],main,resume,words),owner)
+            duplicate=s.replace(owner,'fn_81000000').replace('loc_','loc_00')
+            with self.assertRaisesRegex(ValueError,'IRQ label ownership'):
+                native_leaf([s,duplicate],main,resume,words)
             for bad,m in ((s+s,main),(s.replace(owner,'fn_805265C4'),main),(s,main.replace(owner+'(ctx); break;\n', 'fn_805265C4(ctx); break;\n',1)),(s,main+main),(s,main+f'case 0x{resume:X}: return;\n'),(s.replace('++ctx.inst_count;','interpret_step(ctx);',1),main),(s.replace('00000003','00000004',1),main)):
                 with self.assertRaises(ValueError):native_leaf([bad],m,resume,words)
     def test_isolated_dispatch(self):

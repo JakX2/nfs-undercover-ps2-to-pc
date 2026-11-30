@@ -2,13 +2,16 @@
 """Require one original boot-report body and its seven native dispatcher cases."""
 import argparse,re,struct
 from pathlib import Path
+from generated_label_query import GeneratedLabelQuery
 from make_v594_boot_report_geometry import START,END,TARGETS,geometry
 from prepare_v419_full_start import words_at
 LABEL=re.compile(r'(?mi)^loc_([0-9a-f]+): ;\n    // 0x([0-9a-f]+): ([0-9a-f]+)\n')
 def check(shards,main,bctr,expected):
     seen=dict.fromkeys((bctr,*TARGETS),0)
     owner=None
+    label_query=GeneratedLabelQuery(seen)
     for s in shards:
+        if not label_query.may_contain_numeric(s):continue
         # Restrict proof to exact generated function boundaries.
         defs=list(re.finditer(r'(?m)^void (fn_[0-9A-Fa-f]+|func_[0-9A-Fa-f]+)\(CPUContext& ctx\) \{',s))
         for i,m in enumerate(defs):

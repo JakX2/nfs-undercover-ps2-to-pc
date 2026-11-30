@@ -2,6 +2,7 @@
 """Install read-only boot-report witness after the original MI continuation."""
 import argparse,re,struct
 from pathlib import Path
+from generated_label_query import GeneratedLabelQuery
 from prepare_v419_full_start import OWNER_SHA,MAX_DOL,words_at,direct_bl,replace_exact
 from prepare_v466_exception_pack import edge
 from prepare_v591_memory_init import install as install_mi
@@ -113,11 +114,13 @@ def install(dol,elf,generated,host,dd=OWNER_SHA,ed=ORIGINAL_SHA256):
     check((p.read_text(encoding='utf-8') for p in shards),main.read_text(encoding='utf-8'),bctr,
           {p:labels[p] for p in (bctr,*TARGETS)})
     counts=dict.fromkeys(targets,0);owners={}
+    label_query=GeneratedLabelQuery(labels)
     for p in shards:
         s=p.read_text(encoding='utf-8')
         for pc in counts:counts[pc]+=s.count(f'if (nwii::runtime::g_trace_calls && ctx.pc == 0x{pc:X}) nwii::runtime::trace_call(0x{pc:X}, ctx);')
+        present=label_query.present(s)
         for pc,w in labels.items():
-            if re.search(r'(?mi)^loc_'+f'{pc:X}'+r': ;$',s):
+            if pc in present:
                 if pc in owners:raise ValueError('duplicate report label')
                 patch_label(s,pc,w);owners[pc]=p
     if any(n!=1 for n in counts.values()) or set(owners)!=set(labels):raise ValueError('report trace coverage')
