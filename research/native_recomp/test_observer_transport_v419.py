@@ -34,6 +34,11 @@ SUFFIX = r'''
 }
 int main() {
     CPUContext ctx;
+    // A resume at a different guest PC must not become a fresh entry.
+    ctx.pc=0x1004;
+    if(nwii::runtime::g_trace_calls && ctx.pc==0x1000)
+        nwii::runtime::trace_call(0x1000,ctx);
+    ctx.pc=0x1000;
     if(nwii::runtime::g_trace_calls && ctx.pc==0x1000)
         nwii::runtime::trace_call(0x1000,ctx);
     std::cout << observed << ' ' << logged << '\n';
@@ -44,6 +49,16 @@ int main() {
 class TransportTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('g++'), 'GCC not available')
     def test_compiled_before_after_environment_matrix(self):
+        self.run_matrix('gcc')
+
+    @unittest.skipUnless(os.environ.get('UNDERCOVER_REQUIRE_MSVC_TRANSPORT')=='1',
+                         'explicit MSVC transport control not requested')
+    def test_msvc_before_after_environment_matrix(self):
+        self.assertEqual(os.name,'nt')
+        self.assertIsNotNone(shutil.which('cl'), 'requested MSVC toolchain missing')
+        self.run_matrix('msvc')
+
+    def run_matrix(self, compiler):
         with TemporaryDirectory() as td:
             root=Path(td)
             original=PREFIX+TRACE_GATE+'\n'+TRACE_NEW+SUFFIX
@@ -53,9 +68,18 @@ class TransportTests(unittest.TestCase):
                 cpp=root/(name+'.cpp')
                 exe=root/(name+('.exe' if os.name=='nt' else ''))
                 cpp.write_text(source,encoding='utf-8')
-                subprocess.run([shutil.which('g++'),'-std=c++20','-Wall',
-                                '-Wextra','-Werror',str(cpp),'-o',str(exe)],
-                               check=True,timeout=30)
+                if compiler=='msvc':
+                    # Use the same Windows compiler family as the full
+                    # native owner PE, with independent original-free code.
+                    args=[shutil.which('cl'),'/nologo','/std:c++20','/EHsc',
+                          '/O2','/W4','/WX','/D_CRT_SECURE_NO_WARNINGS',
+                          str(cpp),'/Fe:'+str(exe),'/Fo:'+str(root/(name+'.obj'))]
+                elif compiler=='gcc':
+                    args=[shutil.which('g++'),'-std=c++20','-Wall',
+                          '-Wextra','-Werror',str(cpp),'-o',str(exe)]
+                else:
+                    self.fail('unexpected compiler')
+                subprocess.run(args,cwd=root,check=True,timeout=60)
                 binaries.append(exe)
             for owner,debug in itertools.product((None,'0','1','10','true'),
                                                  repeat=2):

@@ -51,3 +51,18 @@ the wrong upstream revision. The seven-reference expected inventory
 must be confirmed by actual CI before claiming it is exhaustive.
 No original-game inputs are used. This does not inventory the project's
 composed generated-source patches or validate original execution.
+
+
+## Native Windows compiler control
+
+The previous pinned upstream inventory actually passed on both
+platforms (46530506172), reporting exactly seven reference lines.
+The earlier Windows compiled test used GCC, not the MSVC compiler
+family used by the original owner PE. Extend the existing isolated
+Windows source job with a required MSVC x64 Release-style /O2
+compilation of both observer transport variants and all 25 environment
+combinations. Include an intentionally non-entry guest PC before
+the actual synthetic entry so the transport change cannot silently
+relax the PC gate. No original-game inputs or generated guest code
+are used. A missing requested MSVC toolchain fails rather than skips.
+Original owner validation remains necessary.

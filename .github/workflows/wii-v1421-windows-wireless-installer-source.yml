@@ -67,3 +67,15 @@ jobs:
         run: |
           python research/native_recomp/audit_upstream_trace_transport.py pinned-upstream
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Compile owner observer transport controls with MSVC
+        if: matrix.os == 'windows-2022' && github.ref == 'refs/heads/experiment/wii-observer-transport'
+        shell: cmd
+        env:
+          UNDERCOVER_REQUIRE_MSVC_TRANSPORT: '1'
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64
+          if errorlevel 1 exit /b 1
+          where cl
+          if errorlevel 1 exit /b 1
+          python -m unittest discover -s research/native_recomp -p test_observer_transport_v419.py -v
+          if errorlevel 1 exit /b 1
