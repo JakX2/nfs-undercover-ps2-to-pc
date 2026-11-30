@@ -37,9 +37,10 @@ jobs:
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+  # Source pushes run checks; private full-image execution requires an explicit request.
   owner-original-windows:
     needs: source-gates
-    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true'
+    if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[v949-owner-run]')))
     runs-on: windows-2022
     timeout-minutes: 150
     steps:

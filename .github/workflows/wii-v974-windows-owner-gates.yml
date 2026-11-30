@@ -11,6 +11,8 @@ on:
       - '.github/workflows/wii-v975-windows-original-time.yml'
       - '.github/workflows/wii-v981-windows-original-frontier.yml'
       - 'research/native_recomp/test_windows_owner_gates_v974.py'
+      - '.github/workflows/wii-windows-si-continuous.yml'
+      - '.github/workflows/wii-v949-windows-original-second-vector.yml'
 permissions:
   contents: read
 jobs:

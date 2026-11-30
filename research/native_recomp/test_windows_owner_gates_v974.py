@@ -51,6 +51,29 @@ class WindowsOwnerIsolation(unittest.TestCase):
                 self.assertNotIn('upload-artifact',s)
                 self.assertIn('cancel-in-progress: false',s)
 
+    def test_legacy_full_image_jobs_require_explicit_request(self):
+        for file,tag in (('wii-windows-si-continuous.yml','continuous-si'),
+                         ('wii-v949-windows-original-second-vector.yml','v949')):
+            with self.subTest(workflow=file):
+                source=(WORKFLOWS/file).read_text(encoding='utf-8')
+                owner=source.split('  owner-original-windows:',1)[1]
+                condition=next(line.strip() for line in owner.splitlines() if line.startswith('    if:'))
+                expected=("if: github.ref == 'refs/heads/research/wii-native-recomp-preflight' "
+                          "&& vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' "
+                          "&& (github.event_name == 'workflow_dispatch' || "
+                          "(github.event_name == 'push' && contains(github.event.head_commit.message, '["
+                          +tag+"-owner-run]')))")
+                self.assertEqual(condition,expected)
+                self.assertIn('needs: source-gates',owner)
+                self.assertIn('if: always()',owner)
+                self.assertIn('cancel-in-progress: false',source)
+                self.assertNotIn('upload-artifact',source)
+                source_job=source.split('  source-gates:',1)[1].split('  owner-original-windows:',1)[0]
+                self.assertNotIn('head_commit.message',source_job)
+        continuous=(WORKFLOWS/'wii-windows-si-continuous.yml').read_text()
+        self.assertIn('if: inputs.native_rfi != true',continuous)
+        self.assertIn('if: inputs.native_rfi == true',continuous)
+
     def test_existing_v949_original_windows_lane_has_no_ack_optin(self):
         original=(WORKFLOWS/'wii-v949-windows-original-second-vector.yml').read_text(encoding='utf-8')
         for flag in ('--owner-native-second-dispatch','--owner-native-second-ack','--owner-native-post-ack','--owner-native-second-time','--owner-native-second-frontier'):
