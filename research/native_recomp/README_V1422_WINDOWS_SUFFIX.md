@@ -33,3 +33,29 @@ scratch cleanup. Ordinary pushes do not launch proprietary execution.
 Its genuine prerequisites remain separate V1402, V1403, V1420, and V1421
 original Windows owner runs. The bounded suffix still stops before an
 indirect or restore call, not at original `main()` or a rendered frame.
+
+## Future authenticated original V1422 callback continuation
+
+The original Windows [V1420 callsite #46498342267](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46498342267)
+is verified with `wireless_call_executed=0 boot_verified=0`.
+The original [V1421 setter/unlock-return run
+#46509294606](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46509294606)
+passed both Windows/Ubuntu source gates and its **private original game
+job was queued** when this preparation was authored; that is *not*
+a successful original setter return.
+
+The existing V1422 workflow previously launched with
+`UNDERCOVER_NATIVE_TRACE_SUMMARY` unset, unlike the authenticated
+V1403/V1420 callsite runs and the source-gated V1421 experiment.
+On a future *explicit* `[v1422-owner-run]` owner-request push,
+V1422 now enables the same legacy `NWII_TRACE_CALLS=1` runtime
+condition. Untagged/manual runs retain tracing OFF. This does not
+enable C++ scope instrumentation or resolve debug-call causality
+([issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)).
+Original-free tests prove strict canonical debug-call filtering before
+the V1422 terminal, and reject malformed/after-terminal chatter.
+
+This preparatory change is isolated from the active V1421 owner run.
+**No V1422 original owner run has been requested**, and no original
+post-wireless callback suffix, handler/RFI/main or game frame may be
+claimed from this source-only update.
