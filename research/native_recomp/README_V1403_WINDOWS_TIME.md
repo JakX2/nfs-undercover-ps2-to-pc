@@ -478,3 +478,23 @@ authorities; diagnostic counters and controls are never proof of boot.
 Private game inputs, translated executable, generated C++ and exact
 trace frames must be cleaned even on owner failure. No concurrent
 original run or new hourly task is requested.
+
+### Compiled shared-hook behavior regression (November 30)
+
+The V1403 staging suite now compiles and executes the actual V1106
+`patch_label` output for ten accepted predecessor hook forms. Each runs
+with four mutually exclusive prior-owner states and with post-alarm
+routing active or inactive (80 cases). Inactive cases compare the full
+observer event sequence against the unmodified predecessor, including
+the instruction tick, SI boundary, guard bit and legacy observer. Active
+cases require one SI boundary and one live owner, without legacy calls.
+Two intentionally broken variants confirm that the executable detects
+a duplicate instruction tick and an unsuppressed legacy observer.
+
+Local Linux validation passed: five V1403 staging tests (including the
+compiled regression), ten owner-launch tests, and nineteen installer
+composition tests. The staging test is already included in the Windows
+and Ubuntu V1403 source gates. This verifies independently authored
+fixtures only; it does not establish the cause of the original V1403
+refusal or extend the verified original boot frontier. Original run
+`46375166083` was still in progress when this check was recorded.
