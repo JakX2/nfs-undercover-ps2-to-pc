@@ -71,6 +71,8 @@ class HistoricalOwnerGateTests(unittest.TestCase):
             ('wii-v113-sc-transport-queue.yml', 'owner-sc-submit-v113'),
             ('wii-v114-sc-flush-syscall.yml', 'owner-sc-flush-v114'),
             ('wii-v115-sc-irq-disable.yml', 'owner-sc-disable-v115'),
+            ('wii-v116-sc-queue-helper.yml', 'owner-sc-queue-v116'),
+            ('wii-v117-sc-send-register.yml', 'owner-sc-send-v117'),
             ('wii-v142-sc-dispatch.yml', 'owner-sc-dispatch-v142'),
             ('wii-v143-sc-time.yml', 'owner-sc-time-v143'),
             ('wii-v146-sc-ipc-leaf.yml', 'owner-sc-leaf-v146'),
@@ -102,6 +104,21 @@ class HistoricalOwnerGateTests(unittest.TestCase):
         self.assertIn('needs: original-free',pre)
         self.assertIn('needs: owner-preflight',exe)
         self.assertNotRegex(job(source,'original-free'),r'(?m)^    if:')
+
+    def test_shared_ack_installer_does_not_launch_old_ipc_owner(self):
+        flow=(WORKFLOWS/'wii-v1244-continuous-ipc-return.yml').read_text(encoding='utf-8')
+        self.assertIn('  workflow_dispatch:',flow)
+        self.assertIn('  push:',flow)
+        self.assertIn("'research/native_recomp/prepare_v1176_ack_helper.py'",flow)
+        self.assertNotRegex(job(flow,'original-free'),r'(?m)^    if:')
+        for name,prior in (('prerequisites','original-free'),('owner-execution','prerequisites')):
+            body=job(flow,name)
+            self.assertEqual(condition(body),MANUAL)
+            self.assertIn('needs: '+prior,body)
+            self.assertIn('verify_v1244_ipc_owner_gate.py',body)
+        self.assertIn('verify_v1062_owner_gate.py',job(flow,'owner-execution'))
+        self.assertIn('WII_ORIGINAL_DOL_ID',job(flow,'owner-execution'))
+        self.assertIn('cancel-in-progress: false',flow)
 
     def test_current_owner_authorization_unchanged(self):
         source = (WORKFLOWS/'wii-v1421-windows-wireless-owner.yml').read_text(encoding='utf-8')
