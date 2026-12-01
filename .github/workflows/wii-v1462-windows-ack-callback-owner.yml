@@ -9,6 +9,26 @@ on:
       - '.github/workflows/wii-v1461-windows-ack-helper-owner.yml'
       - '.github/workflows/wii-v1462-windows-ack-callback-owner.yml'
       - 'research/native_recomp/test_successor_trace_launch_parity.py'
+      - 'research/native_recomp/private_installer_equivalence.py'
+      - 'research/native_recomp/generated_owner_index_v1421.py'
+      - 'research/native_recomp/generated_label_query.py'
+      - 'research/native_recomp/private_build_timing.py'
+      - 'research/native_recomp/test_private_installer_equivalence.py'
+      - 'research/native_recomp/test_installer_owner_equivalence.py'
+      - 'research/native_recomp/test_successor_staged_ack_dry_run.py'
+      - 'research/native_recomp/test_generated_owner_index_v1421.py'
+      - 'research/native_recomp/test_generated_label_query.py'
+      - 'research/native_recomp/test_private_build_timing.py'
+      - 'research/native_recomp/test_legacy_owner_launch_gates.py'
+      - 'research/native_recomp/test_v1161_held_dispatch.py'
+      - 'research/native_recomp/test_v1146_postalarm_handler_return.py'
+      - 'research/native_recomp/test_v1152_held_epilogue.py'
+      - 'research/native_recomp/test_v1141_postalarm_handler.py'
+      - 'research/native_recomp/test_v847_wireless_wrapper.py'
+      - 'research/native_recomp/test_v594_boot_report.py'
+      - 'research/native_recomp/test_v603_boot_report.py'
+      - 'research/native_recomp/test_v609_arena_clear.py'
+      - 'research/native_recomp/test_v616_irq_enable.py'
       - 'research/native_recomp/README_V995_WINDOWS_SUCCESS_FRONTIER.md'
       - 'research/native_recomp/README_V1400_WINDOWS_SUCCESS_THIRD.md'
       - 'research/native_recomp/test_windows_success_transfer_abi.py'
@@ -184,6 +204,22 @@ jobs:
                               'test_windows_success_dispatch_owner_build_v1450.py',
                               'test_v1029_third_transfer.py',
                               'test_v1042_transfer_abi_liveness.py',
+                              'test_private_installer_equivalence.py',
+                              'test_installer_owner_equivalence.py',
+                              'test_successor_staged_ack_dry_run.py',
+                              'test_generated_owner_index_v1421.py',
+                              'test_generated_label_query.py',
+                              'test_private_build_timing.py',
+                              'test_legacy_owner_launch_gates.py',
+                              'test_v1161_held_dispatch.py',
+                              'test_v1146_postalarm_handler_return.py',
+                              'test_v1152_held_epilogue.py',
+                              'test_v1141_postalarm_handler.py',
+                              'test_v847_wireless_wrapper.py',
+                              'test_v594_boot_report.py',
+                              'test_v603_boot_report.py',
+                              'test_v609_arena_clear.py',
+                              'test_v616_irq_enable.py',
                               'test_successor_trace_launch_parity.py')) {
             python -m unittest discover -s research/native_recomp -p $spec -v
             if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -230,6 +266,8 @@ jobs:
         # This is a diagnostic dependency, not a shipping-mode fix.
         env:
           UNDERCOVER_NATIVE_TRACE_SUMMARY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[v1462-owner-run]') && '1' || '0' }}
+          UNDERCOVER_PRIVATE_BUILD_TIMING: '1'
+          UNDERCOVER_PRIVATE_INSTALLER_COMPARE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[v1462-owner-run]') && '1' || '0' }}
         shell: pwsh
         run: |
           $original = Join-Path $env:RUNNER_TEMP 'native-v1462-originals'

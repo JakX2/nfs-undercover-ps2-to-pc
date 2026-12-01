@@ -303,3 +303,18 @@ regression row includes all exact fixed V1111 witness fields only
 after the strict prefix is authenticated; a changed bounded visit
 count remains an observation. No raw guest addresses or stack traces
 are emitted. Claude's separate stack-walk work remains independent.
+
+
+## Prepared next composed owner authorization
+
+The refined census and private equivalence tests passed both source
+platforms in 46547325752. V1430 remains active on efad0a2. The existing
+V1462 workflow now gates its future tagged comparison on fresh source
+tests and enables bounded timing. Its README records the agreed
+same-process prerequisite policy rather than requiring four additional
+independent builds. The prospective push inventory's remaining review
+rows for wii-windows-si-continuous and wii-windows-success-abi already
+have explicit distinct owner markers/manual dispatch, inspected directly.
+No primary modification, owner marker in this commit or new original
+job. Recheck the actual V1430 result and candidate source results before
+authorizing the next original run.

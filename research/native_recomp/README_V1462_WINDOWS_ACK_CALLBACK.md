@@ -2,12 +2,16 @@
 
 **Status:** Source-only integration. No owner-original V1462 execution has been requested.
 
-The original V1402 callback prefix passed in
-[Windows owner run 46342388692](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46342388692).
-The separate V1403 original OS-time run is the next execution prerequisite.
-V1420 through V1461 must be authenticated as original Windows steps before
-any V1462 private original-image execution. Source/synthetic passes do not
-authenticate these private-game continuations.
+The current original frontier is recorded in CURRENT_BOOT_STATE.md.
+V1422 passed in original Windows run 46535337474, including the reproduced
+23-visit wireless witness. V1430 is in progress when this candidate is
+prepared. After its actual successful result, the agreed next strategy is
+one deepest compatible existing composition, not separate V1440, V1450,
+V1460 and V1461 builds. All intermediate guest witnesses must be strictly
+authenticated in that same process. This replaces the earlier sequential
+owner-run scheduling policy, not the original instruction/metadata/return
+validation. Source tests alone do not authenticate any new guest boundary.
+No V1462 owner launch is requested by this candidate.
 
 ## Authentic guest-code boundary
 
@@ -49,3 +53,30 @@ runtime traces are committed or published.
 This establishes only a staged, bounded original-code frontier.
 No original V1462 Windows callback, original `main()`, first frame,
 frontend, gameplay or complete native boot is being claimed.
+
+
+## Deepest composed execution and private comparison
+
+The existing V1462 owner workflow now includes the source-tested five
+installer output differentials, nested staging controls, legacy launch
+gates, timing and private equivalence tests as fresh source prerequisites.
+Only its explicit tagged owner push enables the default-off private
+same-stage comparison. The existing installer runs on two copies of
+the identical staged generated tree, using legacy versus indexed lookup
+in V1161, V1169 and V1176's main span loop. Compare directory/file
+identity and content digests before native compilation; mismatch refuses
+the build. No generated sources, paths or hashes are published.
+This does not independently compare earlier already-integrated scan
+optimizations. Redacted stage duration reporting is enabled, and
+the comparison-stage deadline is the existing opt-in 1800 seconds
+rather than the ordinary 600-second installer deadline. It is not
+a measured performance improvement.
+
+The census reports the farthest authenticated boundary, selected
+target, actual process exit, first unverified stage and the earlier
+wireless count/witness. Unknown-dispatch or null-PC observations are
+separate from exit attribution. A successful V1462 run still deliberately
+ends before the indirect callback. It is a deeper bounded run, not a
+complete or unrestricted native boot. Claude's first-seen/stack-walk
+branch remains separate; no crash handler or new instrumentation is
+enabled here.

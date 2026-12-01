@@ -116,6 +116,25 @@ class PrivateInstallerEquivalence(unittest.TestCase):
         self.assertIn('1800 if compare_index else 600',inspect.getsource(build))
         self.assertIn("public_row(work/'success_ack_callback_observer.log')",inspect.getsource(build))
 
+    def test_deepest_owner_request_requires_comparison_source_gates(self):
+        flow=(Path(__file__).resolve().parents[2]/'.github/workflows'/
+              'wii-v1462-windows-ack-callback-owner.yml').read_text(encoding='utf-8')
+        expr=("UNDERCOVER_PRIVATE_INSTALLER_COMPARE: ${{ github.event_name == 'push' "
+              "&& contains(github.event.head_commit.message, '[v1462-owner-run]') && '1' || '0' }}")
+        self.assertEqual(flow.count(expr),1)
+        self.assertIn("UNDERCOVER_PRIVATE_BUILD_TIMING: '1'",flow)
+        self.assertLess(flow.index('needs: source-gates'),flow.index(expr))
+        self.assertLess(flow.index('Authenticate private DOL and ELF'),flow.index(expr))
+        self.assertLess(flow.index(expr),flow.index('windows_success_ack_callback_full_build_v1462.py (Join-Path'))
+        for spec in ('test_private_installer_equivalence.py',
+                     'test_installer_owner_equivalence.py','test_successor_staged_ack_dry_run.py',
+                     'test_windows_original_prefix_census.py','test_legacy_owner_launch_gates.py',
+                     'test_private_build_timing.py','test_generated_owner_index_v1421.py'):
+            self.assertIn("'research/native_recomp/"+spec+"'",flow)
+            self.assertIn("'"+spec+"',",flow)
+        self.assertIn('if: always()',flow)
+        self.assertNotIn('upload-artifact',flow)
+
 
 if __name__=='__main__':
     unittest.main()

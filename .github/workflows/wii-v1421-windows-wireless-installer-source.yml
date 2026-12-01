@@ -20,6 +20,7 @@ on:
       - 'research/native_recomp/test_windows_original_prefix_census.py'
       - 'research/native_recomp/private_installer_equivalence.py'
       - 'research/native_recomp/test_private_installer_equivalence.py'
+      - '.github/workflows/wii-v1462-windows-ack-callback-owner.yml'
       - 'research/native_recomp/prepare_windows_success_ack_callback_v1462.py'
       - 'research/native_recomp/windows_full_build_v426.py'
       - 'research/native_recomp/prepare_v1161_held_dispatch.py'
