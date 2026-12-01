@@ -12,7 +12,7 @@ from prepare_v1106_postalarm_time import verify_resume
 from prepare_v625_ipc_client import audit_native
 from prepare_v680_si_helper import exact_function,verify_direct
 from prepare_owner_indirect_callback_v806 import verify_indirect
-from prepare_v709_os_leaves import owns_root,entry_count
+from generated_owner_index_v1421 import GeneratedRootIndex
 from prepare_v1029_third_transfer import replace_body,include_once
 
 DISPATCH_ACTIVE='undercover::wii::v958::held_dispatch_active()'
@@ -90,10 +90,9 @@ def install(dol,elf,root,host):
     src={x:x.read_text() for x in paths};outer=main.read_text();changes={}
     all_rows={pc:(a,w) for pc,(a,w,_) in rows.items()};all_rows[HANDLER]=(HANDLER,hw)
     if audit_native(src.values(),outer,all_rows)!=len(all_rows):raise ValueError('held dispatcher coverage')
+    index=GeneratedRootIndex(src,(DISPATCH,SCHED,TIME,DISABLE,RESTORE,HANDLER),stage='held dispatcher')
     def owner(a):
-        hits=[p for p,s in src.items() if owns_root(s,a)]
-        if len(hits)!=1 or sum(entry_count(s,a) for s in src.values())!=1:raise ValueError('held dispatcher owner')
-        return hits[0]
+        return index.owner(a)
     for a in (DISPATCH,SCHED,TIME,DISABLE,RESTORE,HANDLER):owner(a)
     for a in (DISPATCH,SCHED,TIME,DISABLE,RESTORE):
         p=owner(a);s=changes.get(p,src[p]);body=exact_function(s,a);out=body

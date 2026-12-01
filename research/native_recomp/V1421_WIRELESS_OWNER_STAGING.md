@@ -212,3 +212,20 @@ gates require the fresh source test. No game runtime, original
 instruction, original auditor, translator pin or owner input changes.
 No experimental observer transport in this request. Original
 whole-build speed and output equivalence remain to be verified.
+
+
+## Dispatcher and ACK ownership lookup (isolated candidate)
+
+The authenticated V1422 pass is recorded on primary efad0a2. V1430
+source gates and the primary original-free installer matrix passed
+on both operating systems; original V1430 remains active. Reuse
+the existing ownership index in V1161, V1169 and the V1176 main
+span loop. Preserve all exact label/edge, indirect callback,
+bus/hook, native-coverage and private-header identity checks.
+V1176's optional later route helpers retain their original
+lookup implementation; this is not a wholesale audit rewrite.
+The existing full-tree differential now also covers dispatcher,
+third ACK and seven-root ACK helper fixtures, separate and grouped
+shards, plus duplicate trace entries with no writes on refusal.
+All changes are based on current primary and isolated on the
+existing optimization branch; no owner job is requested.

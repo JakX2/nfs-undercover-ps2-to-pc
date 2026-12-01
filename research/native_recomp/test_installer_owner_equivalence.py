@@ -15,12 +15,22 @@ import prepare_v1146_postalarm_handler_return as handler
 import prepare_v1152_held_epilogue as epilogue
 from test_v1146_postalarm_handler_return import HandlerReturnTree
 from test_v1152_held_epilogue import HeldEpilogueTree
+import prepare_v1161_held_dispatch as dispatcher
+import prepare_v1169_third_ack as third_ack
+import prepare_v1176_ack_helper as ack_helper
+from test_v1161_held_dispatch import HeldDispatcherTree
+from test_v1169_third_ack import ThirdAckTree
+from test_v1176_ack_helper import AckHelperTree
+
+CASES = ((handler,HandlerReturnTree,3), (epilogue,HeldEpilogueTree,6),
+         (dispatcher,HeldDispatcherTree,6), (third_ack,ThirdAckTree,3),
+         (ack_helper,AckHelperTree,7))
 
 
 class LegacyOwners:
     def __init__(self, sources, required, *, stage):
         self.sources = sources
-        self.category = stage if stage.startswith('held ') else 'postalarm '+stage
+        self.category = stage if stage.startswith('held ') or stage in ('third ACK','ACK helper') else 'postalarm '+stage
 
     def owner(self, address):
         hits = [p for p,s in self.sources.items() if owns_root(s,address)]
@@ -44,8 +54,7 @@ def colocate(root, count):
 
 class InstallerOwnerEquivalence(unittest.TestCase):
     def test_complete_tree_byte_equivalence(self):
-        for module,fixture,count in ((handler,HandlerReturnTree,3),
-                                     (epilogue,HeldEpilogueTree,6)):
+        for module,fixture,count in CASES:
             for grouped in (False,True):
                 with self.subTest(installer=module.__name__,grouped=grouped), TemporaryDirectory() as td:
                     root=Path(td)
@@ -69,8 +78,7 @@ class InstallerOwnerEquivalence(unittest.TestCase):
                         self.assertEqual(left[file],right[file],file)
 
     def test_duplicate_entry_rejected_without_writes_in_both_modes(self):
-        for module,fixture in ((handler,HandlerReturnTree),
-                               (epilogue,HeldEpilogueTree)):
+        for module,fixture,_ in CASES:
             for old in (False,True):
                 with self.subTest(installer=module.__name__,legacy=old), TemporaryDirectory() as td:
                     root=Path(td)
@@ -84,6 +92,24 @@ class InstallerOwnerEquivalence(unittest.TestCase):
                     with patch.object(module,'GeneratedRootIndex',index), self.assertRaises(ValueError):
                         helper.run_install(root,data)
                     self.assertEqual(before,helper.snapshot(root))
+
+    def test_deep_successor_audits_remain_active(self):
+        import inspect
+        for module,required in (
+                (dispatcher,("stage='held dispatcher'",'audit_native(src.values(),outer,all_rows)',
+                             'verify_direct(body,lr-4,dst)','verify_indirect(body,indirect)')),
+                (third_ack,("stage='third ACK'",'verify_bus(bus.read_text())',
+                            'audit_native([body],outer,expected_rows)',
+                            'verify_direct(body,pc,target)','verify_label(body,pc,w,refused)')),
+                (ack_helper,("stage='ACK helper'",'verify_bus(bus.read_text())',
+                             'verify_callback_guard(body,callback_site)',
+                             'audit_native([body],outer,expected_rows)',
+                             'verify_direct(body,pc,dst)','verify_label(body,pc,w,refused)'))):
+            with self.subTest(installer=module.__name__):
+                source=inspect.getsource(module.install)
+                for marker in required:self.assertIn(marker,source)
+                self.assertNotIn('sum(entry_count(s,a)',source)
+                self.assertNotIn('if owns_root(s,a)',source)
 
 
 if __name__ == '__main__':

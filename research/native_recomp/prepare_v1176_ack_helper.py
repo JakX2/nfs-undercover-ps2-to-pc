@@ -29,6 +29,7 @@ from prepare_owner_scheduler_v722 import reachable as callback_reachable
 from prepare_v625_ipc_client import audit_native,patch_return as patch_ipc_return
 from prepare_v680_si_helper import exact_function,verify_direct
 from prepare_v709_os_leaves import owns_root,entry_count
+from generated_owner_index_v1421 import GeneratedRootIndex
 from prepare_v789_alarm_suffix import expectations as callback_expectations
 from prepare_v1141_postalarm_handler import block_at,render as handler_render,patch_handler
 from prepare_v868_handler_suffix import derive as handler_derive
@@ -703,10 +704,9 @@ def install(dol,elf,root,host,callback=False,prefix=False,time=False,frontier=Fa
         resume_edits,open_files,new_ios,new_cpu=prepare_open_native(dol,elf,src,outer,resume_edits,dest,host,ios.read_text(),cpu.read_text(),old)
         if set(open_files)&set(ipc_files):raise ValueError('ACK Open destination')
         ipc_files.update(open_files);ipc_files[ios]=new_ios;ipc_files[cpu]=new_cpu
+    owners=GeneratedRootIndex(src,tuple({a for a,_,_ in spans}),stage='ACK helper')
     for index,(a,end,_) in enumerate(spans):
-        hits=[p for p,s in src.items() if owns_root(s,a)]
-        if len(hits)!=1 or sum(entry_count(s,a) for s in src.values())!=1:raise ValueError('ACK helper owner')
-        body=exact_function(src[hits[0]],a)
+        body=exact_function(src[owners.owner(a)],a)
         if callback_site is not None and a==HANDLER:
             callback_guard=verify_callback_guard(body,callback_site)
             if prefix:verify_indirect(body,callback_site)

@@ -12,7 +12,7 @@ from prepare_v1141_postalarm_handler import block_at
 from prepare_v1097_after_alarm import SI,ACTIVE,inherited_hooks,fmt
 from prepare_v625_ipc_client import audit_native
 from prepare_v680_si_helper import exact_function,verify_direct
-from prepare_v709_os_leaves import owns_root,entry_count
+from generated_owner_index_v1421 import GeneratedRootIndex
 
 def verify_label(body,pc,w,refused=False):
     block=block_at(body,pc,w)
@@ -89,10 +89,9 @@ def install(dol,elf,root,host):
     if len(paths)<20 or any(x.is_symlink() or not x.is_file() or x.stat().st_size>64*1024*1024 for x in paths+[main]):
         raise ValueError('third ACK tree')
     src={x:x.read_text() for x in paths};outer=main.read_text()
+    owners=GeneratedRootIndex(src,tuple({a for a,_,_ in spans}),stage='third ACK')
     for index,(a,_,_) in enumerate(spans):
-        hits=[p for p,s in src.items() if owns_root(s,a)]
-        if len(hits)!=1 or sum(entry_count(s,a) for s in src.values())!=1:raise ValueError('third ACK owner')
-        body=exact_function(src[hits[0]],a)
+        body=exact_function(src[owners.owner(a)],a)
         expected_rows={pc:(a,w) for pc,w,owner,_ in rows if owner==a}
         if audit_native([body],outer,expected_rows)!=len(expected_rows):raise ValueError('third ACK coverage')
         if index==0:
