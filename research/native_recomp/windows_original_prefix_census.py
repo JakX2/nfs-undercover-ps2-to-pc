@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 from windows_startup_scope_v434 import MAX_LOG
-from windows_original_runtime_reason_v1403 import UNKNOWN, NULL_PC, CPU_CRASH
+from windows_original_runtime_reason_v1403 import UNKNOWN, NULL_PC, CPU_CRASH, CPU_EXIT
 from audit_v1114_postalarm_frontier import DIAG as WIRELESS_DIAG
 from windows_success_third_v1400 import inspect as third, THIRD_RESULT
 from windows_success_alarm_v1401 import inspect as alarm, ALARM
@@ -98,18 +98,27 @@ def summary(raw: bytes, rc: int, timed_out: bool=False, *, planned: str | None=N
     # independently; only classify an unresolved post-prefix observation
     # as a stop category, never as proof of the cause of the exit.
     tail_unknown=any(row.startswith(UNKNOWN) for row in rows[end+1:])
-    crash=any(row.startswith((NULL_PC,CPU_CRASH)) for row in rows[end+1:])
+    tail_null=any(row.startswith(NULL_PC) for row in rows[end+1:])
+    tail_crash=any(row.startswith(CPU_CRASH) for row in rows[end+1:])
+    shutdown=any(row.startswith(CPU_EXIT) for row in rows)
+    # Keep real process termination separate from advisory host output.
+    # A null branch alone may not establish a crash or exit cause.
     if timed_out:stop='timeout'
-    elif reason=='exception' or crash:stop='crash'
+    elif reason=='exception':stop='exception_exit'
+    elif rc==126:stop='exit_126'
+    elif rc!=0:stop='nonzero_exit'
     elif complete and planned==stage:stop='planned_terminal'
-    elif tail_unknown:stop='unknown_dispatch_observed'
     elif complete and planned is not None and passed<names.index(planned)+1:stop='early_witness'
-    elif passed:stop='unverified_tail'
-    else:stop='no_verified_boundary'
+    elif passed:stop='zero_unverified_tail'
+    else:stop='zero_no_verified_boundary'
+    first_unverified=(names[passed] if planned is not None and
+                      passed<names.index(planned)+1 else 'none')
     return (f'NATIVE_ORIGINAL_PREFIX stage={stage} authenticated={int(stage!="none")} '
             f'process_exit={reason} boundaries={passed} total={len(names)} '
             f'planned={planned or "unspecified"} stop={stop} unknown_dispatch_seen={int(unknown)} '
-            f'terminal_clean={int(complete)} boot_verified=0')
+            f'first_unverified={first_unverified} tail_unknown_dispatch={int(tail_unknown)} '
+            f'tail_null_pc={int(tail_null)} tail_cpu_crash={int(tail_crash)} '
+            f'cpu_shutdown_seen={int(shutdown)} terminal_clean={int(complete)} boot_verified=0')
 
 
 def wireless_regression(raw: bytes) -> str:
@@ -127,5 +136,9 @@ def wireless_regression(raw: bytes) -> str:
         if count!=expected:status='drift'
         elif stage in tuple(name for name,_,_ in STAGES)[4:]:status='matched'
         else:status='unverified'
+    # Only the authenticated fixed witness may contribute its other
+    # fields. Drift remains an observed bounded count, not a valid path.
+    witness=(' '+FRONTIER.decode('ascii').split(' ',1)[1].removesuffix(' boot_verified=0')
+             if status=='matched' else '')
     return (f'NATIVE_WIRELESS_REGRESSION expected={expected} observed={observed} '
-            f'status={status} boot_verified=0')
+            f'status={status}{witness} boot_verified=0')

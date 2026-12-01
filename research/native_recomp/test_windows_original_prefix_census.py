@@ -108,18 +108,38 @@ class OriginalPrefixCensus(unittest.TestCase):
                 if i<13:
                     self.assertIn('stop=early_witness',summary(prefix,0,planned='v1462'))
                 self.assertIn('stop=timeout',summary(prefix,0,True,planned=name))
-                self.assertIn('stop=crash',summary(prefix,0xc0000005,planned=name))
-                self.assertIn('stop=unknown_dispatch_observed',summary(prefix+b'UNKNOWN DISPATCH TO 0x12345678\n',126,planned=name))
-                self.assertIn('stop=unverified_tail',summary(prefix+b'UNVERIFIED\n',126,planned=name))
-        self.assertIn('stop=no_verified_boundary',summary(b'',0,planned='v1462'))
-        self.assertIn('stop=crash',summary(SUCCESS+b'[run_game] PC=0 (branch to NULL)\n',0,planned='v1462'))
+                self.assertIn('stop=exception_exit',summary(prefix,0xc0000005,planned=name))
+                self.assertIn('stop=exit_126',summary(prefix+b'UNKNOWN DISPATCH TO 0x12345678\n',126,planned=name))
+                self.assertIn('stop=exit_126',summary(prefix+b'UNVERIFIED\n',126,planned=name))
+        self.assertIn('stop=zero_no_verified_boundary',summary(b'',0,planned='v1462'))
+        self.assertIn('stop=zero_unverified_tail',summary(SUCCESS+b'[run_game] PC=0 (branch to NULL)\n',0,planned='v1462'))
         self.assertIn('stop=timeout',summary(SUCCESS+b'UNKNOWN DISPATCH TO 0x12345678\n',0,True,planned='v1462'))
         self.assertNotIn('12345678',summary(SUCCESS+b'UNKNOWN DISPATCH TO 0x12345678\n',126,planned='v1462'))
         with self.assertRaises(ValueError):summary(SUCCESS,0,planned='private-path')
 
+    def test_stop_observations_do_not_claim_causality(self):
+        rows=SUCCESS.splitlines()
+        prefix=b'\n'.join(rows[:rows.index(FRONTIER)+1])+b'\n'
+        for rc,expired,stop in ((0,False,'zero_unverified_tail'),
+                                (126,False,'exit_126'),
+                                (1,False,'nonzero_exit'),
+                                (-1,False,'exception_exit'),
+                                (0,True,'timeout')):
+            raw=(prefix+b'UNKNOWN DISPATCH TO 0x12345678\n'
+                 b'[run_game] PC=0 (branch to NULL)\n'
+                 b'[Thread] CPU Core CRASHED (jumped to 0). Final PC: 0x12345678\n')
+            with self.subTest(rc=rc,expired=expired):
+                result=summary(raw,rc,expired,planned='v1462')
+                self.assertIn('stop='+stop+' ',result)
+                self.assertIn('first_unverified=v1421',result)
+                self.assertIn('tail_unknown_dispatch=1 tail_null_pc=1 tail_cpu_crash=1',result)
+                self.assertNotIn('12345678',result)
+        self.assertIn('first_unverified=none',summary(SUCCESS,0,planned='v1462'))
+        self.assertIn('first_unverified=v1421',summary(prefix,0,planned='v1462'))
+
     def test_wireless_regression_is_independent_of_later_stop(self):
         self.assertEqual(wireless_regression(SUCCESS),
-                         'NATIVE_WIRELESS_REGRESSION expected=23 observed=23 status=matched boot_verified=0')
+                         'NATIVE_WIRELESS_REGRESSION expected=23 observed=23 status=matched '+FRONTIER.decode('ascii').split(' ',1)[1])
         self.assertIn('status=matched',wireless_regression(SUCCESS+b'UNVERIFIED\n'))
         self.assertIn('observed=24 status=drift',wireless_regression(SUCCESS.replace(FRONTIER,FRONTIER.replace(b'visits=23',b'visits=24'))))
         self.assertIn('status=duplicate',wireless_regression(SUCCESS.replace(FRONTIER,FRONTIER+b'\n'+FRONTIER)))

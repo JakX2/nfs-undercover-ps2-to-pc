@@ -287,3 +287,19 @@ Synthetic tests exercise exact equality, mismatch, mutation,
 legacy refusal, cleanup and default-off wiring. This candidate
 tests the three NEW lookup changes only; it does not retroactively
 establish original output equality for the earlier promoted changes.
+
+
+### Stop reporting precision
+
+The hourly development task already added the source-only same-stage
+installer equivalence control and expanded prefix census. Refine the
+same report rather than introduce another parser: actual timeout,
+exception exit, exit 126, other nonzero exit and zero exit are kept
+distinct from observed unknown dispatch, null PC, CPU crash message
+and shutdown message. A clean selected terminal is explicitly planned,
+not unbounded execution. Report the first unverified boundary as
+missing evidence, never as the actual fault location. The wireless
+regression row includes all exact fixed V1111 witness fields only
+after the strict prefix is authenticated; a changed bounded visit
+count remains an observation. No raw guest addresses or stack traces
+are emitted. Claude's separate stack-walk work remains independent.
