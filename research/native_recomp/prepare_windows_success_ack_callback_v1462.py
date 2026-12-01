@@ -68,6 +68,8 @@ PUBLIC_REFUSALS=frozenset(PRIOR_REFUSALS | {
     'Windows V1462 callback activation','Windows V1462 original input size',
     *('ACK callback '+x for x in ('geometry','metadata','guard')),
     'ACK nested census','path census',
+    'private installer comparison mismatch','private installer comparison tree',
+    'private installer comparison baseline','private installer comparison route',
 })
 
 
@@ -81,9 +83,15 @@ def main()->int:
     p.add_argument('dol',type=Path)
     p.add_argument('elf',type=Path)
     p.add_argument('generated',type=Path)
+    p.add_argument('--compare-owner-index',action='store_true')
     a=p.parse_args()
     try:
-        install(a.dol.read_bytes(),a.elf.read_bytes(),a.generated,HERE)
+        dol,elf=a.dol.read_bytes(),a.elf.read_bytes()
+        if a.compare_owner_index:
+            from private_installer_equivalence import compare
+            compare(dol,elf,a.generated,HERE,install)
+        else:
+            install(dol,elf,a.generated,HERE)
     except (OSError,ValueError,UnicodeError,IndexError,KeyError,struct.error) as exc:
         print('V1462_WINDOWS_ACK_CALLBACK_ROUTE installed=0 reason='+public_reason(exc))
         return 1

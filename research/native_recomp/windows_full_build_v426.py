@@ -870,9 +870,11 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                         if owner_native_success_frontier:
                             # Reuse one private V960 source, not a second installer.
                             if owner_native_success_ack_callback:
+                                compare_index=os.environ.get('UNDERCOVER_PRIVATE_INSTALLER_COMPARE')=='1'
                                 run_stage('success_ack_callback_observer',
                                           [sys.executable,HOST/'prepare_windows_success_ack_callback_v1462.py',
-                                           dol,elf,generated],work,600)
+                                           dol,elf,generated,*(['--compare-owner-index'] if compare_index else [])],
+                                          work,1800 if compare_index else 600)
                             elif owner_native_success_ack_helper:
                                 run_stage('success_ack_helper_observer',
                                           [sys.executable,HOST/'prepare_windows_success_ack_helper_v1461.py',
