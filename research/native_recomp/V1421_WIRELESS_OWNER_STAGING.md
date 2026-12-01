@@ -196,3 +196,19 @@ macro validators with mocked original-dependent leaves, including
 preexisting, missing and changed witness refusals. Original-free
 only, no original execution request. The earlier whole-tree
 V1146/V1152 differential passed both platforms in 46539245251.
+
+
+## Primary integration after authenticated V1422
+
+V1422 passed on b38dfba in 46535337474. Promote the source-tested
+candidate at 85572fd and its retained current-primary history, plus
+explicit historical V143/V146 SC manual launch gates (their broad
+version globs collide with four-digit successor filenames). The
+existing V1430 owner source job now also runs the candidate parity,
+staging and timing checks, and its private build enables fixed
+redacted timing. All earlier candidate source tests passed, including
+the nested ACK staging repair in 46539906648. The two added manual
+gates require the fresh source test. No game runtime, original
+instruction, original auditor, translator pin or owner input changes.
+No experimental observer transport in this request. Original
+whole-build speed and output equivalence remain to be verified.

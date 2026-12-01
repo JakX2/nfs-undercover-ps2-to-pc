@@ -53,3 +53,17 @@ diagnostics and unconditional private scratch cleanup.
 `OSInit` caller or `main()`**. Those are subsequent boot milestones.
 Do not start this owner test before authentic predecessor results and do
 not represent its original-free tests as gameplay execution.
+
+
+## Authorized original V1430 continuation (December 1, 2026)
+
+The strict original V1422 prerequisite has passed in [run 46535337474](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46535337474),
+job 142263299997 at `b38dfba9318b0996affa012f53df1efcabaea0de`.
+The original suffix stopped before its next call with 37 visits,
+0 writes, 4 polls, held token 3, 38 saved fields. Request one existing
+V1430 original owner job after fresh Windows/Linux source gates.
+The original runtime, compiler, translator, SRAM selection and strict
+audits remain unchanged. The source-tested scan/index optimizations
+are promoted with whole-tree synthetic differential checks; redacted
+timing is enabled. Later ACK staging fix is inactive in this mode.
+No V1430 original success or boot is yet claimed.

@@ -73,3 +73,13 @@ the authenticated runtime flags and exact predecessor/terminal checks.
 No experimental transport or installer changes are included. Historical
 CI launch restrictions prevent redundant original regressions. No V1422
 original result or boot is claimed yet.
+
+
+## Authenticated original suffix result
+
+[Run 46535337474](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46535337474),
+job 142263299997, immutable `b38dfba9318b0996affa012f53df1efcabaea0de`,
+completed success on both source gates and the original Windows job.
+The V1421 prefix passed; V1123 ordinal 13, target class 0, 37 visits,
+0 writes, 4 polls, held token 3, 38 saved fields, call_executed=0.
+The next existing original target is V1430, not a full boot.

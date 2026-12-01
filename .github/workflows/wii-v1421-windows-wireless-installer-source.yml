@@ -46,6 +46,8 @@ on:
       - '.github/workflows/wii-v616-full-irq.yml'
       - '.github/workflows/wii-native-private-boot.yml'
       - '.github/workflows/wii-v142-sc-dispatch.yml'
+      - '.github/workflows/wii-v143-sc-time.yml'
+      - '.github/workflows/wii-v146-sc-ipc-leaf.yml'
       - '.github/workflows/wii-v113-sc-transport-queue.yml'
       - '.github/workflows/wii-v114-sc-flush-syscall.yml'
       - '.github/workflows/wii-v115-sc-irq-disable.yml'

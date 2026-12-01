@@ -72,6 +72,8 @@ class HistoricalOwnerGateTests(unittest.TestCase):
             ('wii-v114-sc-flush-syscall.yml', 'owner-sc-flush-v114'),
             ('wii-v115-sc-irq-disable.yml', 'owner-sc-disable-v115'),
             ('wii-v142-sc-dispatch.yml', 'owner-sc-dispatch-v142'),
+            ('wii-v143-sc-time.yml', 'owner-sc-time-v143'),
+            ('wii-v146-sc-ipc-leaf.yml', 'owner-sc-leaf-v146'),
             ('wii-v59-fast-check.yml', 'focused-owner-v59'),
             ('wii-v60-fast-check.yml', 'focused-owner-v60'),
             ('wii-v61-fast-check.yml', 'focused-owner-v61'),

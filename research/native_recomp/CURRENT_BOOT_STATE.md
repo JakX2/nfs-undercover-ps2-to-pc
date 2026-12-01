@@ -2,7 +2,38 @@
 
 **Last checked:** December 1, 2026 (Poland local date). **Track:** `research/wii-native-recomp-preflight`, draft [PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36). **This file is intentionally mutable**; refresh from GitHub Actions before editing or trusting a cached summary. The [stable operating framework](CONTINUOUS_BOOT_FRAMEWORK.md) defines how to interpret it.
 
-## Current authenticated frontier: V1421 wireless setter/unlock return PASSED
+## Current authenticated frontier: V1422 original callback suffix PASSED
+
+**Verified December 1, 2026:** [original Windows run #46535337474](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46535337474),
+job 142263299997, immutable `b38dfba9318b0996affa012f53df1efcabaea0de`.
+Both source gates, authenticated full-image native MSVC build, original
+execution, strict audit and cleanup passed. The entire V1421 predecessor
+is valid in the same process.
+
+```text
+V1422_WINDOWS_SUCCESS_SUFFIX exit=zero v1421_wireless_prefix_valid=1 original_callback_suffix=1 call_executed=0 boot_verified=0
+V1123_POSTALARM_SUFFIX ordinal=13 target_class=0 visits=37 writes=0 polls=4 token=3 held=1 saved_fields=38 call_executed=0 boot_verified=0
+```
+
+The original 37-visit suffix and four polls are authenticated, with no
+writes and all 38 saved fields preserved. This bounded terminal stops
+before the next original call. Neither complete callback/handler return,
+original main, first frame nor playable startup is verified.
+
+**Next single original action:** request one existing V1430 owner job,
+with V1132/V1139/V1145 continuation and unchanged legacy debug-call mode,
+paired SRAM fixture, translator pin, guest runtime and strict audits.
+Integrate the source-tested installer optimization candidate
+`85572fdd35ab584642f8f5e83bb3b06c14f6301f` (Windows/Linux source CI
+46539906648; full synthetic installer output differential 46539245251),
+including the later third-ACK staging-order correction. The latter is not
+active in V1430. Two additional historical SC launch gates are included
+and checked by fresh V1430 source prerequisites. Enable redacted timing
+for this build; no measured full-build speedup or original equivalence
+is claimed until execution passes. Observer transport remains separate.
+No duplicate original run or local gameplay test.
+
+## Historical authenticated frontier: V1421 wireless setter/unlock return PASSED
 
 **Verified December 1, 2026 (Poland local date):** [original Windows run
 #46525576831](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46525576831),
@@ -142,7 +173,7 @@ remains a separately authenticated predecessor, not the current frontier.
 
 **Historical target:** V1421 wireless setter and unlock return. This
 has since passed with 66 visits and 12 stores, as recorded above.
-Current target is V1422 callback/interrupt continuation. [Issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
+Current target is V1430 callback/handler return. [Issue #41](https://github.com/JakX2/nfs-undercover-ps2-to-pc/issues/41)
 tracks the still-unexplained `NWII_TRACE_CALLS` correlation; the
 verified debug-call mode is a development diagnostic, not a production fix.
 
@@ -181,17 +212,14 @@ The failing main V1403 and its traced callback control yielded the same bounded 
 
 ## Next single development action
 
-**Run one authenticated original Windows V1422 callback suffix through
-the already staged owner workflow.** This request follows the strict
-V1421 pass, and preserves its SRAM fixture, translator pin, compiler
-and legacy debug-call configuration. Both fresh source gates must pass.
-Use the existing same-process predecessor auditor; do not relax visit,
-poll, token or state validation. If the callback suffix passes,
-continue the already staged handler return and interrupt chain.
-Otherwise diagnose the first real divergence; do not infer progress
-from a source test or a later missing terminal.
-
-No local user gameplay test is presently needed.
+**Run one authenticated original Windows V1430 callback and SI-handler
+return.** V1422 passed strictly. The existing V1430 same-process auditor
+must authenticate the entire predecessor and all three return witnesses.
+Fresh source gates include the optimized installer parity tests and
+legacy gate checks. Do not waive any original audit or interpret a
+source/installer pass as guest execution. If V1430 succeeds, continue
+the existing RFI/vector route; otherwise diagnose the first real refusal.
+No local gameplay test is presently needed.
 
 ## Parallel work that does not alter faithful owner claims
 
