@@ -1,6 +1,26 @@
-# NFS Undercover PS2/Wii → Carbon PC
+# NFS Undercover PS2 → Native Windows PC
 
-Research repository for an **offline native-format porting investigation**. This is **not yet a playable PC port**.
+The primary goal is a native Windows port of **Need for Speed: Undercover's PS2 version**, using [exoteric33/ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp). **No playable Undercover build has been verified yet.**
+
+## Current direction — December 1, 2026
+
+PS2 recompilation supersedes the earlier Wii-first and Carbon-adaptation priorities. Work continues on [`research/ps2-native-recomp`](https://github.com/JakX2/nfs-undercover-ps2-to-pc/tree/research/ps2-native-recomp). The Wii work on `research/wii-native-recomp-preflight` and draft PR #36 is preserved as reference; Carbon adaptation is secondary research.
+
+Start with the unmodified upstream tool and runtime, pinned to a known revision. Upstream translates the PS2 main processor's code into C++, while its runtime supplies graphics, sound, input, disc access and other console behavior. It also uses interpreters and live translation for some execution paths. A working upstream-based build and fully AOT-only execution are separate milestones.
+
+### Verified baseline and next work
+
+The [existing PS2 baseline](research/ps2_executable/NATIVE_RECOMP_BASELINE.md) records successful translation of the owner's `SLUS_218.01` with upstream revision `c9a4212e85d2a24226828a8386ebc0ce9cf218df`, plus compilation of one generated C++ unit. The full runner did **not** link: its build stopped at missing WebGPU headers. The previous environment also could not download the full split disc archive through the Drive connector. These are build/input blockers, not an observed Undercover runtime failure.
+
+Next, build and launch the original full disc with upstream on Windows, record the first actual result, and fix the first demonstrated compatibility problem. Use the [owner-local build steps](research/ps2_executable/NATIVE_RECOMP_BASELINE.md#next-original-windows-boot-no-patches-initially); begin without game patches. Consult the existing Hot Pursuit 2 and Most Wanted PS2 port projects where their implementations address the observed problem.
+
+Progress is measured by a linked runner, original boot and first frame, an interactive frontend, driving gameplay, then career/save/audio/visual fidelity and performance. Each needs its own execution evidence. Translation counts and synthetic tests alone do not establish boot or playability. The presence of other working PS2 ports does not establish Undercover compatibility or a completion date.
+
+Game inputs, generated game C++ and linked game binaries remain private. Public commits contain independently written tooling, runtime fixes and documentation. See [AGENTS.md](AGENTS.md) for development priorities.
+
+## Historical Carbon adaptation and asset research
+
+The findings below describe the earlier offline native-format porting investigation. They remain useful reference material, not the current implementation plan.
 
 ## Original-source world-stream findings
 
