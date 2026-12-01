@@ -241,3 +241,21 @@ dispatch path, original source checks, verified prerequisite gates,
 authentication and cleanup. Ordinary pushes only run original-free
 checks for V1244. This policy is still isolated and requires fresh
 source validation. No V1430 owner interruption or new owner launch.
+
+
+## Continuous execution reporting (Claude review)
+
+V1430 is still active on efad0a2. Both V1420 and V1422 original logs
+reproduced the exact 23-visit V1111 frontier. Extend the existing
+13-boundary census for every original success-third-and-later launch,
+including successes: count passed boundaries, fixed planned terminal,
+process exit, bounded stop class, separate unknown-dispatch observation
+and exact terminal cleanliness. A timeout/crash takes precedence over
+terminal appearance; unknown dispatch is observational, not proof of
+causation. A clean earlier witness is not the planned terminal. An
+unverified tail does not erase the earlier authenticated prefix.
+The fixed 23-visit regression row distinguishes matched, drift,
+unverified, malformed, duplicate and missing; no private address or
+log line is printed. No strict inspector or guest runtime changes.
+Existing V1430 run is immutable; its report must be derived from its
+own sanitized actual witness rows. Source-only candidate, no owner run.

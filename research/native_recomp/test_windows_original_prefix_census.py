@@ -2,7 +2,8 @@
 """Original-free longest Windows guest-prefix audit regression."""
 import unittest
 from windows_startup_scope_v434 import MAX_LOG
-from windows_original_prefix_census import STAGES,longest,summary
+from windows_original_prefix_census import STAGES,longest,summary,wireless_regression
+from windows_success_wireless_frontier_v1420 import FRONTIER
 from test_windows_success_ack_callback_v1462 import SUCCESS,PATH,CALLBACK as ACK_CALLBACK
 from windows_success_callback_v1402 import CALLBACK
 from windows_success_alarm_v1401 import ALARM
@@ -95,6 +96,36 @@ class OriginalPrefixCensus(unittest.TestCase):
                 self.assertIn('process_exit='+reason,result)
                 self.assertIn('terminal_clean='+str(int(rc==0 and not timed_out)),result)
                 self.assertTrue(result.endswith('boot_verified=0'))
+
+    def test_planned_stop_and_actual_count(self):
+        for i,(name,marker,_) in enumerate(STAGES,1):
+            rows=SUCCESS.splitlines()
+            terminal=next(j for j,r in enumerate(rows)
+                          if (r==marker if type(marker) is bytes else marker(r)))
+            prefix=b'\n'.join(rows[:terminal+1])+b'\n'
+            with self.subTest(stage=name):
+                self.assertIn(f'boundaries={i} total=13 planned={name} stop=planned_terminal',summary(prefix,0,planned=name))
+                if i<13:
+                    self.assertIn('stop=early_witness',summary(prefix,0,planned='v1462'))
+                self.assertIn('stop=timeout',summary(prefix,0,True,planned=name))
+                self.assertIn('stop=crash',summary(prefix,0xc0000005,planned=name))
+                self.assertIn('stop=unknown_dispatch_observed',summary(prefix+b'UNKNOWN DISPATCH TO 0x12345678\n',126,planned=name))
+                self.assertIn('stop=unverified_tail',summary(prefix+b'UNVERIFIED\n',126,planned=name))
+        self.assertIn('stop=no_verified_boundary',summary(b'',0,planned='v1462'))
+        self.assertIn('stop=crash',summary(SUCCESS+b'[run_game] PC=0 (branch to NULL)\n',0,planned='v1462'))
+        self.assertIn('stop=timeout',summary(SUCCESS+b'UNKNOWN DISPATCH TO 0x12345678\n',0,True,planned='v1462'))
+        self.assertNotIn('12345678',summary(SUCCESS+b'UNKNOWN DISPATCH TO 0x12345678\n',126,planned='v1462'))
+        with self.assertRaises(ValueError):summary(SUCCESS,0,planned='private-path')
+
+    def test_wireless_regression_is_independent_of_later_stop(self):
+        self.assertEqual(wireless_regression(SUCCESS),
+                         'NATIVE_WIRELESS_REGRESSION expected=23 observed=23 status=matched boot_verified=0')
+        self.assertIn('status=matched',wireless_regression(SUCCESS+b'UNVERIFIED\n'))
+        self.assertIn('observed=24 status=drift',wireless_regression(SUCCESS.replace(FRONTIER,FRONTIER.replace(b'visits=23',b'visits=24'))))
+        self.assertIn('status=duplicate',wireless_regression(SUCCESS.replace(FRONTIER,FRONTIER+b'\n'+FRONTIER)))
+        self.assertIn('status=unverified',wireless_regression(FRONTIER+b'\n'))
+        self.assertIn('status=missing',wireless_regression(b''))
+        self.assertIn('status=malformed',wireless_regression(FRONTIER+b' private_pc=0x12345678\n'))
 
     def test_does_not_inspect_private_data_or_accept_wrong_types(self):
         import inspect as introspect

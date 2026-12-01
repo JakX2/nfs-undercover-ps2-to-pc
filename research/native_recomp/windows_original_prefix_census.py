@@ -9,7 +9,10 @@ No original binaries, addresses, symbols or instruction data are exposed.
 """
 from __future__ import annotations
 
+import re
 from windows_startup_scope_v434 import MAX_LOG
+from windows_original_runtime_reason_v1403 import UNKNOWN, NULL_PC, CPU_CRASH
+from audit_v1114_postalarm_frontier import DIAG as WIRELESS_DIAG
 from windows_success_third_v1400 import inspect as third, THIRD_RESULT
 from windows_success_alarm_v1401 import inspect as alarm, ALARM
 from windows_success_callback_v1402 import (
@@ -77,15 +80,52 @@ def longest(raw: bytes) -> tuple[str, int]:
     return stage,end
 
 
-def summary(raw: bytes, rc: int, timed_out: bool=False) -> str:
+def summary(raw: bytes, rc: int, timed_out: bool=False, *, planned: str | None=None) -> str:
     """Fixed privacy-safe result; never an original full-boot claim."""
     if type(raw) is not bytes or len(raw)>MAX_LOG or type(rc) is not int or type(timed_out) is not bool:
         raise ValueError('Windows original-prefix summary input')
+    names=tuple(name for name,_,_ in STAGES)
+    if planned is not None and (type(planned) is not str or planned not in names):
+        raise ValueError('Windows original-prefix planned stage')
     stage,end=longest(raw)
     rows=raw.splitlines()
+    passed=names.index(stage)+1 if stage in names else 0
     reason=('timeout' if timed_out else 'zero' if rc==0 else
             'exception' if rc<0 or rc>=0xc0000000 else 'other')
     complete=(stage!='none' and end==len(rows)-1 and rc==0 and not timed_out)
+    unknown=any(row.startswith(UNKNOWN) for row in rows)
+    # An unknown dispatch may recover via fallback. Report presence
+    # independently; only classify an unresolved post-prefix observation
+    # as a stop category, never as proof of the cause of the exit.
+    tail_unknown=any(row.startswith(UNKNOWN) for row in rows[end+1:])
+    crash=any(row.startswith((NULL_PC,CPU_CRASH)) for row in rows[end+1:])
+    if timed_out:stop='timeout'
+    elif reason=='exception' or crash:stop='crash'
+    elif complete and planned==stage:stop='planned_terminal'
+    elif tail_unknown:stop='unknown_dispatch_observed'
+    elif complete and planned is not None and passed<names.index(planned)+1:stop='early_witness'
+    elif passed:stop='unverified_tail'
+    else:stop='no_verified_boundary'
     return (f'NATIVE_ORIGINAL_PREFIX stage={stage} authenticated={int(stage!="none")} '
-            f'process_exit={reason} terminal_clean={int(complete)} '
-            f'boot_verified=0')
+            f'process_exit={reason} boundaries={passed} total={len(names)} '
+            f'planned={planned or "unspecified"} stop={stop} unknown_dispatch_seen={int(unknown)} '
+            f'terminal_clean={int(complete)} boot_verified=0')
+
+
+def wireless_regression(raw: bytes) -> str:
+    """Fixed regression row: observed count is not automatically verified."""
+    stage,_=longest(raw)
+    rows=[row for row in raw.splitlines() if row.startswith(b'V1111_POSTALARM_FRONTIER ')]
+    expected=23
+    observed='unavailable'
+    if not rows:status='missing'
+    elif len(rows)!=1:status='duplicate'
+    elif re.fullmatch(WIRELESS_DIAG,rows[0]) is None:status='malformed'
+    else:
+        count=int(re.search(rb' visits=([1-9][0-9]?) ',rows[0]).group(1))
+        observed=str(count)
+        if count!=expected:status='drift'
+        elif stage in tuple(name for name,_,_ in STAGES)[4:]:status='matched'
+        else:status='unverified'
+    return (f'NATIVE_WIRELESS_REGRESSION expected={expected} observed={observed} '
+            f'status={status} boot_verified=0')

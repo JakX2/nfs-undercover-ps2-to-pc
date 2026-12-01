@@ -1245,11 +1245,27 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             print(trace_v1402_callback_control(
                 exe,dol,config,launch,env,trace_enabled=False,
                 replay=True),flush=True)
-        if owner_native_success_dispatch:
-            # Independently certify the longest completed original guest
-            # prefix, even when a later stage fails. No original data leaks.
+        if owner_native_success_third:
+            # Report every original launch's longest strictly audited prefix,
+            # intended terminal and independently observed wireless count.
             import windows_original_prefix_census
-            print(windows_original_prefix_census.summary(raw,rc,launch_status['expired']),flush=True)
+            planned=next(name for enabled,name in (
+                (owner_native_success_ack_callback,'v1462'),
+                (owner_native_success_ack_helper,'v1461'),
+                (owner_native_success_ack,'v1460'),
+                (owner_native_success_dispatch,'v1450'),
+                (owner_native_success_rfi,'v1440'),
+                (owner_native_success_handler_return,'v1430'),
+                (owner_native_success_suffix,'v1422'),
+                (owner_native_success_wireless,'v1421'),
+                (owner_native_success_wireless_frontier,'v1420'),
+                (owner_native_success_time,'v1403'),
+                (owner_native_success_callback,'v1402'),
+                (owner_native_success_alarm,'v1401'),
+                (owner_native_success_third,'v1400'),
+            ) if enabled)
+            print(windows_original_prefix_census.summary(raw,rc,launch_status['expired'],planned=planned),flush=True)
+            print(windows_original_prefix_census.wireless_regression(raw),flush=True)
         if owner_native_success_time and not ok:
             # Failures do not erase an independently validated earlier guest
             # return. Both summaries contain ONLY fixed categories/capped
@@ -1262,9 +1278,6 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
             print(original_host_observe(raw,rc),flush=True)
             from windows_original_runtime_reason_v1403 import lifecycle as original_host_lifecycle
             print(original_host_lifecycle(raw,rc),flush=True)
-            if not owner_native_success_dispatch:
-                import windows_original_prefix_census
-                print(windows_original_prefix_census.summary(raw,rc,launch_status['expired']),flush=True)
             # Diagnostic categories cannot authenticate OS-time execution.
             # Only fixed enums and bounded mismatch bits leave the owner job.
             from windows_success_time_v1403 import refusal_category as time_refusal_category, time_metadata_mask

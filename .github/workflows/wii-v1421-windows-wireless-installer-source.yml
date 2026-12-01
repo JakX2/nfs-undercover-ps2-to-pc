@@ -16,6 +16,9 @@ on:
       - 'research/native_recomp/generated_owner_index_v1421.py'
       - 'research/native_recomp/test_generated_owner_index_v1421.py'
       - 'research/native_recomp/test_installer_owner_equivalence.py'
+      - 'research/native_recomp/windows_original_prefix_census.py'
+      - 'research/native_recomp/test_windows_original_prefix_census.py'
+      - 'research/native_recomp/windows_full_build_v426.py'
       - 'research/native_recomp/prepare_v1161_held_dispatch.py'
       - 'research/native_recomp/prepare_v1169_third_ack.py'
       - 'research/native_recomp/prepare_v1176_ack_helper.py'
@@ -98,6 +101,7 @@ jobs:
                               'test_windows_success_wireless_build_v1421.py',
                               'test_generated_owner_index_v1421.py',
                               'test_installer_owner_equivalence.py',
+                              'test_windows_original_prefix_census.py',
                               'test_v1161_held_dispatch.py',
                               'test_v1169_third_ack.py',
                               'test_v1176_ack_helper.py',
