@@ -8,6 +8,7 @@ A mismatch aborts the caller; the owner workflow cleans its scratch.
 """
 from contextlib import contextmanager
 import hashlib
+import re
 from pathlib import Path
 import shutil
 import stat
@@ -125,3 +126,20 @@ def compare(dol,elf,root,host,install):
             raise ValueError(MISMATCH)
         files=sum(row[0]=='file' for row in actual.values())
     print(f'NATIVE_INSTALLER_EQUIVALENCE stage=v1462 equal=1 compared_files={files} boot_verified=0',flush=True)
+
+
+def public_row(log):
+    """Read only one exact successful comparison row from private stage log."""
+    if not isinstance(log,Path):
+        raise ValueError(ROUTE)
+    info=shape(log)
+    if not stat.S_ISREG(info.st_mode) or info.st_size>8*1024*1024:
+        raise ValueError(ROUTE)
+    rows=[row for row in log.read_bytes().splitlines()
+          if row.startswith(b'NATIVE_INSTALLER_EQUIVALENCE')]
+    if len(rows)!=1:
+        raise ValueError(ROUTE)
+    match=re.fullmatch(rb'NATIVE_INSTALLER_EQUIVALENCE stage=v1462 equal=1 compared_files=([1-9][0-9]{0,4}) boot_verified=0',rows[0])
+    if not match or int(match.group(1))>MAX_FILES:
+        raise ValueError(ROUTE)
+    return rows[0].decode('ascii')

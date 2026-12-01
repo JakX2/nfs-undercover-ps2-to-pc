@@ -92,6 +92,20 @@ class PrivateInstallerEquivalence(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,eq.TREE):
                 eq.compare(b'dol',b'elf',root,root.parent,lambda *a:self.fail('unexpected install'))
 
+    def test_only_exact_bounded_success_is_public(self):
+        with TemporaryDirectory() as td:
+            log=Path(td)/'private.log'
+            row=b'NATIVE_INSTALLER_EQUIVALENCE stage=v1462 equal=1 compared_files=3 boot_verified=0'
+            log.write_bytes(b'private source line\n'+row+b'\n')
+            self.assertEqual(eq.public_row(log),row.decode('ascii'))
+            for bad in (b'',row+b'\n'+row,row+b' pc=0x12345678',
+                        row.replace(b'equal=1',b'equal=0'),
+                        row.replace(b'files=3',b'files=30001'),
+                        row.replace(b'files=3',b'files=0')):
+                log.write_bytes(bad+b'\n')
+                with self.assertRaisesRegex(ValueError,eq.ROUTE):
+                    eq.public_row(log)
+
     def test_owner_opt_in_is_default_off(self):
         import inspect
         import prepare_windows_success_ack_callback_v1462 as owner
@@ -100,6 +114,7 @@ class PrivateInstallerEquivalence(unittest.TestCase):
         self.assertIn('compare(dol,elf,a.generated,HERE,install)',inspect.getsource(owner.main))
         self.assertIn("os.environ.get('UNDERCOVER_PRIVATE_INSTALLER_COMPARE')=='1'",inspect.getsource(build))
         self.assertIn('1800 if compare_index else 600',inspect.getsource(build))
+        self.assertIn("public_row(work/'success_ack_callback_observer.log')",inspect.getsource(build))
 
 
 if __name__=='__main__':

@@ -875,6 +875,13 @@ def build(root,work,dol=None,elf=None,scope='startup',legacy_loader=False,legacy
                                           [sys.executable,HOST/'prepare_windows_success_ack_callback_v1462.py',
                                            dol,elf,generated,*(['--compare-owner-index'] if compare_index else [])],
                                           work,1800 if compare_index else 600)
+                                if compare_index:
+                                    from private_installer_equivalence import public_row
+                                    try:
+                                        row=public_row(work/'success_ack_callback_observer.log')
+                                    except (OSError,ValueError) as exc:
+                                        raise BuildError('installer_equivalence') from exc
+                                    print(row,flush=True)
                             elif owner_native_success_ack_helper:
                                 run_stage('success_ack_helper_observer',
                                           [sys.executable,HOST/'prepare_windows_success_ack_helper_v1461.py',
