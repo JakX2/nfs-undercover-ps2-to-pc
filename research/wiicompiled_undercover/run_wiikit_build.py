@@ -71,6 +71,7 @@ def main():
     parser.add_argument("--dol", type=Path, required=True)
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--aems-capture", action="store_true", help="enable optional original bank capture")
     a = parser.parse_args()
     work, upstream = a.work.resolve(), a.upstream.resolve()
     stage = "preflight"
@@ -100,8 +101,11 @@ def main():
         env["PYTHONNOUSERSITE"] = "1"
         print("UC_WIIKIT_PREFLIGHT named=%d identity=verified" % len(expected), flush=True)
         stage = "wiikit_translate"
-        if not run_stage(stage, [sys.executable, "-m", "wiikit.recomp", str(a.elf.resolve()),
-                                 "--out", str(generated), "--no-comments"], work, env, 2400):
+        translation = [sys.executable, "-m", "wiikit.recomp", str(a.elf.resolve()),
+                       "--out", str(generated), "--no-comments"]
+        if a.aems_capture:
+            translation += ["--hooks", str(Path(__file__).resolve().with_name("aems_hooks.txt"))]
+        if not run_stage(stage, translation, work, env, 2400):
             return 1
         stage = "report"
         counts = parse_report((generated / "report.txt").read_text(encoding="utf-8"),
@@ -112,7 +116,8 @@ def main():
         stage = "wiikit_configure"
         if not run_stage(stage, ["cmake", "-S", str(generated), "-B", str(build), "-G", "Ninja",
                                  "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_CXX_COMPILER=clang++",
-                                 "-DWIIKIT_EXTRA=" + str(Path(__file__).resolve().with_name("wiikit_extra.cmake"))],
+                                 "-DWIIKIT_EXTRA=" + str(Path(__file__).resolve().with_name("wiikit_extra.cmake")),
+                                 "-DUC_AEMS_CAPTURE=" + ("ON" if a.aems_capture else "OFF")],
                          work, env, 600):
             return 1
         stage = "wiikit_native_build"
