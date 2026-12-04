@@ -13,6 +13,8 @@ import struct
 import sys
 import zipfile
 
+from portable_runtime import launcher_text, stage_runtime
+
 PIN = "a60fb598e1e1482be8e674187b088bc5a81cd4f4"
 ELF_SHA = "fd9681f2b06e961667bcad2eea6aaf6c762e0f30d666376d1ebb5f2946455ab0"
 ART_BUNDLE = "undercover_alpha_0.1_artwork.zip"
@@ -125,12 +127,6 @@ def verify_link(root):
         require(path.is_file() and path.stat().st_size > 0, "Missing native build output: " + path.name)
 
 
-def launcher_text(runtime_bin):
-    runtime = str(runtime_bin)
-    require(not any(c in runtime for c in '%!&|<>^"\r\n'), "Unsupported special character in runtime path")
-    return '@echo off\nsetlocal DisableDelayedExpansion\npowershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0port\\research\\wiicompiled_undercover\\undercover_launcher.ps1" -Root "%~dp0." -RuntimeBin "' + runtime + '"\nif errorlevel 1 pause\n'
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
@@ -150,7 +146,11 @@ def main():
         require(not dirty.strip(), "Use a clean release source checkout")
         runtime_bin = Path(shutil.which("clang++")).resolve().parent
         require((runtime_bin / "SDL3.dll").is_file(), "SDL3.dll missing in CLANG64 bin")
-        launcher = launcher_text(runtime_bin)
+        objdump = runtime_bin / "llvm-objdump.exe"
+        require(objdump.is_file(), "Install mingw-w64-clang-x86_64-llvm for runtime DLL staging")
+        system_dir = Path(os.environ.get("SystemRoot", "")) / "System32"
+        require(system_dir.is_dir(), "Windows system directory missing")
+        launcher = launcher_text()
         check_fresh(root)
         artwork = read_art_bundle(tools / "artwork" / ART_BUNDLE)
         check_art_destinations(root, artwork)
@@ -169,6 +169,7 @@ def main():
         for name, command in commands(root, tools, sys.executable, args.jobs):
             run_stage(name, command, root, env)
         verify_link(root)
+        stage_runtime(root, runtime_bin, objdump, system_dir)
         install_art(root, artwork)
         (root / "nand-integrated").mkdir()
         with (root / "undercover_pc.ini").open("xb") as f:
