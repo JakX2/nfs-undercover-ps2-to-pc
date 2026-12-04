@@ -12,7 +12,7 @@ struct UcPcSettings {
     int scale = -1, width = 0, height = 0, fullscreen = -1;
     int aspect = -1, frames_ahead = 0, input = -1;
     int vsync = 0; // original default: VI paces presentation
-    int hud_margin = 0; // original, wide (24), edge (40)
+    int hud_margin = 0; // original, wide (24), edge (64 outward, 24 down)
     bool motion_blur = true;
     bool speedbreaker_tint = true;
     bool racing_pad = false;
@@ -66,7 +66,7 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
                 else throw std::runtime_error("expected off, on or adaptive");
             } else if(k=="hud_position") {
                 if(v=="original") c.hud_margin=0; else if(v=="wide") c.hud_margin=24;
-                else if(v=="edge") c.hud_margin=40; else throw std::runtime_error("expected original, wide or edge");
+                else if(v=="edge") c.hud_margin=64; else throw std::runtime_error("expected original, wide or edge");
             } else if(k=="speedbreaker_tint") {
                 if(v=="on") c.speedbreaker_tint=true; else if(v=="off") c.speedbreaker_tint=false;
                 else throw std::runtime_error("expected on or off");
