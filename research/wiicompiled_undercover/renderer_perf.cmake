@@ -35,6 +35,7 @@ bool dump_ps = false;]=] _uc_video "${_uc_video}")
                 uc_readback_ns = uc_readback_count = uc_copy_ns = uc_copy_count = 0;
             }
             frames_then = cnt.frames;]=] _uc_video "${_uc_video}")
+    include("${CMAKE_CURRENT_LIST_DIR}/efb_gather.cmake")
     set(_uc_video_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_video_perf.cpp")
     file(CONFIGURE OUTPUT "${_uc_video_generated}" CONTENT "${_uc_video}" @ONLY)
     get_target_property(_uc_video_sources wiikit_hw SOURCES)
