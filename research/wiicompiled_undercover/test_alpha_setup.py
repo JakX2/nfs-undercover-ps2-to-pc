@@ -22,6 +22,35 @@ class AlphaSetupTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     a.check_art(root)
 
+    def test_bundled_artwork(self):
+        archive = Path(a.__file__).parent / "artwork" / a.ART_BUNDLE
+        artwork = a.read_art_bundle(archive)
+        self.assertEqual(set(artwork), set(a.ART))
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            a.check_art_destinations(root, artwork)
+            self.assertEqual(list(root.iterdir()), [])
+            first = root / next(iter(artwork))
+            first.write_bytes(artwork[first.name])
+            before = first.stat().st_mtime_ns
+            a.install_art(root, artwork)
+            a.check_art(root)
+            a.install_art(root, artwork)
+            self.assertEqual(first.stat().st_mtime_ns, before)
+            first.write_bytes(b"different")
+            with self.assertRaises(ValueError):
+                a.install_art(root, artwork)
+            self.assertEqual(first.read_bytes(), b"different")
+
+    def test_corrupt_bundle(self):
+        archive = Path(a.__file__).parent / "artwork" / a.ART_BUNDLE
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / a.ART_BUNDLE
+            data = archive.read_bytes()
+            path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+            with self.assertRaises(ValueError):
+                a.read_art_bundle(path)
+
     def test_fresh_no_overwrite(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

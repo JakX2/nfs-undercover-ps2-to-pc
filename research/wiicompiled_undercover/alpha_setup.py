@@ -11,9 +11,12 @@ import shutil
 import subprocess
 import struct
 import sys
+import zipfile
 
 PIN = "a60fb598e1e1482be8e674187b088bc5a81cd4f4"
 ELF_SHA = "fd9681f2b06e961667bcad2eea6aaf6c762e0f30d666376d1ebb5f2946455ab0"
+ART_BUNDLE = "undercover_alpha_0.1_artwork.zip"
+ART_BUNDLE_SHA = "3309bdfeb08f41e25badb6a8ad051c20f0d43807fe746297cb1052324de9857c"
 ART = {
     "undercover_keyboard_v4.rgba": (349524, "4f2480adbc3b1a97afb915dc474e81e9324d5e60dc52de8da05ef950d52ea01f"),
     "undercover_backspace.rgba": (5460, "ea4f77322f76b41511e3e02addc79c13df957501d82f1d22627f586b07259dc1"),
@@ -39,6 +42,44 @@ def check_art(root):
         require(path.is_file() and path.stat().st_size == size, "Missing or wrong-size artwork: " + name)
         with path.open("rb") as f:
             require(hashlib.file_digest(f, "sha256").hexdigest() == digest, "Wrong artwork revision: " + name)
+
+
+def read_art_bundle(archive):
+    with archive.open("rb") as f:
+        require(hashlib.file_digest(f, "sha256").hexdigest() == ART_BUNDLE_SHA,
+                "Wrong bundled artwork ZIP revision")
+        f.seek(0)
+        with zipfile.ZipFile(f) as z:
+            names = z.namelist()
+            require(len(names) == len(ART) + 1 and set(names) == set(ART) | {"ARTWORK_README.txt"},
+                    "Unexpected bundled artwork members")
+            artwork = {}
+            for name, (size, digest) in ART.items():
+                require(z.getinfo(name).file_size == size, "Wrong bundled artwork size: " + name)
+                data = z.read(name)
+                require(len(data) == size and hashlib.sha256(data).hexdigest() == digest,
+                        "Wrong bundled artwork revision: " + name)
+                artwork[name] = data
+    return artwork
+
+
+def check_art_destinations(root, artwork):
+    for name, data in artwork.items():
+        path = root / name
+        require(not path.is_symlink(), "Redirected artwork destination: " + name)
+        if path.exists():
+            require(path.is_file() and path.stat().st_size == len(data) and path.read_bytes() == data,
+                    "Existing artwork differs; use a fresh root: " + name)
+
+
+def install_art(root, artwork):
+    check_art_destinations(root, artwork)
+    for name, data in artwork.items():
+        path = root / name
+        if not path.exists():
+            with path.open("xb") as f:
+                f.write(data)
+    check_art(root)
 
 
 def check_fresh(root):
@@ -111,7 +152,8 @@ def main():
         require((runtime_bin / "SDL3.dll").is_file(), "SDL3.dll missing in CLANG64 bin")
         launcher = launcher_text(runtime_bin)
         check_fresh(root)
-        check_art(root)
+        artwork = read_art_bundle(tools / "artwork" / ART_BUNDLE)
+        check_art_destinations(root, artwork)
         from wiikit_boot import validate_disc
         disc = root / "disc"
         validate_disc(disc)
@@ -127,6 +169,7 @@ def main():
         for name, command in commands(root, tools, sys.executable, args.jobs):
             run_stage(name, command, root, env)
         verify_link(root)
+        install_art(root, artwork)
         (root / "nand-integrated").mkdir()
         with (root / "undercover_pc.ini").open("xb") as f:
             f.write((tools / "undercover_pc.ini").read_bytes())
@@ -136,7 +179,7 @@ def main():
             f.write("Alpha 0.1 candidate: native linkcheck passed; gameplay not tested by setup.\nPort " + source_rev + "\nWiiKit " + PIN + "\n")
         print("Alpha setup: native build complete. Open Play Undercover.cmd; verify gameplay locally.")
         return 0
-    except (OSError, ValueError, UnicodeError, struct.error, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, UnicodeError, struct.error, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
         print("Alpha setup stopped:", exc, file=sys.stderr)
         print("Keep the existing disc and installation; private build logs are in build-work if it was created.", file=sys.stderr)
         return 1

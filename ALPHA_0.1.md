@@ -61,14 +61,7 @@ Release branch: release/alpha-0.1. No final release/tag published yet.
    Keep any original TMD, ticket and disc/region metadata in their
    extraction locations. No placeholder or substituted files.
 
-3. Obtain the project-provided independently drawn
-   undercover_alpha_0.1_artwork.zip and extract it directly into C:/UC-alpha,
-   not a nested folder. It contains five RGBA mip-chain files for the arrow
-   and WASD profiles and a checksum list. The installer verifies each
-   exact size and SHA-256. The artwork is supplied separately during
-   candidate testing; a public release attachment is not yet available.
-
-4. In CLANG64:
+3. In CLANG64:
 
        mkdir -p /c/UC-alpha
        cd /c/UC-alpha
@@ -79,6 +72,10 @@ Release branch: release/alpha-0.1. No final release/tag published yet.
 
    Do not run these commands against your existing UC-private directory.
    Setup refuses to overwrite previous setup/build/config/save outputs.
+   Both keyboard artwork sets are bundled in the source checkout. Setup
+   verifies the ZIP and every RGBA member by SHA-256, rejects conflicting
+   existing files, and installs the five exact files after linkcheck.
+   No separate artwork download or extraction is required.
    It downloads only the pinned open-source WiiKit repository, then
    compiles the original game locally, discovers audio banks in the
    original archives, configures the PC feature flags, builds wiiboot
@@ -88,7 +85,7 @@ Release branch: release/alpha-0.1. No final release/tag published yet.
    fresh root for another clean attempt. Do not upload generated game
    files, raw logs or executable.
 
-5. After successful setup, open C:/UC-alpha/Play Undercover.cmd from
+4. After successful setup, open C:/UC-alpha/Play Undercover.cmd from
    Explorer. It invokes the launcher and supplies the installed CLANG64
    runtime directory. Select 16:9 if desired, then Wide or Edge HUD and
    the keyboard preset. Click Play. Keep MSYS2 installed. You no longer
@@ -143,12 +140,14 @@ game executables, generated code, saves, bank captures or raw game data.
 
 ## Candidate preparation validation
 
-Six original-free setup tests passed locally: artwork integrity,
+Eight setup tests passed locally: artwork integrity,
 non-overwrite, command graph, link count gate, failed process/log
-handling and launch command generation. The committed installer and
+handling, launch command generation, bundled artwork installation
+and corrupt ZIP rejection. The actual bundled ZIP was used in the tests. The committed installer and
 test match the tested blobs. Actual fresh Windows setup and offline
 audio gameplay from this exact configuration remain unverified.
-The artwork ZIP was assembled from the three previously prepared
+The artwork ZIP is tracked in research/wiicompiled_undercover/artwork/.
+It was assembled from the three previously prepared
 PC artwork packs, checked for exactly five expected mip chains and
 verified byte-for-byte against those packs. No new gameplay code or
 performance/audio changes in this branch.
