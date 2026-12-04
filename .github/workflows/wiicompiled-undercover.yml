@@ -1,0 +1,79 @@
+name: WiiCompiled Undercover full translation experiment
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wiicompiled-undercover]
+    paths:
+      - 'research/wiicompiled_undercover/**'
+      - '.github/workflows/wiicompiled-undercover.yml'
+permissions:
+  contents: read
+concurrency:
+  group: wiicompiled-uc-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s research/native_recomp -p test_wii_recomp_preflight.py -v
+      - run: python -m unittest discover -s research/wiicompiled_undercover -p 'test_*.py' -v
+  owner-translation:
+    needs: source-tests
+    if: github.ref == 'refs/heads/research/wiicompiled-undercover' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[wiicompiled-owner-run]'))
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 59e8af244d1e8105a04029ec35b95baf34fc5084
+          path: owner-staging
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: python -m pip install --quiet 'gdown==5.2.0'
+      - name: Fetch pinned WiiCompiled translator (no game inputs)
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'uc-wiicompiled-upstream'
+          git init -q $root
+          git -C $root remote add origin https://github.com/patchzyy/wiicompiled.git
+          git -C $root fetch -q --depth 1 origin 6b06f7303ae63a4d74c61e33a018f71ecd9dcf56
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git -C $root checkout -q --detach FETCH_HEAD
+          exit $LASTEXITCODE
+      - name: Stage and authenticate original images privately
+        env:
+          WII_ORIGINAL_DOL_ID: ${{ secrets.WII_ORIGINAL_DOL_ID }}
+          WII_ORIGINAL_ELF_ID: ${{ secrets.WII_ORIGINAL_ELF_ID }}
+        shell: pwsh
+        run: |
+          python owner-staging/research/cloud_ghidra/stage_owner_wii_gdown.py (Join-Path $env:RUNNER_TEMP 'uc-wiicompiled-originals')
+          exit $LASTEXITCODE
+      - name: Strict full-image translation and build graph (aggregate output only)
+        shell: pwsh
+        run: |
+          $original = Join-Path $env:RUNNER_TEMP 'uc-wiicompiled-originals'
+          python research/wiicompiled_undercover/run_translation.py --upstream (Join-Path $env:RUNNER_TEMP 'uc-wiicompiled-upstream') --work (Join-Path $env:RUNNER_TEMP 'uc-wiicompiled-work') --elf (Join-Path $original 'NfsMWRelease.elf') --dol (Join-Path $original 'NfsMWRelease.dol')
+          exit $LASTEXITCODE
+      - name: Remove private original and generated data
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($folder in @('uc-wiicompiled-originals','uc-wiicompiled-work','uc-wiicompiled-upstream')) {
+            $p = Join-Path $env:RUNNER_TEMP $folder
+            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -Recurse }
+          }
