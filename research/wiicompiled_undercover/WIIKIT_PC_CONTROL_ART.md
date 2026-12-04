@@ -232,3 +232,43 @@ header blob matches committed source. Texture changes source-checked,
 not compiled against the complete renderer. Full Windows compilation,
 screen appearance, line wrapping and Tab dismissal need owner testing.
 No original archives, textures or translated code committed.
+
+## Autosave cleanup, revision 2
+
+Owner screenshot verifies both autosave text replacements; the Wii
+Remote artwork was still visible and the Plus prompt unchanged. The
+owner requested removing both graphics and changing Accept to Enter.
+
+The original Loading.fng contains image object 473b65e5 (resource
+Wii_mote_horizontal.tga) and image 072ae3c9 (Start.tga). The label
+objects fedb0137 and 0a6d8aa9 reference localization hash 159d2f37
+(Accept). Both PAD_ACCEPT (406415e3) and PAD_START (b5af2461) are
+routed to the same script message 82000b61 in the package. Thus no
+global input mapping or artificial button event is needed; Enter
+already maps to Classic A, while Tab remains the fallback. Actual
+Enter dismissal of this screen still requires owner verification.
+
+With UC_PC_CONTROL_TEXT=ON and the existing explicit frontend,
+Classic and autosave notice launch flags, the new patch checks the
+active package via a bounded read-only traversal matching the
+original FindPackageWithControl implementation (801ab214). It
+requires the exact Loading.fng name and the identified object hashes
+and types; the original Accept string must also match for the label.
+The two reminder body labels are similarly scoped. RenderObject
+(801b3f04) skips the two image draws before its cached-render path.
+No visibility flags, save/loading logic, state machine or keyboard
+bindings are modified. The old optional autosave texture file is
+no longer required; omit UC_PC_AUTOSAVE_ART to avoid replacing the
+shared texture in other screens. Other menus may still use Wii icons.
+
+Validation: exact ELF and FNG fields and message rules inspected;
+the updated helper and both previous text tests compiled with Clang
+C++17 -O2 -Wall -Wextra -Werror and passed. New helper tested with
+notice enabled and disabled, and passed ASan/UBSan. Covers package
+name and traversal, malformed pointers, cyclic list, label and
+image object hashes/types, and scope. Both CMake transformations
+configured and built synthetic shards with the text and object
+renderer in the same or separate translation units. Committed
+implementation and test blobs match these locally tested files.
+Actual Windows build, package guard, final appearance and Enter
+behavior remain pending. No proprietary assets or game code added.
