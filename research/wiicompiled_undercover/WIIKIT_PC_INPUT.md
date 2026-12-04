@@ -19,18 +19,18 @@ fixes working on Windows on December 4, 2026.
 | Speedbreaker | Right Ctrl or G | ZR |
 | Nitrous | Left Alt, Right Alt or X | X |
 | Reset car | R | Minus |
-| Engage event | Enter or W | D-pad Up |
+| Engage event | W | D-pad Up |
 | Change view | C or A | D-pad Left |
 | Start pursuit | S | D-pad Down |
 | Alternate Speedbreaker / navigation | D | D-pad Right |
 | Pause | Escape or Tab | Plus |
-| Menu accept | Keypad Enter or F | A |
+| Menu accept | Enter or Keypad Enter | A |
 | Menu back | Backspace | B |
 | Freelook | IJKL | Right stick |
 
-Main Enter is kept separate from Classic A because A also accelerates
-in the game. A game-context-dependent accept/engage mapping remains
-future work. WASD still provides D-pad navigation. Manual gear shifting,
+Main Enter retains the previous menu-confirmation binding (Classic A,
+which also accelerates in the game). W engages events via D-pad Up.
+A game-context-dependent Enter accept/engage mapping remains future work. WASD still provides D-pad navigation. Manual gear shifting,
 blacklist, world map, SMS, next song, discrete look-behind and camera
 pull-back are not verified equivalents in this Classic layout; do not
 map them to unrelated actions. In particular L is freelook right,
