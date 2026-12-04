@@ -391,3 +391,31 @@ loop passed for size filtering, repeated IDs, count/byte limits,
 frame/time limits and unchanged F9 size behavior. No full renderer
 compile or new Windows capture verified. The three actual texture
 replacements await their decoded images.
+
+## Eight-button pack: map prompts
+
+Owner map-captures.zip contains four valid 32x32 PNGs, three distinct
+decoded RGBA textures. FNV-1a fingerprints:
+- R, capture-1/77: 0a361cf79c1a5628 (Up arrow).
+- Gray Plus, capture-1/78 and capture-2/78: f773efb419f8ed22 (ESC).
+- L, capture-2/89: 5f662c333966ae35 (Down arrow).
+
+V2 pack extends the original five-slot prefix byte-for-byte, appending
+R, gray Plus and L in that order. Full size 43680 bytes, stride 5460.
+The existing UC_PC_PROMPT_ART setting and local filename remain.
+Loader and launcher accept exactly 27300 or 43680 bytes; the selector
+bounds its scan by the actual accepted length. Existing five-icon
+packs remain usable. No key binding changes, no game texture archives
+modified. New graphics are derived from independently authored PC
+art, not the captured Wii images. The gray Plus reuses the ESC art.
+
+Validation: capture archive integrity and duplicate decoded fingerprint
+checked locally; replacement ZIP verified and legacy prefix identical.
+Exact committed selector header and test passed Clang C++17 -O2 strict
+warnings and ASan/UBSan, including all eight slots, legacy five slots,
+rejection of new hashes with legacy pack, invalid lengths and unknown
+hash. Loader and launcher integration source-reviewed, not executed.
+Actual Windows build and map appearance remain pending. As before,
+shared texture substitutions are not active-device-aware and apply
+wherever exact matching contents occur. Escape/Tab both remain mapped
+to Classic Plus; Up/Down are shared driving and map controls.
