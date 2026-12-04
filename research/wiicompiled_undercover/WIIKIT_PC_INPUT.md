@@ -1,4 +1,4 @@
-# Experimental PC keyboard profile
+# PC keyboard profile (Most Wanted 2005-inspired)
 
 WiiKit's pinned runtime supports the Classic Controller extension and
 external key configuration files. Undercover's default game layer used
@@ -7,24 +7,54 @@ original default behavior and the title's 176-byte KPADStatus stride.
 Upstream Classic KPAD extension fields end at 0x84, within that stride.
 
 Set UC_CLASSIC_CONTROLLER=1 and launch with --keys pointing at
-undercover_pc_keys.txt. The default profile uses Up/Down for R/L
-(accelerate/brake), Left/Right for the horizontal left stick (steering),
-left Shift for X, Space for Y, Q for ZR, R for Minus, Tab for Plus,
-Return/Backspace for A/B, WASD for the D-pad and IJKL for camera stick.
-Within the Classic Controller section the arrow keys are exclusive to
-driving. The Wii Remote section retains its previous bindings. The
-arrow-key profile is source-checked, not yet Windows gameplay-tested.
-Users can edit the external file without recompiling. For a custom
-layout, avoid binding driving and unrelated D-pad actions to the same
-physical key. The original controller artwork remains unchanged.
-These are intended mappings based on the original Classic controller
-layout; the game's extension detection, menu prompts, pedal behavior,
-and other actions need a Windows gameplay retest. Do not treat the
-profile as verified until then. F11/fullscreen and Esc/host pause remain
-upstream fixed shortcuts. To revert, unset UC_CLASSIC_CONTROLLER and
-omit --keys. No change to the original executable or handling code.
+undercover_pc_keys.txt. The owner supplied the original Most Wanted PC
+readme controls as the target and reported the HOME and early warning
+fixes working on Windows on December 4, 2026.
+
+| Undercover action | Keyboard | Classic input |
+|---|---|---|
+| Accelerate / brake | Up / Down | R / L |
+| Steer | Left / Right | Left stick X |
+| Handbrake | Space | Y |
+| Speedbreaker | Right Ctrl or G | ZR |
+| Nitrous | Left Alt, Right Alt or X | X |
+| Reset car | R | Minus |
+| Engage event | Enter or W | D-pad Up |
+| Change view | C or A | D-pad Left |
+| Start pursuit | S | D-pad Down |
+| Alternate Speedbreaker / navigation | D | D-pad Right |
+| Pause | Escape or Tab | Plus |
+| Menu accept | Keypad Enter or F | A |
+| Menu back | Backspace | B |
+| Freelook | IJKL | Right stick |
+
+Main Enter is kept separate from Classic A because A also accelerates
+in the game. A game-context-dependent accept/engage mapping remains
+future work. WASD still provides D-pad navigation. Manual gear shifting,
+blacklist, world map, SMS, next song, discrete look-behind and camera
+pull-back are not verified equivalents in this Classic layout; do not
+map them to unrelated actions. In particular L is freelook right,
+not a verified look-behind action.
+
+The keyboard profile does not require rebuilding except for the new
+Escape handling. With the updated UC_PC_HOST=ON build, when keyboard
+input is enabled and Escape is assigned to Classic Plus, it is no longer
+intercepted by the blocking host pause dialog. F10 opens that dialog;
+F11 and Alt+Enter still toggle fullscreen. Tab remains a guest-pause
+fallback on older binaries. The host dialog is distinct from game pause.
+Escape remains the original host shortcut when no such binding exists.
+F10 should be kept unbound in custom profiles.
+
+The new profile was checked for duplicate keys within the Classic
+section, and the host patch anchor was checked against pinned video.cpp.
+The new layout and changed host shortcut require Windows testing.
+No gameplay or full Windows build of these changes has been verified.
+The original Wii Remote bindings and controller artwork remain unchanged.
+Users may edit the external profile without recompiling. To revert,
+unset UC_CLASSIC_CONTROLLER and omit --keys.
 
 References:
+- Owner-supplied Most Wanted (2005) PC readme keyboard table.
+- Original Undercover Wii Classic Controller controls screen.
 - WiiKit runtime/video.cpp, runtime/wpad.cpp, runtime/wiiboot.cpp at
   a60fb598e1e1482be8e674187b088bc5a81cd4f4.
-- https://strategywiki.org/wiki/Need_for_Speed:_Undercover/Controls
