@@ -63,6 +63,8 @@ are altered. Set wii_home_menu=on in the INI to restore HOME input for
 debugging; add Home = H to a private key profile if keyboard access is needed.
 This only blocks entry through published host input; it does not remove
 or rewrite the original guest HOME Menu or dismiss an already open menu.
-Tab (game pause) and Escape (host pause) remain unchanged. The new parser
-cases and pinned source insertion anchor were checked in source; Windows
-compilation and gameplay validation of this change remain pending.
+Owner testing on December 4 reported the HOME and early strap-screen
+fixes working. In the newer Most Wanted-style profile, Escape is guest
+pause when Classic keyboard mode is enabled and Escape is bound to Plus;
+F10 opens the host pause dialog. Tab remains a guest-pause fallback.
+The changed Escape routing is source-checked, not Windows-tested.
