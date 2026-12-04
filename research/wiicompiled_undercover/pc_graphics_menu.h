@@ -13,14 +13,15 @@ inline void uc_pc_graphics_menu(SDL_Window* window, int scale) {
         const bool fullscreen=(SDL_GetWindowFlags(window)&SDL_WINDOW_FULLSCREEN)!=0;
         const bool swap_known=SDL_GL_GetSwapInterval(&swap);
         const bool blur=uc_pc_motion_blur.load(std::memory_order_relaxed);
+        const bool tint=uc_pc_speedbreaker_tint.load(std::memory_order_relaxed);
         char message[512];
         std::snprintf(message,sizeof message,
-            "Window: %d x %d (%s)\nInternal framebuffer: %dx (%d x %d; restart to change)\nVSync: %s\nMotion blur: %s\n\nF11: fullscreen. Live changes are session-only.",
+            "Window: %d x %d (%s)\nInternal framebuffer: %dx (%d x %d; restart to change)\nVSync: %s\nMotion blur: %s\nSpeedbreaker tint: %s\n\nF11: fullscreen. Live changes are session-only.",
             w,h,fullscreen?"fullscreen":"windowed",scale,640*scale,528*scale,
-            !swap_known?"unknown":swap==0?"off":swap==-1?"adaptive":"on",blur?"on":"off");
+            !swap_known?"unknown":swap==0?"off":swap==-1?"adaptive":"on",blur?"on":"off",tint?"on":"off");
         const SDL_MessageBoxButtonData buttons[]={
             {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT|SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT,0,"Resume"},
-            {0,1,blur?"Disable motion blur":"Enable motion blur"},
+            {0,1,tint?"Disable Speedbreaker tint":"Enable Speedbreaker tint"},
             {0,2,"Window size"},
             {0,3,"VSync"}
         };
@@ -28,7 +29,7 @@ inline void uc_pc_graphics_menu(SDL_Window* window, int scale) {
         int choice=-1;
         if(!SDL_ShowMessageBox(&box,&choice)||choice<=0||choice>3) return;
         bool ok=true;
-        if(choice==1) uc_pc_motion_blur.store(!blur,std::memory_order_relaxed);
+        if(choice==1) uc_pc_speedbreaker_tint.store(!tint,std::memory_order_relaxed);
         if(choice==2) {
             const SDL_MessageBoxButtonData sizes[]={
                 {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT,0,"Back"},
