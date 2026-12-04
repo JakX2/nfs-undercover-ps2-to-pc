@@ -63,3 +63,32 @@ inline bool uc_hud_copy(const std::vector<uint8_t>& data,uint64_t offset,
     if(count) std::memcpy(out,data.data()+static_cast<std::size_t>(offset),count);
     return true;
 }
+
+// ResourceFile's completed buffer is still in disc byte order here.
+inline bool uc_hud_ram(uint32_t addr, uint32_t size) {
+    return (addr >= 0x80000000u && addr < 0x81800000u && size <= 0x81800000u-addr) ||
+           (addr >= 0x90000000u && addr < 0x94000000u && size <= 0x94000000u-addr);
+}
+enum class UcHudResult { other, mismatch, applied };
+template<class Read8, class Write8>
+inline UcHudResult uc_hud_resource(uint32_t name, uint32_t data, uint32_t size,
+                                   int margin, Read8 read8, Write8 write8) {
+    if (margin!=24 && margin!=40) return UcHudResult::other;
+    char path[260];
+    std::size_t n=0;
+    for (;n<sizeof(path);++n) {
+        if (!uc_hud_ram(name,static_cast<uint32_t>(n+1))) return UcHudResult::other;
+        path[n]=static_cast<char>(read8(name+static_cast<uint32_t>(n)));
+        if (!path[n]) break;
+    }
+    if (n==sizeof(path) || !uc_hud_path(std::string_view(path,n))) return UcHudResult::other;
+    if (size!=uc_hud_size || !uc_hud_ram(data,size)) return UcHudResult::mismatch;
+    std::vector<uint8_t> bytes(size);
+    for (uint32_t i=0;i<size;++i) bytes[i]=read8(data+i);
+    if (!uc_hud_patch(bytes,margin)) return UcHudResult::mismatch;
+    // Only the verified position fields are written, after all checks pass.
+    for (const auto& field:uc_hud_fields)
+        for (unsigned i=0;i<4;++i)
+            write8(data+static_cast<uint32_t>(field.offset)+i,bytes[field.offset+i]);
+    return UcHudResult::applied;
+}
