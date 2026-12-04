@@ -8,6 +8,8 @@ on:
       - 'research/wiicompiled_undercover/test_run_wiikit_build.py'
       - 'research/wiicompiled_undercover/stage_private_drive.py'
       - 'research/wiicompiled_undercover/test_stage_private_drive.py'
+      - 'research/wiicompiled_undercover/private_drive_lookup.py'
+      - 'research/wiicompiled_undercover/test_private_drive_lookup.py'
       - 'research/wiicompiled_undercover/PRIVATE_INPUTS.md'
       - '.github/workflows/wiikit-undercover.yml'
 permissions:

@@ -61,7 +61,7 @@ The Wii header magic is correct, the FST is 228 bytes, and the TMD requests
 IOS55. The uploaded disc main.dol digest matches our approved executable.
 The FST has nine non-root entries, including the NFS directory and its
 original ZDIR and four ZZDATA container files. Those containers total
-2,550,272,312 bytes (including ZDIR). Current Drive NFS resources are
+2,550,343,832 bytes (including ZDIR). Current Drive NFS resources are
 separately unpacked/archived, not a verified original disc file tree.
 A faithful full boot needs the actual FST layout and original containers,
 or a separately verified game-specific filesystem adaptation. Do not
@@ -77,3 +77,12 @@ verification. No sharing changes were made.
 Next: build WiiKit's full hardware runtime with SDL3, resolve CI
 authentication, obtain the matching disc container tree for a real boot,
 and investigate genuine unsupported control-flow/instruction cases.
+
+## Authentication recovery
+
+Configured file IDs are now optional when the service account can list a
+unique exact-name, exact-size, exact-SHA256 match for each original. The
+full downloaded SHA check remains mandatory; existing valid IDs are tried
+first and only permission/missing-ID errors allow discovery. No metadata
+or file IDs are printed. Six synthetic tests passed for the lookup module
+on December 4; the authenticated integration retry is not yet verified.

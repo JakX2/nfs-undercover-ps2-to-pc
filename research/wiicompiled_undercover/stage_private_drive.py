@@ -15,12 +15,14 @@ import os
 from pathlib import Path
 import sys
 
+from private_drive_lookup import DriveLookupError, stage_with_lookup
+
 KEYS = ("WII_GDRIVE_SERVICE_ACCOUNT_JSON", "WII_ORIGINAL_DOL_ID", "WII_ORIGINAL_ELF_ID")
 SCOPE = "https://www.googleapis.com/auth/drive.readonly"
 
 
 def stage_private(env, output, callback):
-    if any(not env.get(k) for k in KEYS):
+    if not env.get(KEYS[0]):
         print("UC_PRIVATE_STAGE_FAILED reason=missing_credentials")
         return 1
     try:
@@ -32,11 +34,12 @@ def stage_private(env, output, callback):
                 raise ValueError("not a service account")
             if account.get("token_uri") != "https://oauth2.googleapis.com/token":
                 raise ValueError("unexpected OAuth endpoint")
-            callback(account, {"dol": env[KEYS[1]], "elf": env[KEYS[2]]}, output)
+            callback(account, {"dol": env.get(KEYS[1]), "elf": env.get(KEYS[2])}, output)
     except Exception as exc:
         # Status codes are safe aggregates; no raw exception text.
         status = getattr(getattr(exc, "resp", None), "status", None)
-        reason = "drive_permission_or_missing_file" if status in (403, 404) else "authentication_or_identity"
+        reason = ("no_unique_visible_original" if isinstance(exc, DriveLookupError) else
+                  "drive_permission_or_missing_file" if status in (403, 404) else "authentication_or_identity")
         print("UC_PRIVATE_STAGE_FAILED reason=" + reason)
         return 1
     print("UC_PRIVATE_STAGE_OK identity=sha256_verified")
@@ -52,14 +55,14 @@ def main():
 
     def download(account, ids, output):
         sys.path.insert(0, str(a.staging_root.resolve()))
-        from stage_owner_wii import stage_images
+        from stage_owner_wii import EXPECTED, stage_images
         from google.oauth2 import service_account
         from googleapiclient.discovery import build
         credentials = service_account.Credentials.from_service_account_info(
             account, scopes=[SCOPE])
         service = build("drive", "v3", credentials=credentials, cache_discovery=False)
         try:
-            stage_images(service, ids, output)
+            stage_with_lookup(service, ids, output, stage_images, EXPECTED)
         finally:
             # Close network resources without converting a successful verified
             # staging operation into a failure if close itself raises.
