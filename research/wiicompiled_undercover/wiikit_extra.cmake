@@ -28,5 +28,6 @@ include("${CMAKE_CURRENT_LIST_DIR}/renderer_perf.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/gx_fastpath.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/pc_control_text.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/pc_autosave_cleanup.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/pc_title_cleanup.cmake")
