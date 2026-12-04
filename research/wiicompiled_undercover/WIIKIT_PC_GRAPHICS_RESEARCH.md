@@ -224,3 +224,30 @@ investigate the original FE loader rather than guess archive offsets.
 ## HUD revision 3: Windows owner validation
 
 On 2026-12-04 the owner confirmed that the resource-loader HUD patch works and provided before/after free-roam screenshots. The minimap and heat indicator move left; the speedometer, adjacent indicators and rank multiplier move right. Tutorial messages also move left. The minimap road image and markers appear aligned; vertical positions and sizes appear preserved. This establishes visible free-roam operation, not exhaustive validation of both presets, races, pursuits, clipping, or alternate aspect modes. Keep Original as the default. No further position changes made.
+
+## HUD revision 4: stronger Edge positioning
+
+Owner requested wider and lower placement after verifying revision 3.
+Retain Original and Wide unchanged. Edge now selects 64 UI units outward
+and +24 Y units, instead of 40 outward and no Y offset. These are chosen
+experimental values; the positive-down interpretation is supported by
+the original map anchor and screen placement, but awaits Windows
+visual confirmation. Verified the adjacent Y floats of all thirteen
+existing X records against the private original BUN (unchanged SHA256):
+left group Y=7, right group Y=50, independent map anchor Y=124,
+including every existing position key. Validate all 26 fields before
+writing. Wide writes only 52 X bytes, Edge writes 104 X/Y bytes.
+Preserve scale, Z, rotation, other bytes, name/size/fingerprint guards,
+16:9 gate and verified loader callsite. Tutorial messages share the
+left group and may also move downward; no speculative child correction.
+No new launcher option or INI migration required.
+
+Validation: exact committed header, parser and both resource tests
+matched locally tested Git blob hashes. Clang C++17 -Wall -Wextra
+-Werror ASan/UBSan tests against the private original BUN passed for
+both presets, all field values, unchanged bytes, rejection and bounds.
+Settings parser test and synthetic translated owner CMake integration
+using the unchanged committed transformation passed, including original
+and non-widescreen bypass and original call preservation. Full Windows
+build, visual vertical direction, clipping, race/pursuit layouts and
+new map alignment remain to be tested. No original archives modified.
