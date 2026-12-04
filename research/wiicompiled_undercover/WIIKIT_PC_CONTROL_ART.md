@@ -272,3 +272,14 @@ renderer in the same or separate translation units. Committed
 implementation and test blobs match these locally tested files.
 Actual Windows build, package guard, final appearance and Enter
 behavior remain pending. No proprietary assets or game code added.
+
+## Autosave cleanup, revision 3
+
+Owner screenshot confirms the revised notice, both body labels and
+suppression of the Remote and Plus graphics on Windows. At the owner's
+request the original localized Accept label is now retained instead of
+Enter. Only the two notice body labels are candidates for the autosave
+text override. Input bindings and image suppression are unchanged.
+The regression test expectations were updated; this small revision has
+not been compiled or run on Windows. Enter dismissal was not explicitly
+confirmed by the screenshot.
