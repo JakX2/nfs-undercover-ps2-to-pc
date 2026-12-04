@@ -7,9 +7,16 @@ original default behavior and the title's 176-byte KPADStatus stride.
 Upstream Classic KPAD extension fields end at 0x84, within that stride.
 
 Set UC_CLASSIC_CONTROLLER=1 and launch with --keys pointing at
-undercover_pc_keys.txt. The profile uses W/S for R/L, A/D for the left
-stick, left Shift for X, Space for Y, Q for ZR, R for Minus, Tab for Plus,
-Return/Backspace for A/B, arrows for the D-pad and IJKL for camera stick.
+undercover_pc_keys.txt. The default profile uses Up/Down for R/L
+(accelerate/brake), Left/Right for the horizontal left stick (steering),
+left Shift for X, Space for Y, Q for ZR, R for Minus, Tab for Plus,
+Return/Backspace for A/B, WASD for the D-pad and IJKL for camera stick.
+Within the Classic Controller section the arrow keys are exclusive to
+driving. The Wii Remote section retains its previous bindings. The
+arrow-key profile is source-checked, not yet Windows gameplay-tested.
+Users can edit the external file without recompiling. For a custom
+layout, avoid binding driving and unrelated D-pad actions to the same
+physical key. The original controller artwork remains unchanged.
 These are intended mappings based on the original Classic controller
 layout; the game's extension detection, menu prompts, pedal behavior,
 and other actions need a Windows gameplay retest. Do not treat the
