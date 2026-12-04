@@ -34,3 +34,4 @@ include("${CMAKE_CURRENT_LIST_DIR}/pc_title_cleanup.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/pc_effects.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/pc_speedbreaker.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/pc_hud_layout.cmake")
