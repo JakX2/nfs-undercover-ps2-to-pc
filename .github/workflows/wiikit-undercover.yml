@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install --quiet 'gdown==5.2.0'
+      - run: python -m pip install --quiet 'google-api-python-client>=2.160,<3' 'google-auth>=2.40,<3'
       - uses: msys2/setup-msys2@v2
         with:
           msystem: CLANG64
@@ -66,11 +66,12 @@ jobs:
           exit $LASTEXITCODE
       - name: Authenticate private DOL and ELF
         env:
+          WII_GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.WII_GDRIVE_SERVICE_ACCOUNT_JSON }}
           WII_ORIGINAL_DOL_ID: ${{ secrets.WII_ORIGINAL_DOL_ID }}
           WII_ORIGINAL_ELF_ID: ${{ secrets.WII_ORIGINAL_ELF_ID }}
         shell: pwsh
         run: |
-          python owner-staging/research/cloud_ghidra/stage_owner_wii_gdown.py (Join-Path $env:RUNNER_TEMP 'uc-wiikit-originals')
+          python research/wiicompiled_undercover/stage_private_drive.py --staging-root owner-staging/research/cloud_ghidra --output (Join-Path $env:RUNNER_TEMP 'uc-wiikit-originals')
           exit $LASTEXITCODE
       - name: Translate ELF and link native runtime
         shell: msys2 {0}
