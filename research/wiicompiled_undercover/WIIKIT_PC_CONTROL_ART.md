@@ -423,3 +423,19 @@ to Classic Plus; Up/Down are shared driving and map controls.
 ## V3 prompt art and dedicated exit action
 
 At owner request, V3 changes only slot 6 (gray Plus, Quick List) from ESC to TAB; all seven other slots remain byte-identical to V2. Same 43680-byte format and local filename. Archive integrity verified. The existing Plus=Escape,Tab binding remains: Esc pauses during gameplay; in other contexts it can still invoke the same guest Plus action as Tab. This is a label change, not context-aware input routing. F10 now opens a dedicated exit confirmation, also reachable through the new Exit game button in the F1 host graphics dialog. Cancel is the default for Enter/Escape; only explicit confirmation triggers the existing renderer quit flag and host exit path. That path uses std::_Exit, not guest save-and-quit; finish saving before exiting. F11 remains unchanged. Launcher advertises F10. Exact committed graphics header passed C++17 mock SDL ASan/UBSan tests for confirm, cancel, close, dialog failure, F1 exit and regression of tint, window size and VSync. All host renderer patch anchors matched pinned source in a sequential source check. Full Windows compilation, visual test and exit behavior remain pending. No new guest bindings or proprietary assets committed.
+
+## Nine-button pack (V4)
+
+Owner Quick List screenshot shows the prior replacements (including both
+zoom arrows) and the remaining Minus prompt beside Random Race. The
+owner supplied tex_0000008D_32x32.png; its decoded RGBA FNV-1a is
+39a282705a1b7ea0. The shipped Classic Minus binding is R. V4 appends
+an independently drawn R keycap to the unchanged eight-slot V3 pack
+(49140 bytes total, including the existing TAB art). The loader, selector
+and launcher accept all three exact lengths: 27300, 43680, 49140.
+ZIP integrity and V3 prefix verified. Exact committed selector and test
+blobs compiled locally with Clang C++17 strict warnings and ASan/UBSan;
+all nine slots, both earlier sizes and invalid lengths passed. Loader
+and launcher source-reviewed; full Windows compilation and the R icon's
+actual appearance are pending. Shared-texture and custom-binding caveats
+remain; no input changes or original captured art committed.
