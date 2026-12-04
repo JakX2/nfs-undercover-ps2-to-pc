@@ -5,6 +5,8 @@ on:
     branches: [research/wiicompiled-undercover]
     paths:
       - 'research/wiicompiled_undercover/run_wiikit_build.py'
+      - 'research/wiicompiled_undercover/undercover_layer.cpp'
+      - 'research/wiicompiled_undercover/wiikit_extra.cmake'
       - 'research/wiicompiled_undercover/test_run_wiikit_build.py'
       - 'research/wiicompiled_undercover/stage_private_drive.py'
       - 'research/wiicompiled_undercover/test_stage_private_drive.py'

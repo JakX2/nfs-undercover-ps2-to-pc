@@ -111,7 +111,8 @@ def main():
         # Nothing in this probe executes original guest instructions.
         stage = "wiikit_configure"
         if not run_stage(stage, ["cmake", "-S", str(generated), "-B", str(build), "-G", "Ninja",
-                                 "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_CXX_COMPILER=clang++"],
+                                 "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_CXX_COMPILER=clang++",
+                                 "-DWIIKIT_EXTRA=" + str(Path(__file__).resolve().with_name("wiikit_extra.cmake"))],
                          work, env, 600):
             return 1
         stage = "wiikit_native_build"
