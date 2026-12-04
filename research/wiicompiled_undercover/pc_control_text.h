@@ -91,8 +91,7 @@ inline bool uc_pc_loading_in_control(Read32 read32, Read8 read8) {
     return false;
 }
 inline bool uc_pc_intro_text_candidate(uint32_t object, uint32_t language) {
-    return (object==0x94af4029u && (language==0x6beb01e7u || language==0xef9bea80u)) ||
-           ((object==0xfedb0137u || object==0x0a6d8aa9u) && language==0x159d2f37u);
+    return object==0x94af4029u && (language==0x6beb01e7u || language==0xef9bea80u);
 }
 template<class Read32>
 inline bool uc_pc_intro_image_candidate(uint32_t object, Read32 read32) {
@@ -129,8 +128,6 @@ inline bool uc_pc_frontend_text_apply(uint32_t object, uint32_t output,
             label = "Need for Speed Undercover uses an Autosave feature.";
         else if (language==0xef9bea80u)
             label = "When Autosave is enabled, game progress and settings are saved automatically. Do not close the game or switch off your computer while saving.";
-        else if (uc_pc_text_equals(output,"Accept",read16))
-            label = "Enter";
     }
     if (!label) return false;
     for (uint32_t i=0;;++i) {
