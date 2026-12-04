@@ -43,3 +43,35 @@ Validation: original files extracted and inspected privately; two JDLZ
 roundtrip comparisons against uncompressed originals, visually checked
 RGB5A3 base-level extraction. No original files changed, no game images
 or translated code committed. No in-game artwork replacement verified.
+
+## Owner validation and second artwork test
+
+Owner capture 7 from the actual in-game Classic controls screen contained
+the 256x256 controller diagram and 32x32 Classic B icon. The first
+content-matched keyboard texture override was confirmed visible on
+Windows on December 4, 2026 after the local RGBA file was installed.
+An earlier unchanged screen was caused by the replacement file being
+absent, not a confirmed fingerprint mismatch. Owner screenshot showed
+60.0 FPS at the controls menu; this is not a benchmark of the override.
+
+UC_PC_CONTROL_OVERRIDE=ON (under UC_RENDERER_PERF=ON) now supports:
+- UC_PC_CONTROL_ART: 349524-byte complete 256x256 RGBA8 mip chain.
+- UC_PC_BACKSPACE_ART: 5460-byte complete 32x32 RGBA8 mip chain.
+- F8: explicit live exact-fingerprint readback and replacement test.
+
+The two opt-in files are independently validated for size. Original
+textures are matched by dimensions and FNV-1a fingerprints of captured
+base-level RGBA pixels, not transient renderer IDs. The new independently
+drawn keyboard panel and Backspace icon are test assets. The original
+FNG labels and lines remain unchanged, including duplicate pedal
+callouts and the unused shoulder button. The B icon can be shared by
+other menus; a global replacement is intentionally opt-in and does
+not constitute input-device-aware prompt switching. Neither replacement
+is enabled without its corresponding environment variable. Unset both
+variables and restart to restore controller artwork. Do not commit
+original captured images or translated code.
+
+V2 artwork mip sizes and ZIP integrity checked locally. Source update
+read back and checked for expected hooks and dimensions; full Windows
+compilation and new B-icon visual test are pending. The first V1
+diagram replacement is owner-verified; V2 is a separate visual test.
