@@ -42,6 +42,43 @@ bool uc_control_match(const uint8_t* pixels) {
     return hash == 0xbc1b2ac103088bcaULL;
 }
 
+// Explicit, owner-local test: read the actual GPU texture, just as F9
+// did. This avoids relying on the upload bytes matching the readback.
+void uc_control_apply_live() {
+    const auto& art = uc_control_art();
+    if (art.empty()) {
+        rt_log("UC_CONTROL_ART F8: no valid replacement; check environment and file");
+        return;
+    }
+    std::vector<uint8_t> pixels(256u*256u*4u);
+    size_t scanned = 0, matched = 0, already = 0;
+    for (auto& entry : texs) {
+        const Tex& t = entry.second;
+        if (!t.name || t.w != 256 || t.h != 256 || t.levels < 1 || t.levels > 9) continue;
+        if (scanned >= 512) break;
+        ++scanned;
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glGetTextureImage(t.name, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                          (GLsizei)pixels.size(), pixels.data());
+        if (std::memcmp(pixels.data(), art.data(), pixels.size()) == 0) {
+            ++already;
+            continue;
+        }
+        if (!uc_control_match(pixels.data())) continue;
+        size_t off = 0;
+        for (int l = 0; l < t.levels; ++l) {
+            const int w = std::max(1, t.w >> l), h = std::max(1, t.h >> l);
+            glTextureSubImage2D(t.name, l, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE,
+                                art.data() + off);
+            off += (size_t)w * h * 4;
+        }
+        ++matched;
+        rt_log("UC_CONTROL_ART F8: matched live id=%08X levels=%d", entry.first, t.levels);
+    }
+    rt_log("UC_CONTROL_ART F8: scanned=%zu matched=%zu already=%zu%s",
+           scanned, matched, already, scanned == 512 ? " (scan limit)" : "");
+}
+
 void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
     set(_uc_override_upload [=[            ensure_tex(t, w, h, levels);
             for (int l = 0; l < levels; ++l) {]=])
@@ -68,5 +105,13 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
                 const size_t level_bytes = (size_t)lw * lh * 4;
                 art_offset += level_bytes;
                 p += level_bytes;]=] _uc_video "${_uc_video}")
-    message(STATUS "UC_PC_CONTROL_OVERRIDE enabled (private UC_PC_CONTROL_ART)")
+    set(_uc_override_f8 [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F12 && !e.key.repeat)]=])
+    string(FIND "${_uc_video}" "${_uc_override_f8}" _uc_override_pos)
+    if(_uc_override_pos LESS 0)
+        message(FATAL_ERROR "Control override F8 anchor missing")
+    endif()
+    string(REPLACE "${_uc_override_f8}" [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F8 && !e.key.repeat)
+                uc_control_apply_live();
+            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F12 && !e.key.repeat)]=] _uc_video "${_uc_video}")
+    message(STATUS "UC_PC_CONTROL_OVERRIDE enabled (private UC_PC_CONTROL_ART, F8 live test)")
 endif()
