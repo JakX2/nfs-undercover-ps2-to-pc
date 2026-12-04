@@ -105,3 +105,7 @@ Validation:
 Owner's previous launcher and F1 screenshots establish that their
 initial versions open and the game renders. All new changes should
 be tested in the existing Windows build before alpha release.
+
+## Speedbreaker tint option
+
+RX9E69 SpeedBreakerColour at 80569a08 holds RGB additions (0.2, 0.1, 0.0). Mode 16 of UpdateColourCube selects this treatment. IVisualTreatmentPlat::Update loads its visual factor at 80184fc8; nonzero selects mode 16, zero selects ordinary mode 19. The optional native patch changes only the loaded comparison operand when disabled, allowing the original SetCubeEffect mode-change machinery to regenerate the cube. Stored visual factor, special/pause paths and gameplay state are untouched. INI speedbreaker_tint=on/off defaults on; launcher has both blur and tint settings, F1 toggles tint instead of blur, F11 unchanged. Combined synthetic translated shard built with Clang 17 ASan/UBSan and strict warnings. Mode selection, restoration, independent blur, unchanged factor, pause bypass and INI parsing passed. Committed patch/header match tested files. Actual Windows compile, color appearance, transition timing and updated launcher/dialog remain unverified. No proprietary assets published.
