@@ -4,16 +4,18 @@
 #include <sstream>
 #include <iostream>
 int main() {
-    std::istringstream input("# test\r\nscale = 2\r\nwindow=1920x1080\nfullscreen=on\naspect=16:9\nframes_ahead=3\ninput=pad\nvsync=adaptive\ngamepad=pc\nwii_home_menu=on\n");
+    std::istringstream input("# test\r\nscale = 2\r\nwindow=1920x1080\nfullscreen=on\naspect=16:9\nframes_ahead=3\ninput=pad\nvsync=adaptive\ngamepad=pc\nwii_home_menu=on\nskip_wii_warnings=on\n");
     auto c=uc_read_settings(input);
-    assert(c.scale==2 && c.width==1920 && c.height==1080 && c.fullscreen==1 && c.aspect==1 && c.frames_ahead==3 && c.input==1 && c.vsync==-1 && c.racing_pad && c.wii_home_menu);
-    for(auto invalid:{"scale=5","scale=2x","scale=-1","window=1920x","window=0x900","window=900x900junk","fullscreen=true","aspect=21:9","frames_ahead=0","input=mouse","vsync=2","gamepad=unknown","wii_home_menu=yes","scale=1\nscale=2","bad=1","scale=","scale"}) {
+    assert(c.scale==2 && c.width==1920 && c.height==1080 && c.fullscreen==1 && c.aspect==1 && c.frames_ahead==3 && c.input==1 && c.vsync==-1 && c.racing_pad && c.wii_home_menu && c.skip_wii_warnings);
+    for(auto invalid:{"scale=5","scale=2x","scale=-1","window=1920x","window=0x900","window=900x900junk","fullscreen=true","aspect=21:9","frames_ahead=0","input=mouse","vsync=2","gamepad=unknown","wii_home_menu=yes","skip_wii_warnings=yes","scale=1\nscale=2","bad=1","scale=","scale"}) {
         std::istringstream bad(invalid); bool rejected=false;
         try { (void)uc_read_settings(bad); } catch(const std::runtime_error&) { rejected=true; }
         assert(rejected);
     }
     std::istringstream empty(""); c=uc_read_settings(empty);
-    assert(c.scale==-1 && c.aspect==-1 && c.fullscreen==-1 && c.input==-1 && !c.racing_pad && !c.wii_home_menu && c.vsync==0);
+    assert(c.scale==-1 && c.aspect==-1 && c.fullscreen==-1 && c.input==-1 && !c.racing_pad && !c.wii_home_menu && !c.skip_wii_warnings && c.vsync==0);
+    std::istringstream warning_off("skip_wii_warnings=off\n");
+    assert(!uc_read_settings(warning_off).skip_wii_warnings);
     std::istringstream home_off("wii_home_menu=off\n");
     assert(!uc_read_settings(home_off).wii_home_menu);
     for(unsigned b=0;b<64;++b) for(float lt:{-1.f,0.f,.15f,.2f,1.f,2.f}) for(float rt:{-1.f,0.f,.15f,.2f,1.f,2.f}) {
