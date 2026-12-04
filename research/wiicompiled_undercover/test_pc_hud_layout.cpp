@@ -12,13 +12,14 @@ int main(int argc,char** argv) {
     assert(uc_hud_path("C:\\disc\\files\\GLOBAL\\INGAMEHUD1P.BUN"));
     assert(!uc_hud_path("C:/disc/files/GLOBAL/INGAMEHUD2P.BUN"));
     assert(!uc_hud_path("C:/disc/files/GLOBAL/INGAMEHUD1P.BUN.bak"));
-    for(int margin:{24,40}) {
+    for(int margin:{24,64}) {
         auto patched=original;
         assert(uc_hud_patch(patched,margin));
         std::vector<bool> changed(patched.size(),false);
         for(auto field:uc_hud_fields) {
             assert(uc_hud_le32(patched.data()+field.offset)==uc_hud_float_bits(field.original+field.direction*margin));
-            for(unsigned i=0;i<4;++i) changed[field.offset+i]=true;
+            assert(uc_hud_le32(patched.data()+field.offset+4)==uc_hud_float_bits(field.original_y+(margin==64?24:0)));
+            for(unsigned i=0;i<(margin==64?8u:4u);++i) changed[field.offset+i]=true;
         }
         for(std::size_t i=0;i<patched.size();++i) if(!changed[i]) assert(patched[i]==original[i]);
         std::vector<uint8_t> copy(patched.size());
@@ -32,7 +33,7 @@ int main(int argc,char** argv) {
         assert(!uc_hud_copy(patched,0,nullptr,1));
         assert(!uc_hud_patch(patched,margin));
     }
-    for(int margin:{0,1,41}) {auto b=original;assert(!uc_hud_patch(b,margin)&&b==original);}
+    for(int margin:{0,1,40,65}) {auto b=original;assert(!uc_hud_patch(b,margin)&&b==original);}
     auto b=original;b[0]^=1;auto wrong=b;assert(!uc_hud_patch(b,24)&&b==wrong);
     b=original;b.pop_back();wrong=b;assert(!uc_hud_patch(b,24)&&b==wrong);
     std::puts("UC_HUD_LAYOUT_TEST passed");
