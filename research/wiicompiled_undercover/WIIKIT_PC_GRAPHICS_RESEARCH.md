@@ -177,3 +177,7 @@ district choice is represented directly by this index. Do not
 force the index or disable all transitions: preserve menu/race/
 pursuit state and the player's song preferences. No music patch
 applied in this milestone.
+
+## HUD activation diagnostics, revision 2
+
+Owner tested Wide and Edge with no visible movement. hud-test.log confirms RX9E69, 16:9 and x3 renderer but contains no UC_HUD_LAYOUT line. Previous logging was behind the combined path/length/aspect/ID guard, so this cannot establish which condition failed. Relaxed directory matching to exact case-insensitive basename, with both slash styles, keeping full file length, content fingerprint and expected field guards. Added boot preference/aspect logging, disc table candidate count/path/size, and first matching read guard diagnostics. No position values changed. Updated exact committed header (c08fc48d2f03717ff2a99ed57c808e7f9a7d3162) passed local Clang ASan/UBSan tests against original BUN, including alternate directories, bare basename and false suffix rejection. Both disc anchors and all boot anchors checked against pinned source. Full Windows build and actual activation remain unverified. If no candidate is read, investigate alternate archive or runtime object layout instead of increasing offsets.
