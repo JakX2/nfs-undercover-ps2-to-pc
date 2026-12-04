@@ -11,13 +11,15 @@ inline constexpr std::size_t uc_hud_size = 114376;
 inline constexpr uint64_t uc_hud_fingerprint = 0xb17aa6d5addbf813ULL;
 inline bool uc_pc_hud_widescreen = false;
 
-struct UcHudField { std::size_t offset; int original; int direction; };
+struct UcHudField { std::size_t offset; int original; int direction; int original_y; };
 inline constexpr UcHudField uc_hud_fields[] = {
-    {0x8ce4,-226,-1}, {0x8d4c,-226,-1}, {0x8d90,-286,-1}, {0x8dd4,-226,-1},
-    {0x1103c,208,1}, {0x110a4,208,1}, {0x110e8,208,1}, {0x1112c,268,1},
-    {0x14858,-194,-1}, {0x148ec,-194,-1}, {0x14984,-193,-1},
-    {0x14a1c,-194,-1}, {0x14a8c,-194,-1}
+    {0x8ce4,-226,-1,7}, {0x8d4c,-226,-1,7}, {0x8d90,-286,-1,7}, {0x8dd4,-226,-1,7},
+    {0x1103c,208,1,50}, {0x110a4,208,1,50}, {0x110e8,208,1,50}, {0x1112c,268,1,50},
+    {0x14858,-194,-1,124}, {0x148ec,-194,-1,124}, {0x14984,-193,-1,124},
+    {0x14a1c,-194,-1,124}, {0x14a8c,-194,-1,124}
 };
+inline constexpr bool uc_hud_valid_margin(int margin) { return margin==24 || margin==64; }
+inline constexpr int uc_hud_down(int margin) { return margin==64 ? 24 : 0; }
 inline uint32_t uc_hud_float_bits(int v) {
     const float f=static_cast<float>(v);
     uint32_t bits;
@@ -29,17 +31,22 @@ inline uint32_t uc_hud_le32(const uint8_t* p) {
     return uint32_t(p[0]) | (uint32_t(p[1])<<8) | (uint32_t(p[2])<<16) | (uint32_t(p[3])<<24);
 }
 inline bool uc_hud_patch(std::vector<uint8_t>& bytes,int margin) {
-    if (bytes.size()!=uc_hud_size || (margin!=24 && margin!=40)) return false;
+    if (bytes.size()!=uc_hud_size || !uc_hud_valid_margin(margin)) return false;
     uint64_t hash=0xcbf29ce484222325ULL;
     for (auto v:bytes) { hash^=v; hash*=0x100000001b3ULL; }
     if (hash!=uc_hud_fingerprint) return false;
     for (const auto& field:uc_hud_fields)
-        if (field.offset>bytes.size()-4 ||
-            uc_hud_le32(bytes.data()+field.offset)!=uc_hud_float_bits(field.original))
+        if (field.offset>bytes.size()-8 ||
+            uc_hud_le32(bytes.data()+field.offset)!=uc_hud_float_bits(field.original) ||
+            uc_hud_le32(bytes.data()+field.offset+4)!=uc_hud_float_bits(field.original_y))
             return false;
     for (const auto& field:uc_hud_fields) {
         const auto bits=uc_hud_float_bits(field.original+field.direction*margin);
         for (unsigned i=0;i<4;++i) bytes[field.offset+i]=static_cast<uint8_t>(bits>>(8*i));
+        if (const int down=uc_hud_down(margin)) {
+            const auto y=uc_hud_float_bits(field.original_y+down);
+            for (unsigned i=0;i<4;++i) bytes[field.offset+4+i]=static_cast<uint8_t>(y>>(8*i));
+        }
     }
     return true;
 }
@@ -73,7 +80,7 @@ enum class UcHudResult { other, mismatch, applied };
 template<class Read8, class Write8>
 inline UcHudResult uc_hud_resource(uint32_t name, uint32_t data, uint32_t size,
                                    int margin, Read8 read8, Write8 write8) {
-    if (margin!=24 && margin!=40) return UcHudResult::other;
+    if (!uc_hud_valid_margin(margin)) return UcHudResult::other;
     char path[260];
     std::size_t n=0;
     for (;n<sizeof(path);++n) {
@@ -88,7 +95,7 @@ inline UcHudResult uc_hud_resource(uint32_t name, uint32_t data, uint32_t size,
     if (!uc_hud_patch(bytes,margin)) return UcHudResult::mismatch;
     // Only the verified position fields are written, after all checks pass.
     for (const auto& field:uc_hud_fields)
-        for (unsigned i=0;i<4;++i)
+        for (unsigned i=0;i<(uc_hud_down(margin)?8u:4u);++i)
             write8(data+static_cast<uint32_t>(field.offset)+i,bytes[field.offset+i]);
     return UcHudResult::applied;
 }
