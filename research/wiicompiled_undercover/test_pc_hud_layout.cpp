@@ -18,7 +18,7 @@ int main(int argc,char** argv) {
         std::vector<bool> changed(patched.size(),false);
         for(auto field:uc_hud_fields) {
             assert(uc_hud_le32(patched.data()+field.offset)==uc_hud_float_bits(field.original+field.direction*margin));
-            assert(uc_hud_le32(patched.data()+field.offset+4)==uc_hud_float_bits(field.original_y+(margin==64?24:0)));
+            assert(uc_hud_le32(patched.data()+field.offset+4)==uc_hud_float_bits(field.original_y+(margin==64?32:0)));
             for(unsigned i=0;i<(margin==64?8u:4u);++i) changed[field.offset+i]=true;
         }
         for(std::size_t i=0;i<patched.size();++i) if(!changed[i]) assert(patched[i]==original[i]);
