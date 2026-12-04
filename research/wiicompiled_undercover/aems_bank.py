@@ -98,9 +98,15 @@ def generate(banks, decode, emitter):
     lines = ['// Owner-private generated AEMS code; do not commit or distribute.',
              '#include "rt.h"', '#include <cstring>', 'namespace {']
     dispatch = []
+    bodies = {}
     for i, bank in enumerate(banks):
         for j, cb in enumerate(bank.callbacks):
+            code = bytes(cb.code)
+            if code in bodies:
+                dispatch.append((bodies[code], bank, cb))
+                continue
             name = f'bank_{i}_cb_{j}'
+            bodies[code] = name
             lines.append(f'static constexpr unsigned char {name}_bytes[] = {{')
             for k in range(0, len(cb.code), 16):
                 lines.append('    ' + ', '.join(f'0x{x:02X}' for x in cb.code[k:k+16]) + ',')
