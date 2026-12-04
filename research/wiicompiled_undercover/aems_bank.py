@@ -176,7 +176,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--upstream', type=Path, required=True)
     p.add_argument('--bank', type=Path, action='append', required=True,
-                   help='relocated bank-XXXXXXXX.private.bin from private capture')
+                   help='relocated bank-XXXXXXXX[-fingerprint].private.bin from private capture')
     p.add_argument('--out', type=Path, required=True)
     a = p.parse_args()
     try:
@@ -187,7 +187,7 @@ def main():
         from wiikit.recomp import emit
         banks = []
         for path in a.bank:
-            m = re.fullmatch(r'bank-([0-9A-Fa-f]{8})\.private\.bin', path.name)
+            m = re.fullmatch(r'bank-([0-9A-Fa-f]{8})(?:-[0-9A-Fa-f]{16})?\.private\.bin', path.name)
             require(m is not None, 'snapshot base required in filename')
             require(path.stat().st_size <= MAX_BANK, 'oversize snapshot')
             banks.append(parse_bank(path.read_bytes(), int(m[1], 16), ppc.decode))

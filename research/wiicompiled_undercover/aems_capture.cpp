@@ -2,6 +2,9 @@
 // resolver in full; does not inject memory or skip any guest execution.
 #include "rt.h"
 #include <cstdlib>
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 namespace {
@@ -19,14 +22,38 @@ void capture_resolved(PPCContext& c) {
     if (ld32(base) != 0x41424B43u || ld32(base+4) != 0x01010202u ||
         size < 0x5cu || size > max_bank || base > mem2_end - size)
         rt_die("UC_AEMS_CAPTURE_BAD_BANK");
+    const auto* bytes = reinterpret_cast<const unsigned char*>(host(base));
+    // Fingerprint for naming only, not a code identity or security check.
+    uint64_t hash = 0xcbf29ce484222325ULL;
+    for (uint32_t i = 0; i < size; ++i) hash = (hash ^ bytes[i]) * 0x100000001b3ULL;
     char name[64];
-    std::snprintf(name, sizeof name, "bank-%08X.private.bin", base);
+    std::snprintf(name, sizeof name, "bank-%08X-%016llX.private.bin", base,
+                  static_cast<unsigned long long>(hash));
     auto path = capture_directory / name;
     if (std::filesystem::is_symlink(path)) rt_die("UC_AEMS_CAPTURE_REDIRECT");
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    out.write(reinterpret_cast<const char*>(host(base)), size);
-    out.close();
-    if (!out) rt_die("UC_AEMS_CAPTURE_WRITE_FAILED");
+    // Exclusive create: never truncate a capture, including one from another run.
+#ifdef _WIN32
+    FILE* out = _wfopen(path.c_str(), L"wbx");
+#else
+    FILE* out = std::fopen(path.c_str(), "wbx");
+#endif
+    if (!out) {
+        if (errno != EEXIST || std::filesystem::is_symlink(path) ||
+            !std::filesystem::is_regular_file(path) || std::filesystem::file_size(path) != size)
+            rt_die("UC_AEMS_CAPTURE_CREATE_FAILED");
+        std::ifstream in(path, std::ios::binary);
+        unsigned char block[4096];
+        for (uint32_t pos = 0; pos < size;) {
+            uint32_t n = size - pos < sizeof block ? size - pos : sizeof block;
+            if (!in.read(reinterpret_cast<char*>(block), n) || std::memcmp(bytes + pos, block, n))
+                rt_die("UC_AEMS_CAPTURE_FINGERPRINT_COLLISION");
+            pos += n;
+        }
+        return; // identical snapshot already saved
+    }
+    bool written = std::fwrite(bytes, 1, size, out) == size;
+    bool closed = std::fclose(out) == 0;
+    if (!written || !closed) rt_die("UC_AEMS_CAPTURE_WRITE_FAILED");
     rt_log("UC_AEMS_CAPTURE bytes=%u", size);
 }
 void install_capture() {
