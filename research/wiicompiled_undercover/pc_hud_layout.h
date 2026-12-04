@@ -1,0 +1,64 @@
+#pragma once
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <string_view>
+#include <vector>
+
+// Single-player RX9E69 HUD package, validated before modifying any bytes.
+inline constexpr std::size_t uc_hud_size = 114376;
+inline constexpr uint64_t uc_hud_fingerprint = 0xb17aa6d5addbf813ULL;
+inline bool uc_pc_hud_widescreen = false;
+
+struct UcHudField { std::size_t offset; int original; int direction; };
+inline constexpr UcHudField uc_hud_fields[] = {
+    {0x8ce4,-226,-1}, {0x8d4c,-226,-1}, {0x8d90,-286,-1}, {0x8dd4,-226,-1},
+    {0x1103c,208,1}, {0x110a4,208,1}, {0x110e8,208,1}, {0x1112c,268,1},
+    {0x14858,-194,-1}, {0x148ec,-194,-1}, {0x14984,-193,-1},
+    {0x14a1c,-194,-1}, {0x14a8c,-194,-1}
+};
+inline uint32_t uc_hud_float_bits(int v) {
+    const float f=static_cast<float>(v);
+    uint32_t bits;
+    static_assert(sizeof(f)==sizeof(bits));
+    std::memcpy(&bits,&f,sizeof(bits));
+    return bits;
+}
+inline uint32_t uc_hud_le32(const uint8_t* p) {
+    return uint32_t(p[0]) | (uint32_t(p[1])<<8) | (uint32_t(p[2])<<16) | (uint32_t(p[3])<<24);
+}
+inline bool uc_hud_patch(std::vector<uint8_t>& bytes,int margin) {
+    if (bytes.size()!=uc_hud_size || (margin!=24 && margin!=40)) return false;
+    uint64_t hash=0xcbf29ce484222325ULL;
+    for (auto v:bytes) { hash^=v; hash*=0x100000001b3ULL; }
+    if (hash!=uc_hud_fingerprint) return false;
+    for (const auto& field:uc_hud_fields)
+        if (field.offset>bytes.size()-4 ||
+            uc_hud_le32(bytes.data()+field.offset)!=uc_hud_float_bits(field.original))
+            return false;
+    for (const auto& field:uc_hud_fields) {
+        const auto bits=uc_hud_float_bits(field.original+field.direction*margin);
+        for (unsigned i=0;i<4;++i) bytes[field.offset+i]=static_cast<uint8_t>(bits>>(8*i));
+    }
+    return true;
+}
+inline bool uc_hud_path(std::string_view path) {
+    constexpr std::string_view suffix="/files/global/ingamehud1p.bun";
+    if(path.size()<suffix.size()) return false;
+    path.remove_prefix(path.size()-suffix.size());
+    for (std::size_t i=0;i<suffix.size();++i) {
+        char c=path[i];
+        if(c>='A'&&c<='Z') c=static_cast<char>(c-'A'+'a');
+        if(c=='\\') c='/';
+        if(c!=suffix[i]) return false;
+    }
+    return true;
+}
+inline bool uc_hud_copy(const std::vector<uint8_t>& data,uint64_t offset,
+                        uint8_t* out,std::size_t count) {
+    if(!out || offset>data.size() || count>data.size()-static_cast<std::size_t>(offset))
+        return false;
+    if(count) std::memcpy(out,data.data()+static_cast<std::size_t>(offset),count);
+    return true;
+}
