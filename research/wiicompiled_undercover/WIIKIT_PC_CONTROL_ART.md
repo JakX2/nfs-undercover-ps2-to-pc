@@ -319,3 +319,48 @@ match the locally tested sources. Renderer integration source-checked;
 actual Windows compilation, visual clarity, performance and shared
 menu contexts need owner testing. No captured proprietary images were
 committed.
+
+## V4 keyboard panel and unused callout
+Owner screenshot confirms the V3 rectangular panel and BSP icon in the
+controls screen (59.9 FPS counter). Other four icons have not yet been
+individually verified visually. V4 removes the unbound ZL keycap; same
+349524-byte mip-chain format. The existing RenderObject hook suppresses
+the CLASSIC_ZL label (GUID 176e9a) and the fifteen exact image GUIDs in
+the five duplicate variants of its three-piece line. The line group
+was identified geometrically in FeControllerConfig_Rev.fng at local
+position (-57,-85.06), matching the ZL label at (-99,-117). The
+FEFindByGUID callback confirms GUID field +12; require matching type,
+hash and active package name, and the existing keyboard art/text opt-in.
+No input, asset archive or visibility state changes. Helper tests passed
+Clang ASan/UBSan for all 16 targets, wrong hashes, an adjacent line,
+bounds and package scoping; prior control, frontend and autosave text
+tests passed. V4 mip length and ZIP integrity verified. Full Windows
+build and actual callout suppression pending; retain V3 as fallback.
+
+## F1 graphics and launcher prototype
+With UC_PC_HOST=ON, F1 opens a host SDL modal settings dialog while the
+game runs; it is not a custom-rendered in-game overlay. Live window
+size presets (1280x720, 1600x900, 1920x1080), fullscreen and swap
+interval are supported; current internal scale is displayed read-only.
+Window-size selection exits fullscreen. Changes are session-only.
+The modal blocks the renderer, similar to the existing F10 dialog;
+this is not a verified guest pause. F10 and F11 remain unchanged.
+The graphics header passed a mock SDL API compile and ASan/UBSan
+test for fullscreen, size, adaptive VSync, cancellation and swap
+failure. Actual SDL/Windows compilation and behavior are pending.
+
+The initial Windows PowerShell WinForms launcher is
+undercover_launcher.ps1. Run from CLANG64 with
+powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File
+and the script's full Windows path. It reads the existing PC INI,
+edits six known settings while preserving unrelated lines, backs up
+the previous file as undercover_pc.ini.launcher.bak, and launches
+the standard private build with the previously used optimizations
+and optional local art. Defaults target C:\UC-private; -Root and
+-RuntimeBin can be supplied. The launcher is an explicit keyboard
+prototype; not tested with Windows PowerShell or WinForms here.
+F1 settings are not persisted by the dialog. Internal resolution,
+console aspect and queue size are launcher/startup settings. Proper
+widescreen projection/HUD correction, draw distance and effect
+toggles remain unimplemented; no fake or nonfunctional toggle is
+exposed. No game files or proprietary artwork committed.
