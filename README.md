@@ -1,72 +1,132 @@
-# Need for Speed: Undercover (PS2/Wii) native PC port research
+# Need for Speed: Undercover (Wii/PS2) → Native PC
 
-**Development guidance (updated November 30, 2026):** Start with [the continuous native boot framework](research/native_recomp/CONTINUOUS_BOOT_FRAMEWORK.md), [current original-execution evidence ledger](research/native_recomp/CURRENT_BOOT_STATE.md) and [repository agent instructions](AGENTS.md). Historical V-number summaries below describe earlier bounded experiments; the latest strict V1403 owner result and `NWII_TRACE_CALLS` control finding are recorded in the ledger. **Do not treat older "in progress" lines as current job status.**
+**An experimental native Windows PC port of the console version of *Need for Speed: Undercover*, based on the original Wii game.**
 
-Research project prioritizing **ahead-of-time static recompilation of the original Wii PowerPC game into native Windows C++**, with PS2/Wii comparisons and Carbon PC engine/asset research as secondary workstreams. This is **not yet a playable PC port**.
+> **Current status (December 4, 2026): Playable development build on Windows.** The original game boots, renders its frontend and 3D racing world, accepts keyboard input, plays audio and has completed a race. This is an early development milestone, not a finished public release.
 
-## Native Wii recompilation status (2026-11-29)
+The goal is to preserve the distinctive Wii/PS2 game's world, handling, physics, AI, career and audiovisual presentation while bringing it to modern PCs. The project executes ahead-of-time (AOT) recompiled original game logic, rather than modifying the existing PC edition or requiring Dolphin or PCSX2.
 
-Development: [draft PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36), branch `research/wii-native-recomp-preflight`. All original Wii executables, game assets, private PowerPC instruction slices and generated game-derived C++ remain private.
+## Current development
 
-- **Verified owner-original focused continuous `__start` execution:** [V67 arena clear](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46176188363) reached `0x80520944`, [V68 interrupt-enable return](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46176937921) reached `0x80520948`, and [V69 IPC-client return](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46176937958) reached `0x8052094C`, all from original entry `0x8000403C`.
-- **Deeper separately focused original execution:** [V130](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46124343808) reached guest function `0x8052F830`; [V131](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46177414341) authenticated its retry condition with `r3=1`, CR0 equality and the taken backward branch. This does **not** mean SC/IOS initialization or original startup has completed.
-- **Integrated continuous startup regression:** [workflow run 46180747226](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46180747226) passed sequential V67–V70 owner-original checks, entering STM `IOS_Open` at `0x80519944` from original `__start`. Focused owner-original runs through [V77 IPC ACK](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46181671299), [V79 reply entry](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46182414739) and [V80 wake entry](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46182414729) have passed separately. **V71–V80 combined sequential CI has not yet passed**; V70 remains the verified integrated frontier. V78 is a separate synthetic IRQ regression, not an owner-original checkpoint. Separately focused V130/V131 SC retry probes do not prove an uninterrupted SC completion.
-- **Authenticated Windows x64 original Wii second SI interrupt continuation:** the [V954 owner-original run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46244891263) passed the same-process V926 RFI, V949 second-vector/trampoline and original V951 dispatcher/OS-leaf audit with **152 native guest instruction visits**, reaching the original second handler entry. The [V960 owner-original run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46247327368) then **executed the original handler's SI write-one-to-clear on native Windows**, preserving all 38 saved integer/context fields and the held SI token, with **48 handler visits, three reads and one write**. The private translated Wii original was linked into a Windows x64 executable and executed with `boot_verified=0`. These are **bounded interrupt execution**, not uninterrupted startup, `main`, frontend or gameplay.
-- **Latest authenticated Windows SI continuation (2026-11-29):** the [V981 owner run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46264904581) executed the original V960 ACK (48 visits), V970 post-ACK completion (130), and V975 system-time helper (44), reaching the authentic fourth SI transfer callsite (15) with an unchanged branch frontier but `queue_match=0 admitted=0 call_executed=0`. The separately gated [V993 owner run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274867183) **passed native Windows original shared-time and helper returns** in one process (44/167 visits, three OS/time leaves, two MSR sites, 38 saved fields and token preserved). The [V1040 original read-only ABI census](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46274127615) classified the fourth queue mismatch as timing-tail-only (mask `0xc0`, unchanged slot, admission class 2), and the [V1042 authenticated original static analysis](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46296290317) proved no reads of incoming r9/r10 across 158 tracked states of the original transfer/callee graph. None of these executes the fourth SI transfer. The [V995 combined-branch original Windows run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46296218687) **passed authenticated Windows execution through branch 4**, with shared-time/helper/later-time returns (44/167/44 visits) and the direct frontier (15 visits), still `queue_match=0 admitted=0 call_executed=0`. The separate [successful-response original Windows ABI census 46300532619](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46300532619) **passed** with 293 unchanged queue samples and class-2 admission at the real fourth callsite, still `call_executed=0 boot_verified=0`. The [V1400 original Windows third-transfer run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46304651608) is the independent execution/return gate and is still in progress at this checkpoint. See [V993 evidence](research/native_recomp/README_V993_WINDOWS_SHARED_COMPLETION.md), [V995 gate](research/native_recomp/README_V995_WINDOWS_SUCCESS_FRONTIER.md) and [V1040 ABI audit](research/native_recomp/README_V1040_WINDOWS_TRANSFER_ABI.md).
-- **Windows continuation regression coverage (2026-11-29):** the [four-way MSVC/GCC run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46302128201) passed the combined synthetic third-SI-to-IOS-Open chain in guest-only and legacy dispatch modes. It exposed and now covers exact host-dispatch timing fixes in callback returns, interrupt re-entry and final RFI. The corrected [focused original Linux RFI run](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46302128102) also passed. These results do not establish an original Windows fourth transfer or complete boot; see [continuation evidence and limits](research/native_recomp/README_WINDOWS_STARTUP_CONTINUATION.md).
-- **V1400/V1401 continuation preparation:** the [four-way original-free V1400 native tests 46305512873](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46305512873) passed Windows MSVC and Linux GCC in both dispatch policies, including refusal of missing prerequisites and conflicting branch flags. The [V1401 Windows/Linux original-free alarm-return auditor 46305875876](https://github.com/JakX2/nfs-undercover-ps2-to-pc/actions/runs/46305875876) also passed. V1401 has **not** executed any original game alarm on Windows. The original V1400 transfer remains unverified until its owner job completes. See [V1400 execution candidate](research/native_recomp/README_V1400_WINDOWS_SUCCESS_THIRD.md) and [V1401 alarm audit](research/native_recomp/README_V1401_WINDOWS_ALARM.md).
-- **Native runtime and full-image work:** original Wii interrupt handler, RFI, scheduler/context and SI/IOS paths have passed individual owner-original tests. Complete native Windows executable linking has been demonstrated, but a successful full-game native boot, original `main`, first frame, frontend and gameplay **have not** been verified. See the [boot-first runbook](research/native_recomp/BOOT_FIRST_RUNBOOK.md).
+The active implementation uses [WiiKit](https://github.com/vs-sr-dev/wiikit), pinned to [a60fb59](https://github.com/vs-sr-dev/wiikit/commit/a60fb598e1e1482be8e674187b088bc5a81cd4f4), with Undercover-specific runtime integration and offline audio-bank recompilation.
 
-The original game's behavior remains the reference. Synthetic hardware/device contracts, directly entered functions, private owner-original execution, successful linking, complete boot and playable gameplay are distinct milestones. The draft PR stays draft until the latter are verified.
+- **Active branch:** [research/wiicompiled-undercover](https://github.com/JakX2/nfs-undercover-ps2-to-pc/tree/research/wiicompiled-undercover)
+- **Source and technical documentation:** [research/wiicompiled_undercover](https://github.com/JakX2/nfs-undercover-ps2-to-pc/tree/research/wiicompiled-undercover/research/wiicompiled_undercover)
+- **Windows developer setup:** [local build guide](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WINDOWS_LOCAL.md)
+- **Reference race-completion build:** [5432cc3](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/5432cc3d303be72ef0cd7c265cdc4063d351cb50)
+- **Current optimization experiment:** [26e3daa](https://github.com/JakX2/nfs-undercover-ps2-to-pc/commit/26e3daa0fea4236bb926ca85dafc09017ea699d3)
 
-## Original-source world-stream findings
+## Project status
 
-**V6, 2026-11-05:** Carbon PC RB section 299 uses two serialized eSolid header values: 73 solids with `0x00000016`, and four with `0x00400016`. The version-aware offline reader verifies all 77 indexed identities and six post-scene group matches. Across seven RB sections, **20/20** `0x37250` record groups have identical model-hash candidate fields at `+0x44` and `+0x4C`, backed by local scenery and solid indexes. This is *not* evidence of pointer semantics or runtime registration.
+| Area | Status |
+| --- | --- |
+| Native Windows x64 build | Compiles and links successfully |
+| Original game startup and frontend | Working in owner testing |
+| 3D world rendering and driving | Working in tested races |
+| Race completion | Confirmed by the owner |
+| Audio | Working in tested gameplay; DSP resampling uses a linear fallback |
+| Keyboard controls | Experimental PC layout through Classic Controller support |
+| Rendering | OpenGL backend; configurable internal resolution |
+| Performance | Approximately 60 FPS in menus; typically 30–50 FPS during tested races |
+| Career, saving and loading | Full progression and save persistence not yet verified |
+| Police pursuits, free roam and customization | Broader compatibility testing pending |
+| Local split-screen multiplayer | Not yet verified |
+| PC-specific interface and graphics settings | Planned |
+| Public release | Not available |
 
-An independent, bounded scan of 961 Carbon PC RA sections found **no match for the exact RB-specific post-scene sequence**; RA's format must be investigated separately. This is a format-profile negative, not evidence that RA lacks scenery or models.
+The original executable contains approximately 28,000 translated functions and entry units. Successful racing does not establish that every translated instruction, hardware service, game mode or asset path is supported.
 
-Read [V6 findings and limitations](research/CARBON_PC_POSTSCENE_V6_VARIANT_AND_RA.md) and the earlier [V5 original-source controls](research/CARBON_PC_POSTSCENE_ORIGINAL_RB_V5.md).
+## How it works
 
-## Prototype experiment: November 7, 2026
+```text
+Owner-provided Wii executable (ELF/DOL) and extracted disc files
+                       |
+                       v
+           Verified inputs + WiiKit AOT translator
+                       |
+                       v
+                Native C++ game code
+                       |
+            +----------+----------+
+            |                     |
+     Wii-compatible runtime     Offline AEMS callback compiler
+     CPU state / memory          Original sound-bank archives
+     OS / filesystem             Native audio callback code
+     GX / DSP / input            |
+            |                    |
+            +----------+---------+
+                       v
+              Native Windows x64 executable
+               OpenGL / SDL3 / host audio
+```
 
-A source-only [V8 Windows prototype readiness runbook](research/CARBON_PC_FIRST_RUNTIME_PROTO_V8_RUNBOOK.md) documents a 55-test V7/V8 handoff for a reversible Undercover PS2 texture-in-Carbon PC test. V8 verifies both installed RB files plus required Python dependencies before staging; any installation and restoration require explicit owner-controlled actions.
+Original game functions execute as compiled host code. Wii-specific operating-system and hardware behavior is provided by runtime implementations, including GX graphics and audio services. This is a static recompilation-based port, not a complete source-code reconstruction or a claim that every console subsystem has been replaced with a native PC equivalent.
 
-The owner launched Carbon PC with the staged Undercover texture stream and restored the original afterward. **No imported texture was visibly verified**; no in-game imported model or playable port has been established.
+### Recent milestones
 
-## Undercover scenery material coverage: V9 (2026-11-05)
+- **Native translation and linking:** 27,944 translated units, 27,986 dispatch entries and 1,413,006 original instructions reported by the Windows build pipeline. Remaining translation gaps are documented separately in the [core-link baseline](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_CORE_LINK_BASELINE.md).
+- **Frontend and racing:** original game rendering, input, world loading and driving reached on Windows.
+- **Audio:** DSP AX restart handling and validated, relocated audio callbacks enabled in-race sound. The offline compiler discovered 352 banks, 464 callback entries and 73 unique code bodies from the original archives. The owner successfully built and played using this offline library, without the earlier manual capture-and-rebuild cycle. See [offline AEMS](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_AEMS_OFFLINE.md) and [playable baseline](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_PLAYABLE_BASELINE.md).
+- **PC input:** an opt-in Classic Controller mode and configurable keyboard profile enabled race completion. Original Wii button prompts remain visible. See [PC input](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_PC_INPUT.md).
+- **Performance research:** Windows profiling identified repeated texture-memory hashing and synchronous EFB readbacks as important costs. Optional shader lookup and GX fast-path changes are implemented. The new bounded exact texture snapshot experiment is awaiting Windows gameplay validation.
 
-A read-only owner-original audit reproduced **268 PS2 eSolid occurrences and 76,348 triangles** across eight geometry packs. **46/48** texture identities actually used by Undercover RB scenery have indexed images in the source RB packs. A stricter external-bank scan found **none of the two remaining identities in fully validated PS2 texture indexes** within Undercover `GLOBAL`, `FRONTEND`, `CARS`, or `Unknown`. The car bank uses unsupported image layouts in this specific parser, so this is **not a global absence claim**. Prefer the six fully image-backed source geometry packs when preparing a constrained offline native-asset test; no in-game world import has been proven.
+## Performance
 
-See [V9 source-bank audit](research/UNDERCOVER_PS2_EXTERNAL_MATERIAL_IMAGE_V9.md). The standalone Python V9 scanner and 35 synthetic tests are delivered in the separate source-only research kit.
+Initial owner benchmarks on an RTX 4060 Laptop GPU with audio enabled and a warmed shader cache:
 
-## First source-backed scenery candidate: V10 (2026-11-05)
+| Internal resolution | Estimated gameplay FPS |
+| --- | ---: |
+| 640 × 528 (1x) | 42.8 |
+| 1280 × 1056 (2x) | 40.2 |
 
-A private read-only Undercover PS2 RB audit selected **section 241, geometry pack 0, model ordinal 6 (zero-based)** as an 8-triangle, one-texture, scenery-referenced offline geometry candidate. A larger **144-triangle** candidate is section 241 / pack 0 / model ordinal 42. These are source asset ordinals, not proven Carbon PC scene objects.
+These are approximate averages selected from manually played sessions, not synchronized benchmarks or minimum hardware requirements. The small resolution-dependent difference suggests substantial non-pixel-processing overhead. Later GX profiling recorded approximately 286 GB of repeated memory hashing and 52.9 seconds of hashing time across an entire session.
 
-The new [V10 gate](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/ps2-map-swap-as-pc-port-oracle/research/world_bridge/UNDERCOVER_PC_FIRST_MODEL_V10_GATE.md) resides in draft PR #33. Its single-model PC-shaped geometry/DXT5 candidate, strict full-table texture closure and native parser tests passed a **1,560/1,560** clean-checkout synthetic suite. **The V10 end-to-end converter has not yet been run on these original candidates or verified in Carbon PC.** See the [source-backed selection report](research/UNDERCOVER_PC_FIRST_MODEL_SOURCE_V10.md).
+The current priority is reducing this overhead and expensive framebuffer readbacks while retaining the original visuals. Stable 60 FPS is a target, not a verified achievement.
 
-## V11 original model and external-bundle loader research
+Technical notes: [renderer profiling](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_RENDERER_PERF.md), [GX profiling](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_GX_PERF.md), [texture snapshot experiment](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_GX_SNAPSHOTS.md).
 
-Owner-original Undercover PS2 model data was decoded into two **PC-shaped offline geometry candidates**, preserving **8/8** and **144/144** original XYZ/UV/material triangles. The 144-triangle candidate has 288 source vertex samples, one backed material identity and 11 original VIF strips. An external Carbon resource-loader candidate (XNFSModFiles) was also checked statically against the owner's original PE32 `NFSC.exe`; five documented addresses map to executable code. **No native Carbon model registration or rendering has been verified.** See [V11 original-source geometry and external-loader evidence](research/UNDERCOVER_PC_V11_ORIGINAL_MODEL_AND_LOADER_PREFLIGHT.md).
+## Development roadmap
 
-The optional source-only V11 OBJ preview implementation and PE compatibility preflight are in [draft PR #33](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/33). GitHub Actions has passed **1,604/1,604** synthetic tests on the draft branch. The offline preview can display owner-generated geometry locally but does not make Undercover playable in Carbon.
+- Optimize the renderer, texture validation, framebuffer readbacks and translated CPU code.
+- Expose persistent PC graphics settings: resolution, display mode, internal resolution and aspect ratio.
+- Investigate correct widescreen projection and optional Speedbreaker blur removal, using the PS2 patches as references rather than applying their addresses to Wii code.
+- Replace Wii controller diagrams, button icons and console-specific instructions with PC equivalents; improve configurable keyboard and gamepad controls.
+- Investigate adjustable world/vehicle draw distance, geometry LOD and streaming distance, retaining an original-quality preset.
+- Validate career progression, saves, police pursuits, free roam, customization, repeated races and local split-screen.
+- Prepare a reproducible owner-data build and eventual user-friendly launcher.
 
-## V12 native eSolid header controls: 205 exact PC matches
+Visual enhancements and game-specific patches are planned unless explicitly identified above as implemented. Compatibility testing continues alongside performance work.
 
-A **209-model original Carbon PC ↔ Carbon PS2 same-identity comparison** found a minimal PS2 header transform: zero the high 16 bits of the word at normalized eSolid offset `+0x14`. That yields **205/209 byte-identical native Carbon PC headers**. The four exceptions differ only in a special PC version flag and remain explicitly unsupported. The transform changes only **1 or 2 bytes** in the two selected original Undercover model headers while retaining complete offline PC-shaped geometry readback for **8/8 and 144/144 faces**. **No loader or game-side model rendering is proven.**
+## Building and testing
 
-The opt-in transform and tests are in [draft PR #33](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/33); the complete synthetic CI suite passed **1,626/1,626 tests**. Read the [V12 original-source controls and limitations](research/UNDERCOVER_PC_V12_NATIVE_ESOLID_HEADER_CONTROL.md).
+The current build is intended for developers with their own matching Wii game data. It requires the supported symbol-rich ELF and DOL, extracted disc files, the pinned WiiKit source, and a Windows C++ toolchain (MSYS2 CLANG64, Python, CMake, Ninja and SDL3).
 
-## Research code and work in progress
+Follow the [Windows developer guide](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WINDOWS_LOCAL.md) and [offline audio compiler documentation](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_AEMS_OFFLINE.md). Use a separate build directory for experimental optimizations and preserve a known-working executable and save data. No prebuilt game executable or one-click installer is provided.
 
-[Draft source-only research PR #33](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/33) hosts the broader experimental world-bridge code and tests. The separate V6 version-aware parser is included in the downloadable V6 research kit, not yet committed to that PR. The public V6 report is aggregate-only.
+Source-only synthetic tests and owner-private original-game execution are distinct types of validation. Passing a unit test or compiling a runtime object does not establish gameplay compatibility.
 
-Next: establish a safe Carbon native resource load, then registered single-model geometry plus texture identity, scene references and visibility. Four section-299 special eSolid header versions remain distinct and are not automatically mapped from PS2. RA's distinct section layouts remain a separate research workstream.
+## Earlier research
 
-Earlier work includes V41 native scenery conversion and V43–V46 scenery spatial/opaque-chunk analysis. All are offline format-research milestones.
+The project investigated several approaches before reaching the current playable WiiKit build:
 
-## Distribution and runtime boundaries
+| Approach | Role |
+| --- | --- |
+| [NWiiRecomp native runtime](https://github.com/JakX2/nfs-undercover-ps2-to-pc/tree/research/wii-native-recomp-preflight) | Earlier full-image translation, Wii OS and hardware initialization research; bounded original startup tests, not the current playable runtime. [Draft PR #36](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/36). |
+| [PS2 native recompilation research](https://github.com/JakX2/nfs-undercover-ps2-to-pc/tree/research/undercover-ps2-elf-call-index) | Alternative PS2 executable analysis and experiments using [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp). Retained as a separate research path. |
+| [Carbon PC resource bridge](https://github.com/JakX2/nfs-undercover-ps2-to-pc/pull/33) | Earlier geometry, texture and world-stream format research; not the architecture of the current native port. |
 
-No original game files, extracted asset payloads, models, textures, executable patches or modified retail archives are distributed here. All game-source analysis uses privately supplied originals.
+The WiiKit route is the active development priority. Earlier research remains available in its branches and Git history.
 
-**No Undercover gameplay, native in-game rendering, world streaming, collision or driveable PC build has been verified.**
+## Downloads, rights and distribution
+
+This is an unofficial research project, not affiliated with Electronic Arts, Nintendo or the original developers.
+
+The repository does not distribute original game executables, extracted assets, proprietary instruction dumps, generated game-derived C++ or compiled game binaries. Owners must supply their own legally obtained game data. Public contributions should contain independently authored source code, tests, tools and non-proprietary documentation.
+
+**There is a playable private development build, but no public installable release yet.**
+
+## Credits
+
+Thanks to the [WiiKit](https://github.com/vs-sr-dev/wiikit) developers and the wider console recompilation and reverse-engineering communities. Earlier research also benefited from [NWiiRecomp](https://github.com/NWiiRecomp/NWiiRecomp) and [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp). All original game rights remain with their respective owners.
+
+Historical README before the December 4 update: [archived version in Git history](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/26e3daa0fea4236bb926ca85dafc09017ea699d3/README.md).
