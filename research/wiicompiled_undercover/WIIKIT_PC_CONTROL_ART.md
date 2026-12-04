@@ -419,3 +419,7 @@ Actual Windows build and map appearance remain pending. As before,
 shared texture substitutions are not active-device-aware and apply
 wherever exact matching contents occur. Escape/Tab both remain mapped
 to Classic Plus; Up/Down are shared driving and map controls.
+
+## V3 prompt art and dedicated exit action
+
+At owner request, V3 changes only slot 6 (gray Plus, Quick List) from ESC to TAB; all seven other slots remain byte-identical to V2. Same 43680-byte format and local filename. Archive integrity verified. The existing Plus=Escape,Tab binding remains: Esc pauses during gameplay; in other contexts it can still invoke the same guest Plus action as Tab. This is a label change, not context-aware input routing. F10 now opens a dedicated exit confirmation, also reachable through the new Exit game button in the F1 host graphics dialog. Cancel is the default for Enter/Escape; only explicit confirmation triggers the existing renderer quit flag and host exit path. That path uses std::_Exit, not guest save-and-quit; finish saving before exiting. F11 remains unchanged. Launcher advertises F10. Exact committed graphics header passed C++17 mock SDL ASan/UBSan tests for confirm, cancel, close, dialog failure, F1 exit and regression of tint, window size and VSync. All host renderer patch anchors matched pinned source in a sequential source check. Full Windows compilation, visual test and exit behavior remain pending. No new guest bindings or proprietary assets committed.
