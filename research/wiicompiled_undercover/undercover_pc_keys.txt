@@ -18,29 +18,32 @@ Shake = Space, Mouse Middle
 Input = Auto
 Face Buttons = Position
 Dead Zone = 0.15
-# A/B also serve the game's menus; R/L are the racing pedals.
-A = Return, Keypad Enter
+# Most Wanted (2005)-style PC profile; original UC Classic actions.
+# Main Enter engages events. Keypad Enter or F confirms menus.
+# A/B also accelerate/brake in the original game.
+A = Keypad Enter, F
 B = Backspace
 R = Up
 L = Down
-X = Left Shift
+X = Left Alt, Right Alt, X
 Y = Space
-ZR = Q
-ZL = E
-Plus = Tab
+ZR = Right Ctrl, G
+ZL =
+# Escape requires the updated PC host patch; Tab is a fallback.
+Plus = Escape, Tab
 Minus = R
-# HOME is intentionally unbound for PC play.
 Home =
-# D-pad uses WASD for menus and event/camera/pursuit actions.
-# Arrows are exclusive to driving within Classic Controller mode.
-Up = W
+# D-pad up engages events, left changes camera, down starts pursuits.
+# Keep WASD as alternate D-pad/menu navigation.
+Up = Return, W
 Down = S
-Left = A
+Left = C, A
 Right = D
 Left Stick Left = Left
 Left Stick Right = Right
 Left Stick Up =
 Left Stick Down =
+# UC has a free camera stick, not a verified discrete look-behind action.
 Right Stick Up = I
 Right Stick Down = K
 Right Stick Left = J
