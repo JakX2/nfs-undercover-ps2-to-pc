@@ -44,9 +44,10 @@ inline bool uc_hud_patch(std::vector<uint8_t>& bytes,int margin) {
     return true;
 }
 inline bool uc_hud_path(std::string_view path) {
-    constexpr std::string_view suffix="/files/global/ingamehud1p.bun";
-    if(path.size()<suffix.size()) return false;
-    path.remove_prefix(path.size()-suffix.size());
+    constexpr std::string_view suffix="ingamehud1p.bun";
+    const auto slash=path.find_last_of("/\\");
+    if(slash!=path.npos) path.remove_prefix(slash+1);
+    if(path.size()!=suffix.size()) return false;
     for (std::size_t i=0;i<suffix.size();++i) {
         char c=path[i];
         if(c>='A'&&c<='Z') c=static_cast<char>(c-'A'+'a');
