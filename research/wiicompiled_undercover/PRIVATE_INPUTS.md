@@ -40,3 +40,13 @@ can read their metadata.
 Do not upload generated source, executable, raw logs or original files to
 the public repository. Private runner scratch is removed in each job's
 always-cleanup step; no game-derived artifacts are published.
+
+## Authenticated retry (December 4)
+
+The owner reports completing service-account and repository secret setup.
+Drive metadata confirms a service-account Reader grant on UC WII; general
+access is not public. The secret value is neither read nor logged. The two
+explicit owner-run tags request the first actual authenticated build attempts
+on this branch. Their staging results, not the folder listing or the
+original-free tests, determine whether credentials work. No permission
+changes are made here.

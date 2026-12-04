@@ -6,6 +6,9 @@ on:
     paths:
       - 'research/wiicompiled_undercover/run_wiikit_build.py'
       - 'research/wiicompiled_undercover/test_run_wiikit_build.py'
+      - 'research/wiicompiled_undercover/stage_private_drive.py'
+      - 'research/wiicompiled_undercover/test_stage_private_drive.py'
+      - 'research/wiicompiled_undercover/PRIVATE_INPUTS.md'
       - '.github/workflows/wiikit-undercover.yml'
 permissions:
   contents: read
