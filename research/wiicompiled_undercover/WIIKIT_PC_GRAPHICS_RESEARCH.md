@@ -181,3 +181,42 @@ applied in this milestone.
 ## HUD activation diagnostics, revision 2
 
 Owner tested Wide and Edge with no visible movement. hud-test.log confirms RX9E69, 16:9 and x3 renderer but contains no UC_HUD_LAYOUT line. Previous logging was behind the combined path/length/aspect/ID guard, so this cannot establish which condition failed. Relaxed directory matching to exact case-insensitive basename, with both slash styles, keeping full file length, content fingerprint and expected field guards. Added boot preference/aspect logging, disc table candidate count/path/size, and first matching read guard diagnostics. No position values changed. Updated exact committed header (c08fc48d2f03717ff2a99ed57c808e7f9a7d3162) passed local Clang ASan/UBSan tests against original BUN, including alternate directories, bare basename and false suffix rejection. Both disc anchors and all boot anchors checked against pinned source. Full Windows build and actual activation remain unverified. If no candidate is read, investigate alternate archive or runtime object layout instead of increasing offsets.
+
+## HUD revision 3: resource loader rather than disc file overlay
+
+Owner hud-revision2.log confirms boot margin=40 and widescreen=1,
+disc candidates=0 on both disc opens, and reads of NFS/ZDIR.BIN
+and NFS/ZZDATA0.BIN through ZZDATA3.BIN. The extracted BUN is not an
+individual FST entry; the previous disc overlay cannot reach it.
+Remove that generated disc.cpp replacement rather than broaden its
+matching to arbitrary archive offsets.
+
+The verified original ELF contains Global\\InGameHUD1P.bun and
+ResourceFile::LoadResourceIfFileTransferFinished (802d5038).
+The ResourceFile constructor (802d4c40) stores its allocated filename
+at +28. The completion routine checks loaded state and outstanding
+transfers, optionally decompresses with LZDecompress, then loads
+the completed data pointer (+60) and length (+64) into r3/r4;
+r30 retains ResourceFile*. At 802d5100 it invokes
+EndianSwapChunkHeadersRecursive before LoadTempPermChunks.
+Patch that unique original callsite, keeping the call and PPC
+context unchanged. The bounded guest-memory helper checks the
+case-insensitive basename, 114376-byte length, exact FNV-1a and
+all thirteen original little-endian fields before writing just
+52 bytes in the completed buffer. Existing 16:9 gate and launcher
+settings are retained. The selected resource logs patched or
+identity mismatch; no archive files or saves are written.
+No further coordinate changes.
+
+Validation: original ELF and private BUN SHA256 verified; disassembled
+constructor, allocation and completion functions. Exact committed
+helper and test built with Clang 17 strict warnings and ASan/UBSan
+against private BUN; both presets, repeat application rejection,
+wrong resource name/size/content, unterminated filename and RAM
+bounds passed. Exact committed CMake transformation configured and
+compiled a synthetic translated function with sanitizer instrumentation;
+cross-TU settings, original call and register preservation, both
+presets and original/4:3 bypass passed. The full actual translated
+Windows build, invocation for this specific resource and in-game HUD
+appearance remain unverified. If this path does not see the package,
+investigate the original FE loader rather than guess archive offsets.
