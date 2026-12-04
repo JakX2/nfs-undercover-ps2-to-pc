@@ -4,7 +4,8 @@
 
 inline constexpr std::size_t uc_prompt_stride = 5460;
 inline constexpr std::size_t uc_prompt_legacy_count = 5;
-inline constexpr std::size_t uc_prompt_count = 8;
+inline constexpr std::size_t uc_prompt_count = 9;
+inline constexpr std::size_t uc_prompt_v2_size = uc_prompt_stride * 8;
 inline constexpr std::size_t uc_prompt_legacy_size = uc_prompt_stride * uc_prompt_legacy_count;
 inline constexpr std::size_t uc_prompt_size = uc_prompt_stride * uc_prompt_count;
 inline constexpr uint64_t uc_prompt_hashes[uc_prompt_count] = {
@@ -15,7 +16,8 @@ inline constexpr uint64_t uc_prompt_hashes[uc_prompt_count] = {
     0xeea435121c970854ULL, // Plus: Escape (Tab alias)
     0x0a361cf79c1a5628ULL, // Map R: Up
     0xf773efb419f8ed22ULL, // Gray Plus: Tab (Escape alias; V3 artwork)
-    0x5f662c333966ae35ULL  // Map L: Down
+    0x5f662c333966ae35ULL, // Map L: Down
+    0x39a282705a1b7ea0ULL  // Minus/Select: R
 };
 inline uint64_t uc_art_hash(const uint8_t* pixels, std::size_t size) {
     uint64_t hash = 0xcbf29ce484222325ULL;
@@ -27,7 +29,7 @@ inline uint64_t uc_art_hash(const uint8_t* pixels, std::size_t size) {
 }
 inline const uint8_t* uc_prompt_select(const uint8_t* data, std::size_t size,
                                       int w, int h, uint64_t hash) {
-    if (!data || (size != uc_prompt_size && size != uc_prompt_legacy_size) || w != 32 || h != 32) return nullptr;
+    if (!data || (size != uc_prompt_size && size != uc_prompt_v2_size && size != uc_prompt_legacy_size) || w != 32 || h != 32) return nullptr;
     for (std::size_t i=0; i<size/uc_prompt_stride; ++i)
         if (hash == uc_prompt_hashes[i]) return data + i * uc_prompt_stride;
     return nullptr;
