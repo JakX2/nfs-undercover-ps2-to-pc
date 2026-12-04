@@ -7,7 +7,7 @@ if(UC_PC_CONTROL_OVERRIDE)
         message(FATAL_ERROR "Control override exec anchor missing")
     endif()
     string(REPLACE "${_uc_override_anchor}" [=[
-std::vector<uint8_t> uc_load_control_art(const char* setting, size_t size) {
+std::vector<uint8_t> uc_load_control_art(const char* setting, size_t size, size_t legacy_size = 0) {
     const char* path = std::getenv(setting);
     if (!path || !*path) return {};
     std::vector<uint8_t> pixels(size);
@@ -18,13 +18,15 @@ std::vector<uint8_t> uc_load_control_art(const char* setting, size_t size) {
     }
     const size_t n = std::fread(pixels.data(), 1, size, file);
     const int extra = std::fgetc(file);
-    const bool ok = n == size && extra == EOF && !std::ferror(file);
+    const bool ok = (n == size || (legacy_size != 0 && n == legacy_size)) &&
+                    extra == EOF && !std::ferror(file);
     std::fclose(file);
     if (!ok) {
         rt_log("UC_CONTROL_ART invalid mip chain size for %s", setting);
         return {};
     }
-    rt_log("UC_CONTROL_ART loaded %s", setting);
+    pixels.resize(n);
+    rt_log("UC_CONTROL_ART loaded %s (%zu bytes)", setting, n);
     return pixels;
 }
 
@@ -49,7 +51,7 @@ const std::vector<uint8_t>& uc_prompt_pack() {
     static const auto pack = [] {
         const char* classic = std::getenv("UC_CLASSIC_CONTROLLER");
         if (!classic || std::strcmp(classic,"1")!=0) return std::vector<uint8_t>{};
-        return uc_load_control_art("UC_PC_PROMPT_ART", uc_prompt_size);
+        return uc_load_control_art("UC_PC_PROMPT_ART", uc_prompt_size, uc_prompt_legacy_size);
     }();
     return pack;
 }
