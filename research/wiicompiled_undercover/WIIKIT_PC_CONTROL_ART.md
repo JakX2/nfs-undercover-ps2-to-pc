@@ -195,3 +195,40 @@ controller-introduction/autosave notice redesign is not implemented.
 The overrides are explicitly opted in, not active-device-aware;
 English replacements do not provide localized PC prompts. Unset
 UC_PC_FRONTEND and restart to restore the original splash/text.
+
+## Title owner validation and autosave notice prototype
+
+Owner screenshot verifies the PC title prompt and licensing-group hide
+with EA copyright and background preserved. Loading warning replacement
+and V3 keyboard appearance have not been independently confirmed.
+
+The controller introduction is in Loading.fng, JDLZ at GLOBALB.BUN
+0x4afe0c. Both language hashes (6beb01e7 and ef9bea80) were verified
+in ENGLISH_GLOBAL.BIN and the decompressed FNG. Its resource list
+includes Wii_mote_horizontal.tga; capture 6 provided its 512x128
+decoded image, FNV-1a e3a992aa8aa069dd, visible alpha bbox 0,0,297,81.
+New original autosave artwork fits that atlas region and has a full
+10-level 349532-byte RGBA8 mip chain. The save symbol is illustrative,
+not the verified in-game autosave indicator.
+
+Build with existing UC_PC_CONTROL_TEXT=ON and UC_PC_CONTROL_OVERRIDE=ON.
+Launch with UC_PC_FRONTEND=1, UC_CLASSIC_CONTROLLER=1,
+UC_PC_AUTOSAVE_NOTICE=1, UC_PC_AUTOSAVE_ART pointing to the new local
+file. The existing text helper maps those two specific language hashes
+to English PC autosave instructions. The artwork override matches
+the exact original decoded texture; it may affect shared uses.
+Text and art activation are opt-in, not device-aware. The art path
+must be valid: the text gate checks its presence in the environment,
+not file contents. Original Tab/Plus dismissal, original Plus icon,
+loading and actual save logic remain unchanged. No Enter remap for
+this screen yet. Unset both autosave variables to restore presentation.
+
+Validation: exact ELF and language entry verification, decompressed
+FNG inspection, capture fingerprint recomputation, asset mip size and
+ZIP integrity checks. New helper test passed enabled, disabled and
+missing-art-variable cases using Clang C++17 -O2 and enabled ASan/UBSan;
+previous two text helper tests passed with the updated header. Local
+header blob matches committed source. Texture changes source-checked,
+not compiled against the complete renderer. Full Windows compilation,
+screen appearance, line wrapping and Tab dismissal need owner testing.
+No original archives, textures or translated code committed.
