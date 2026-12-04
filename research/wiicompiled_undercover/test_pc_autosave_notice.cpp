@@ -24,8 +24,8 @@ int main(int argc, char**) {
     if(enabled) assert(result()=="Need for Speed Undercover uses an Autosave feature.");
     buffer.fill(0);mem[obj+100]=0xef9bea80u;assert(run()==enabled);
     if(enabled) assert(result()=="When Autosave is enabled, game progress and settings are saved automatically. Do not close the game or switch off your computer while saving.");
-    mem[obj+100]=0x159d2f37u;mem[obj+16]=0xfedb0137u;put("Accept");assert(run()==enabled);assert(result()==(enabled?"Enter":"Accept"));
-    mem[obj+16]=0x0a6d8aa9u;put("Accept");assert(run()==enabled);
+    mem[obj+100]=0x159d2f37u;mem[obj+16]=0xfedb0137u;put("Accept");assert(!run());assert(result()=="Accept");
+    mem[obj+16]=0x0a6d8aa9u;put("Accept");assert(!run()&&result()=="Accept");
     put("Accept other");assert(!run());
     mem[obj+16]=0x12345678u;put("Accept");assert(!run());
     mem[obj+16]=0xfedb0137u;package="OtherScreen";assert(!active()&&!run());
