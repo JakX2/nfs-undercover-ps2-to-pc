@@ -1,0 +1,77 @@
+#pragma once
+#include <charconv>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <unordered_set>
+
+// Host settings only. No guest-memory edits or implicit writes to saves.
+struct UcPcSettings {
+    int scale = -1, width = 0, height = 0, fullscreen = -1;
+    int aspect = -1, frames_ahead = 0, input = -1;
+    int vsync = 0; // original default: VI paces presentation
+    bool racing_pad = false;
+};
+inline UcPcSettings uc_pc_settings;
+inline std::string_view uc_trim(std::string_view s) {
+    auto a = s.find_first_not_of(" \t\r"), b = s.find_last_not_of(" \t\r");
+    return a == s.npos ? std::string_view{} : s.substr(a,b-a+1);
+}
+inline int uc_int(std::string_view s, int low, int high) {
+    int v = 0;
+    auto r = std::from_chars(s.data(),s.data()+s.size(),v);
+    if (r.ec != std::errc{} || r.ptr != s.data()+s.size() || v<low || v>high)
+        throw std::runtime_error("invalid numeric value");
+    return v;
+}
+inline UcPcSettings uc_read_settings(std::istream& in) {
+    UcPcSettings c;
+    std::unordered_set<std::string> seen;
+    std::string line;
+    unsigned n = 0;
+    while (std::getline(in,line)) {
+        ++n;
+        if (n>128 || line.size()>1024) throw std::runtime_error("settings file too large");
+        auto s = uc_trim(line);
+        if (s.empty() || s.front()=='#' || s.front()==';') continue;
+        try {
+            auto eq=s.find('=');
+            if(eq==s.npos) throw std::runtime_error("expected key=value");
+            auto k=uc_trim(s.substr(0,eq)), v=uc_trim(s.substr(eq+1));
+            if (v.empty() || !seen.emplace(k).second) throw std::runtime_error("empty or duplicate setting");
+            if(k=="scale") c.scale=v=="auto"?0:uc_int(v,1,4);
+            else if(k=="window") {
+                auto x=v.find('x');
+                if(x==v.npos) throw std::runtime_error("expected WIDTHxHEIGHT");
+                c.width=uc_int(v.substr(0,x),64,7680); c.height=uc_int(v.substr(x+1),48,4320);
+            } else if(k=="fullscreen") {
+                if(v=="on") c.fullscreen=1; else if(v=="off") c.fullscreen=0;
+                else throw std::runtime_error("expected on or off");
+            } else if(k=="aspect") {
+                if(v=="16:9") c.aspect=1; else if(v=="4:3") c.aspect=0;
+                else if(v=="console") c.aspect=-1; else throw std::runtime_error("expected console, 16:9 or 4:3");
+            } else if(k=="frames_ahead") c.frames_ahead=uc_int(v,1,4);
+            else if(k=="input") {
+                if(v=="auto") c.input=0; else if(v=="pad") c.input=1; else if(v=="keyboard") c.input=2;
+                else if(v=="keys") c.input=-1; else throw std::runtime_error("expected keys, auto, pad or keyboard");
+            } else if(k=="vsync") {
+                if(v=="off") c.vsync=0; else if(v=="on") c.vsync=1; else if(v=="adaptive") c.vsync=-1;
+                else throw std::runtime_error("expected off, on or adaptive");
+            } else if(k=="gamepad") {
+                if(v=="classic") c.racing_pad=false; else if(v=="pc") c.racing_pad=true;
+                else throw std::runtime_error("expected classic or pc");
+            } else throw std::runtime_error("unknown setting");
+        } catch(const std::exception& e) {
+            throw std::runtime_error("line "+std::to_string(n)+": "+e.what());
+        }
+    }
+    if(in.bad() || (!in.eof() && in.fail())) throw std::runtime_error("settings read failed");
+    return c;
+}
+inline UcPcSettings uc_load_settings(const char* path) {
+    std::ifstream in(path);
+    if(!in) throw std::runtime_error("cannot open settings file");
+    return uc_read_settings(in);
+}
