@@ -439,3 +439,42 @@ all nine slots, both earlier sizes and invalid lengths passed. Loader
 and launcher source-reviewed; full Windows compilation and the R icon's
 actual appearance are pending. Shared-texture and custom-binding caveats
 remain; no input changes or original captured art committed.
+
+## Two keyboard driving presets
+
+Owner requested a WASD alternative for a friend. The default arrows
+profile file is untouched. The new undercover_pc_keys_wasd.txt swaps
+the four driving keys with the four D-pad navigation keys in the
+Classic Controller section. C remains a camera/D-pad-left alias.
+W/S are the original R/L pedal actions, A/D are left stick steering.
+Arrow keys now navigate menus and activate the corresponding D-pad
+actions. Other bindings and Wii Remote fallback are unchanged.
+Map zoom follows the R/L bindings, so the WASD artwork replaces
+the two map shoulder prompts with W and S. Seven remaining V4 slots
+are byte-identical. Independently drawn WASD keyboard panel has the
+same dimensions and layout as the Arrow panel.
+
+Launcher dropdown keyboard_preset=arrows|wasd persists in the existing
+INI; the parser accepts the preference and defaults to arrows. The
+launcher selects the explicit --keys file and matching artwork paths,
+not a new guest-input runtime. Direct manual command-line launches
+still use their explicit --keys argument, regardless of the INI
+preference. WASD requires local undercover_keyboard_wasd.rgba (349524
+bytes) and undercover_pc_prompts_wasd.rgba (49140 bytes); the launcher
+rejects missing/wrong-length assets instead of silently displaying
+the wrong driving keys. Existing arrow assets and paths are unchanged.
+The new owner-local undercover_wasd_art.zip has only those two files.
+No original captured images committed.
+
+Validation: exact committed settings header and new parser test
+matched local git blob hashes and passed Clang C++17 strict warnings
+and ASan/UBSan, covering missing/default, both presets, existing HUD
+setting, invalid/empty/duplicate preset. Compared both Classic profiles:
+only eight bindings differ, and each of WASD appears in exactly one
+Classic binding in the alternate file. Checked artwork mip lengths,
+ZIP integrity and all seven unaffected prompt slots byte-for-byte;
+visually reviewed preview. Launcher source reviewed, not run under
+Windows PowerShell/WinForms. Windows compilation, keyboard driving,
+navigation, UI callout fit and actual map zoom remain unverified.
+Restart required. HUD revision 5 visually accepted by owner; no HUD
+changes in this feature.
