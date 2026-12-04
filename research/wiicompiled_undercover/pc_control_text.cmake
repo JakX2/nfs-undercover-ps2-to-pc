@@ -54,11 +54,17 @@ if(UC_PC_CONTROL_TEXT)
                 uc_pc_control_text_apply(c.r[28], sp+216u,
                 [](uint32_t a) { return ld32(a); },
                 [](uint32_t a, uint16_t v) { st16(a,v); });
+            const uint32_t obj = c.r[28];
+            const bool loading_active = uc_pc_autosave_notice_enabled() &&
+                !(obj & 3u) && uc_pc_control_ram(obj,104u) &&
+                uc_pc_intro_text_candidate(ld32(obj+16u),ld32(obj+100u)) &&
+                uc_pc_loading_in_control([](uint32_t a) { return ld32(a); },
+                                         [](uint32_t a) { return ld8(a); });
             const bool frontend_changed = uc_pc_frontend_enabled() &&
                 uc_pc_frontend_text_apply(c.r[28], sp+216u,
                     [](uint32_t a) { return ld32(a); },
                     [](uint32_t a) { return ld16(a); },
-                    [](uint32_t a, uint16_t v) { st16(a,v); });
+                    [](uint32_t a, uint16_t v) { st16(a,v); }, loading_active);
             if (frontend_changed) {
                 static unsigned notices = 0;
                 if (notices < 8) {
