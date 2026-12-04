@@ -116,3 +116,64 @@ On December 4, 2026 the owner reported that the Speedbreaker tint toggle
 worked in Windows gameplay. This confirms visual effectiveness by owner
 report; no separate quantitative timing, physics, or performance regression
 test was supplied. Keep the independent default-on option and F1 toggle.
+
+## Single-player widescreen HUD positioning experiment
+
+The owner verified the nine-button prompt pack and requested moving the
+HUD outward. Original owner-supplied INGAMEHUD1P.BUN (114376 bytes,
+SHA256 b5ace4ed40f91719b296253ddcbfbcffb85356369d40f6df802b5525c8c024fb,
+decoded file FNV-1a b17aa6d5addbf813) contains HUD_SingleRace.fng.
+Its two side-position groups (GUID e9dce / e9dc5, hashes 1603009e /
+5d0101f1) have base X positions -226 and +208, with three position
+script keys each, including original widescreen values -286 and +268.
+The separate TRACK_MAP anchor (GUID e2991, hash 0f365871) has base
+X -194 and four position script keys. Its constructor supplies the
+minimap's cached X at 801ee1bc; UpdateElementArt and RenderCallback
+consume that center. AreaMap similarly reads its registered map
+object center at 80201d40. Do not separately offset the dynamic
+race-marker group: icon positioning already uses the map center.
+All thirteen fields are adjusted in lockstep; vertical coordinates,
+scale, rotation, texture data and projection are unchanged.
+
+New startup preference hud_position=original|wide|edge. Original
+is default. Wide adds 24 UI units outward on each side, Edge 40.
+These are experimental chosen margins, not measured screen-pixel
+distances. The disc-read overlay activates only with actual boot
+widescreen mode, RX9E69 disc ID, exact file path suffix, length,
+full content fingerprint and all expected original field values.
+The patched copy is held in host memory, with only successfully read
+bytes replaced from it. Original extracted files and save data are
+not written. A mismatch retains original layout and logs it.
+The existing launcher exposes the setting; restart required.
+No split-screen, ultrawide projection or HUD scale implementation.
+
+Validation: inspected exact ELF and original single-player HUD
+package records, static position fields, position scripts and
+original minimap constructor/update/render center loads.
+The exact committed helper and test compiled with Clang C++17
+-Wall -Wextra -Werror and ASan/UBSan, using the owner's actual original
+BUN as a private input. Both margins, all thirteen values,
+unchanged other bytes, fragmented reads, invalid offsets, wrong
+file size/content, reapplication rejection and path variants passed.
+The exact committed settings header passed default, both presets,
+original, invalid and duplicate value tests with sanitizers.
+All four sequential host boot anchors and the unique disc read
+anchor match the pinned WiiKit sources; the widescreen assignment
+precedes boot_disc. Launcher source reviewed. Full Windows build,
+runtime overlay activation, appearance, map marker alignment, HUD
+clipping and event-specific layouts remain unverified. No original
+game data published.
+
+## Next audio investigation
+
+GenNextMusicTrackID__15SFXObj_PFEATrax (8014d670) selects tracks from
+24-byte records at m_EATrax (8062aa78, 48 bytes total), indexed by
+object+724. It uses eligibility bitmasks, random choice and a
+per-profile mapping of track index to playable ID. UpdateParams
+calls GenEATraxState and stores its result at object+724. These are
+starting points for determining where district-specific track
+eligibility or music transitions originate. No evidence yet that
+district choice is represented directly by this index. Do not
+force the index or disable all transitions: preserve menu/race/
+pursuit state and the player's song preferences. No music patch
+applied in this milestone.
