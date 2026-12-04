@@ -159,3 +159,13 @@ licenses. The project currently has no declared root license; the
 maintainer must review and approve distribution terms. This guide
 does not assign a license to existing code or grant game-data rights.
 Unofficial fan project, not affiliated with Electronic Arts or Nintendo.
+
+### Early Wii warning on existing alpha installations
+
+The initial alpha sample INI accidentally disabled the existing verified
+startup skip. New installations now use skip_wii_warnings = on. For an
+existing install, change that setting in the local undercover_pc.ini
+and restart; no recompilation or save reset is needed. The separate
+frontend strap-screen resource path is unchanged. Do not bypass its
+loading callbacks. Owner retest of the corrected alpha configuration
+is pending.
