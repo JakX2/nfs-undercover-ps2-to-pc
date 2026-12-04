@@ -34,6 +34,10 @@ const std::vector<uint8_t>& uc_control_art(int w, int h) {
         static const auto art = uc_load_control_art("UC_PC_CONTROL_ART", 349524);
         return art;
     }
+    if (w == 512 && h == 128) {
+        static const auto art = uc_load_control_art("UC_PC_AUTOSAVE_ART", 349532);
+        return art;
+    }
     if (w == 32 && h == 32) {
         static const auto art = uc_load_control_art("UC_PC_BACKSPACE_ART", 5460);
         return art;
@@ -41,23 +45,23 @@ const std::vector<uint8_t>& uc_control_art(int w, int h) {
     return empty;
 }
 
-int uc_control_levels(int w) {
-    return w == 256 ? 9 : w == 32 ? 6 : 0;
+int uc_control_levels(int w, int h) {
+    return w == 512 && h == 128 ? 10 : w == 256 && h == 256 ? 9 : w == 32 && h == 32 ? 6 : 0;
 }
 
 bool uc_control_match(const uint8_t* pixels, int w, int h) {
-    if (w != h || !uc_control_levels(w)) return false;
+    if (!uc_control_levels(w,h)) return false;
     uint64_t hash = 0xcbf29ce484222325ULL;
     for (size_t i = 0; i < (size_t)w * h * 4; ++i) {
         hash ^= pixels[i];
         hash *= 0x100000001b3ULL;
     }
-    return hash == (w == 256 ? 0xbc1b2ac103088bcaULL : 0xe19f0b7db7912c4dULL);
+    return hash == (w == 512 ? 0xe3a992aa8aa069ddULL : w == 256 ? 0xbc1b2ac103088bcaULL : 0xe19f0b7db7912c4dULL);
 }
 
 // Explicit owner-local test: read the actual GPU texture, just as F9 did.
 void uc_control_apply_live() {
-    if (uc_control_art(256,256).empty() && uc_control_art(32,32).empty()) {
+    if (uc_control_art(256,256).empty() && uc_control_art(32,32).empty() && uc_control_art(512,128).empty()) {
         rt_log("UC_CONTROL_ART F8: no valid replacement; check environment and file");
         return;
     }
@@ -65,7 +69,7 @@ void uc_control_apply_live() {
     size_t scanned = 0, matched = 0, already = 0;
     for (auto& entry : texs) {
         const Tex& t = entry.second;
-        if (!t.name || t.w != t.h || t.levels < 1 || t.levels > uc_control_levels(t.w)) continue;
+        if (!t.name || t.levels < 1 || t.levels > uc_control_levels(t.w,t.h)) continue;
         const auto& art = uc_control_art(t.w,t.h);
         if (art.empty()) continue;
         if (scanned >= 1024) break;
@@ -102,8 +106,8 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
     endif()
     string(REPLACE "${_uc_override_upload}" [=[            ensure_tex(t, w, h, levels);
             const auto& art = uc_control_art(w,h);
-            const bool replace = !art.empty() && w == h &&
-                levels >= 1 && levels <= uc_control_levels(w) &&
+            const bool replace = !art.empty() &&
+                levels >= 1 && levels <= uc_control_levels(w,h) &&
                 (size_t)(end - p) >= (size_t)w*h*4 && uc_control_match(p,w,h);
             size_t art_offset = 0;
             if (replace) rt_log("UC_CONTROL_ART matched texture id=%08X levels=%d", id, levels);
