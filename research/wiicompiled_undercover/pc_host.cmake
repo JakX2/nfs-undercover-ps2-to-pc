@@ -72,7 +72,8 @@ if(UC_PC_HOST)
     file(READ "${_uc_boot_original}" _uc_boot)
     _uc_pc_replace(_uc_boot [=[#include "video.h"]=] [=[#include "video.h"
 #include "pc_settings.h"
-#include "pc_effects.h"]=])
+#include "pc_effects.h"
+#include "pc_hud_layout.h"]=])
     _uc_pc_replace(_uc_boot [=[    for (int i = 2; i < argc; ++i) {]=] [=[    int first=2;
     if (argc>2 && !std::strcmp(argv[2],"--config")) {
         if(argc<4) { std::fprintf(stderr,"wiiboot: --config needs a path\n"); return 2; }
@@ -92,6 +93,8 @@ if(UC_PC_HOST)
     for (int i = first; i < argc; ++i) {]=])
     _uc_pc_replace(_uc_boot [=[        } else if (!std::strcmp(argv[i], "--fullscreen")) vo.fullscreen = true;]=] [=[        } else if (!std::strcmp(argv[i], "--fullscreen")) vo.fullscreen = true;
         else if (!std::strcmp(argv[i], "--windowed")) vo.fullscreen = false;]=])
+    _uc_pc_replace(_uc_boot [=[    if (!gamecube) vo.widescreen = sysconf_prepare(nand.c_str(), so);]=] [=[    if (!gamecube) vo.widescreen = sysconf_prepare(nand.c_str(), so);
+    uc_pc_hud_widescreen = !gamecube && vo.widescreen;]=])
     set(_uc_boot_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_pc_wiiboot.cpp")
     file(CONFIGURE OUTPUT "${_uc_boot_generated}" CONTENT "${_uc_boot}" @ONLY)
     get_target_property(_uc_boot_sources wiiboot SOURCES)
