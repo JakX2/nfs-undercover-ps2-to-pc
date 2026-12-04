@@ -38,6 +38,13 @@ if(UC_PC_CONTROL_TEXT)
     # Skip only the two identified image draws, including their cached path.
     # Do not change visibility flags, input handling, or original load state.
     string(REPLACE "${_uc_intro_anchor}" [=[void f_801B3F04(PPCContext& c) {
+    if (uc_pc_control_text_enabled() &&
+        uc_pc_unused_control_candidate(c.r[4], [](uint32_t a) { return ld32(a); }) &&
+        uc_pc_package_in_control([](uint32_t a) { return ld32(a); },
+                                 [](uint32_t a) { return ld8(a); },
+                                 "FeControllerConfig_Rev.fng")) {
+        return;
+    }
     if (uc_pc_autosave_notice_enabled() &&
         uc_pc_intro_image_candidate(c.r[4], [](uint32_t a) { return ld32(a); }) &&
         uc_pc_loading_in_control([](uint32_t a) { return ld32(a); },
