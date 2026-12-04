@@ -62,13 +62,15 @@ if(UC_PC_HOST)
     endif()
     file(READ "${_uc_boot_original}" _uc_boot)
     _uc_pc_replace(_uc_boot [=[#include "video.h"]=] [=[#include "video.h"
-#include "pc_settings.h"]=])
+#include "pc_settings.h"
+#include "pc_effects.h"]=])
     _uc_pc_replace(_uc_boot [=[    for (int i = 2; i < argc; ++i) {]=] [=[    int first=2;
     if (argc>2 && !std::strcmp(argv[2],"--config")) {
         if(argc<4) { std::fprintf(stderr,"wiiboot: --config needs a path\n"); return 2; }
         try { uc_pc_settings=uc_load_settings(argv[3]); }
         catch(const std::exception& e) { std::fprintf(stderr,"wiiboot: config: %s\n",e.what()); return 2; }
         const auto& c=uc_pc_settings;
+        uc_pc_motion_blur.store(c.motion_blur,std::memory_order_relaxed);
         if(c.scale>=0) vo.scale=c.scale;
         if(c.width) { vo.window_w=c.width; vo.window_h=c.height; }
         if(c.fullscreen>=0) vo.fullscreen=c.fullscreen!=0;
