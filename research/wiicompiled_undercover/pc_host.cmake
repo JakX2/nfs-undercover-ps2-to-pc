@@ -71,6 +71,7 @@ if(UC_PC_HOST)
         catch(const std::exception& e) { std::fprintf(stderr,"wiiboot: config: %s\n",e.what()); return 2; }
         const auto& c=uc_pc_settings;
         uc_pc_motion_blur.store(c.motion_blur,std::memory_order_relaxed);
+        uc_pc_speedbreaker_tint.store(c.speedbreaker_tint,std::memory_order_relaxed);
         if(c.scale>=0) vo.scale=c.scale;
         if(c.width) { vo.window_w=c.width; vo.window_h=c.height; }
         if(c.fullscreen>=0) vo.fullscreen=c.fullscreen!=0;
