@@ -364,3 +364,30 @@ console aspect and queue size are launcher/startup settings. Proper
 widescreen projection/HUD correction, draw distance and effect
 toggles remain unimplemented; no fake or nonfunctional toggle is
 exposed. No game files or proprietary artwork committed.
+
+## Map prompt variants and focused capture
+
+Owner screenshots confirm ENT/BSP/SPC on the career map, but Quick
+List uses another gray Plus image, Zoom In uses R, and Zoom Out uses
+L. The shipped Classic bindings are Plus=Escape/Tab, R=Up, L=Down;
+the replacements must show those keys, not R/L letters. Contact sheet
+inspection of 112 distinct decoded textures up to 128x128 from the
+two prior capture ZIPs did not reveal the three remaining variants.
+No unverified texture fingerprints have been added to the pack.
+
+With UC_PC_TEX_CAPTURE=ON and UC_PC_TEX_CAPTURE_DIR set, F7 captures
+small draw-referenced textures (each dimension <=128) into a fresh
+prompts-N folder. It allows up to 512 unique IDs and 32 MiB RGBA
+data over three frames or five seconds. This is a size filter, not
+a semantic UI detector. F9 retains the general capture mode.
+Duplicate IDs no longer consume or prematurely exhaust the budget.
+Capture can stall briefly and misses larger atlases or EFB copies.
+Existing artwork overrides may be visible in captured images.
+
+Validation: all four patch anchors matched pinned WiiKit video.cpp
+exactly once; F7 was not assigned in the shipped key profile or the
+inspected renderer patches. Mock C++17 ASan/UBSan tests of the capture
+loop passed for size filtering, repeated IDs, count/byte limits,
+frame/time limits and unchanged F9 size behavior. No full renderer
+compile or new Windows capture verified. The three actual texture
+replacements await their decoded images.
