@@ -30,7 +30,7 @@ Release branch: release/alpha-0.1. No final release/tag published yet.
 1. Install MSYS2 from https://www.msys2.org/ and update it according to
    the official instructions. Open the **CLANG64** shell and install:
 
-       pacman -S --needed git mingw-w64-clang-x86_64-python mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-ninja mingw-w64-clang-x86_64-sdl3 mingw-w64-clang-x86_64-headers
+       pacman -S --needed git mingw-w64-clang-x86_64-python mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-ninja mingw-w64-clang-x86_64-sdl3 mingw-w64-clang-x86_64-headers mingw-w64-clang-x86_64-llvm
 
    The headers package contains GL/glcorearb.h:
    https://packages.msys2.org/packages/mingw-w64-clang-x86_64-headers
@@ -86,10 +86,10 @@ Release branch: release/alpha-0.1. No final release/tag published yet.
    files, raw logs or executable.
 
 4. After successful setup, open C:/UC-alpha/Play Undercover.cmd from
-   Explorer. It invokes the launcher and supplies the installed CLANG64
-   runtime directory. Select 16:9 if desired, then Wide or Edge HUD and
-   the keyboard preset. Click Play. Keep MSYS2 installed. You no longer
-   need to enter build commands to launch the installed game.
+   Explorer. It invokes the launcher with a relative path to the app-local runtime
+   DLL directory. Select 16:9 if desired, then Wide or Edge HUD and
+   the keyboard preset. Click Play. MSYS2 is needed for compilation; running without it remains a clean-PC
+   validation requirement. You no longer need build commands to launch.
 
 ## Included PC features
 
@@ -169,3 +169,29 @@ and restart; no recompilation or save reset is needed. The separate
 frontend strap-screen resource path is unchanged. Do not bypass its
 loading callbacks. Owner retest of the corrected alpha configuration
 is pending.
+
+### Portable runtime repair for existing alpha installs
+
+The original generated CMD embedded the build computer's absolute CLANG64
+bin path. This can prevent launch on another PC, even when the executable
+and disc are present. New setup stages transitive imported non-system DLLs
+from the build toolchain beside wiiboot.exe, and generates a relative CMD.
+Existing installs can run from the original build machine's CLANG64 shell:
+
+    pacman -S --needed mingw-w64-clang-x86_64-llvm
+    cd /c/UC-alpha/port
+    git fetch origin release/alpha-0.1
+    git checkout --detach origin/release/alpha-0.1
+    python research/wiicompiled_undercover/portable_runtime.py --root C:/UC-alpha
+
+The script checks imported DLLs recursively with llvm-objdump, refuses
+unresolved or conflicting non-system DLLs, copies matching runtime DLLs
+beside wiiboot.exe and backs up the old CMD. No recompilation or save
+changes. It excludes Windows system and API-set DLLs. Local synthetic PE
+import extraction and staging test passed with the exact committed helper
+(blob 0fb8598ffdf695f6eb128961b3336dfdf5bd84f1), including repeat staging,
+conflict rejection, and launcher backup. Full Windows execution, the new
+installer integration test suite, dynamic DLL dependencies and another-PC
+boot remain unverified. The actual original executable's import list is
+not available here. Do not publish a compiled game binary, generated
+code or game assets; review third-party DLL notices before distribution.
