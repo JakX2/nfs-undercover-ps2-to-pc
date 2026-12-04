@@ -111,11 +111,37 @@ class AlphaSetupTests(unittest.TestCase):
             self.assertNotIn("overwrite", log.read_text())
 
     def test_launch_command(self):
-        cmd = a.launcher_text(r"C:\msys64\clang64\bin")
+        cmd = a.launcher_text()
         self.assertIn(r'-Root "%~dp0."', cmd)
-        self.assertIn(r'-RuntimeBin "C:\msys64\clang64\bin"', cmd)
-        with self.assertRaises(ValueError):
-            a.launcher_text("C:/bad%PATH%")
+        self.assertIn(r'-RuntimeBin "%~dp0build-integrated"', cmd)
+        self.assertNotIn("msys64", cmd.lower())
+
+    def test_recursive_runtime_plan(self):
+        from portable_runtime import plan_dlls
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            runtime = root / "runtime"
+            system = root / "system"
+            build = root / "build"
+            for directory in (runtime, system, build):
+                directory.mkdir()
+            exe = build / "wiiboot.exe"
+            exe.write_bytes(b"exe")
+            (runtime / "sdl3.dll").write_bytes(b"sdl")
+            (runtime / "libc++.dll").write_bytes(b"c++")
+            (system / "kernel32.dll").write_bytes(b"system")
+            graph = {"wiiboot.exe": {"SDL3.dll", "KERNEL32.dll"},
+                     "sdl3.dll": {"libc++.dll", "api-ms-win-core-test.dll"},
+                     "libc++.dll": {"SDL3.dll"}}
+            plan = plan_dlls(exe, runtime, system, lambda p: graph[p.name])
+            self.assertEqual(set(plan), {"sdl3.dll", "libc++.dll"})
+            (build / "sdl3.dll").write_bytes(b"wrong")
+            with self.assertRaises(ValueError):
+                plan_dlls(exe, runtime, system, lambda p: graph[p.name])
+            (build / "sdl3.dll").unlink()
+            (runtime / "libc++.dll").unlink()
+            with self.assertRaises(ValueError):
+                plan_dlls(exe, runtime, system, lambda p: graph[p.name])
 
 
 if __name__ == "__main__":
