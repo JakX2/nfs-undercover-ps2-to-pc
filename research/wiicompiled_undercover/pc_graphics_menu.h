@@ -1,0 +1,62 @@
+#pragma once
+#include <SDL3/SDL.h>
+#include <cstdio>
+
+// Host modal dialog: runs on the render thread, just like F10.
+// Never reallocates guest EFB, modifies VI aspect, or writes configuration.
+inline void uc_pc_graphics_menu(SDL_Window* window, int scale) {
+    SDL_SetWindowRelativeMouseMode(window,false);
+    for (;;) {
+        int w=0,h=0,swap=0;
+        SDL_GetWindowSize(window,&w,&h);
+        const bool fullscreen=(SDL_GetWindowFlags(window)&SDL_WINDOW_FULLSCREEN)!=0;
+        const bool swap_known=SDL_GL_GetSwapInterval(&swap);
+        char message[384];
+        std::snprintf(message,sizeof message,
+            "Window: %d x %d (%s)\nInternal rendering scale: %dx (restart to change)\nVSync: %s\n\nLive changes are session-only. Widescreen projection correction is not implemented.",
+            w,h,fullscreen?"fullscreen":"windowed",scale,
+            !swap_known?"unknown":swap==0?"off":swap==-1?"adaptive":"on");
+        const SDL_MessageBoxButtonData buttons[]={
+            {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT|SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT,0,"Resume"},
+            {0,1,fullscreen?"Windowed":"Fullscreen"},
+            {0,2,"Window size"},
+            {0,3,"VSync"}
+        };
+        SDL_MessageBoxData box={SDL_MESSAGEBOX_INFORMATION,window,"Undercover - PC graphics",message,4,buttons,nullptr};
+        int choice=-1;
+        if(!SDL_ShowMessageBox(&box,&choice)||choice<=0||choice>3) return;
+        bool ok=true;
+        if(choice==1) ok=SDL_SetWindowFullscreen(window,!fullscreen);
+        if(choice==2) {
+            const SDL_MessageBoxButtonData sizes[]={
+                {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT,0,"Back"},
+                {0,1,"1280 x 720"},{0,2,"1600 x 900"},{0,3,"1920 x 1080"}
+            };
+            SDL_MessageBoxData sizebox={SDL_MESSAGEBOX_INFORMATION,window,"Window size",
+                "Changes output size, not internal rendering resolution.",4,sizes,nullptr};
+            int selected=-1;
+            if(SDL_ShowMessageBox(&sizebox,&selected)&&selected>=1&&selected<=3) {
+                const int widths[]={0,1280,1600,1920}, heights[]={0,720,900,1080};
+                if(fullscreen) {
+                    ok=SDL_SetWindowFullscreen(window,false);
+                    if(ok) ok=SDL_SyncWindow(window);
+                }
+                if(ok) ok=SDL_SetWindowSize(window,widths[selected],heights[selected]);
+            }
+        }
+        if(choice==3) {
+            const SDL_MessageBoxButtonData modes[]={
+                {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT,0,"Back"},
+                {0,1,"Off"},{0,2,"On"},{0,3,"Adaptive"}
+            };
+            SDL_MessageBoxData vsbox={SDL_MESSAGEBOX_INFORMATION,window,"VSync",
+                "The original VI still paces frames.",4,modes,nullptr};
+            int selected=-1;
+            if(SDL_ShowMessageBox(&vsbox,&selected)&&selected>=1&&selected<=3) {
+                const int intervals[]={0,0,1,-1};
+                ok=SDL_GL_SetSwapInterval(intervals[selected]);
+            }
+        }
+        if(!ok) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"PC graphics",SDL_GetError(),window);
+    }
+}
