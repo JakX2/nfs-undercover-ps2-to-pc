@@ -94,7 +94,8 @@ if(UC_PC_HOST)
     _uc_pc_replace(_uc_boot [=[        } else if (!std::strcmp(argv[i], "--fullscreen")) vo.fullscreen = true;]=] [=[        } else if (!std::strcmp(argv[i], "--fullscreen")) vo.fullscreen = true;
         else if (!std::strcmp(argv[i], "--windowed")) vo.fullscreen = false;]=])
     _uc_pc_replace(_uc_boot [=[    if (!gamecube) vo.widescreen = sysconf_prepare(nand.c_str(), so);]=] [=[    if (!gamecube) vo.widescreen = sysconf_prepare(nand.c_str(), so);
-    uc_pc_hud_widescreen = !gamecube && vo.widescreen;]=])
+    uc_pc_hud_widescreen = !gamecube && vo.widescreen;
+    rt_log("UC_HUD_LAYOUT boot margin=%d widescreen=%d", uc_pc_settings.hud_margin, int(uc_pc_hud_widescreen));]=])
     set(_uc_boot_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_pc_wiiboot.cpp")
     file(CONFIGURE OUTPUT "${_uc_boot_generated}" CONTENT "${_uc_boot}" @ONLY)
     get_target_property(_uc_boot_sources wiiboot SOURCES)
