@@ -39,7 +39,9 @@ if(UC_PC_HOST)
     std::lock_guard<std::mutex> lk(pad_mx);]=])
     # If the keyboard profile assigns Escape to guest pause, do not consume
     # it in the blocking host dialog. F10 is the PC host-dialog shortcut.
-    _uc_pc_replace(_uc_video [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE && !e.key.repeat) {]=] [=[            const bool guest_escape = input_mode() != INPUT_MODE_PAD &&
+    _uc_pc_replace(_uc_video [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE && !e.key.repeat) {]=] [=[            const char* classic_mode = std::getenv("UC_CLASSIC_CONTROLLER");
+            const bool guest_escape = classic_mode && std::strcmp(classic_mode, "1") == 0 &&
+                input_mode() != INPUT_MODE_PAD &&
                 std::any_of(bindings.begin(), bindings.end(), [](const Binding& b) {
                     return b.classic && !b.mouse && b.key == SDL_SCANCODE_ESCAPE && b.bits == CL_PLUS;
                 });
