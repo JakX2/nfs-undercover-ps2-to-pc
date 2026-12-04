@@ -150,3 +150,48 @@ files. The expected translation anchor was derived from the pinned
 WiiKit emitter and original verified ELF. The full actual translated
 shard and Windows gameplay are not yet tested. No proprietary
 translated sources or assets were published.
+
+## V3 rectangular panel and title-screen presentation
+
+Owner screenshot on December 4 verifies the two scoped Accept/Back
+labels, existing keyboard artwork and Backspace prompt in Windows.
+V3 independently drawn rectangular keyboard panel is an owner-local
+349524-byte RGBA8 mip chain; no renderer change is needed for it.
+The existing 5460-byte Backspace art is unchanged. Original line
+geometry and the unused shoulder callout remain.
+
+New optional UC_PC_FRONTEND=1 launch mode (requires
+UC_CLASSIC_CONTROLLER=1) extends UC_PC_CONTROL_TEXT=ON. The temporary
+rendered wide string is matched against the complete English prompt,
+and for the title prompt also against localization hash 5dd496d8,
+verified in ENGLISH_GLOBAL.BIN. It substitutes "Press Enter to Continue".
+A separate complete-string match for the owner screenshot's loading
+warning substitutes "Loading. Please do not reset or switch off your
+computer." The loading string was not located verbatim in the inspected
+English language archive; its actual render path is unverified.
+No saving or loading state is altered.
+
+UC_PC_TITLE_CLEANUP=ON adds a separate owner-local translated shard
+patch to the original SplashScreen constructor (80463518), immediately
+after the SetVisibility call at 80463740. DEMO_SPLASH.fng in FRONTB2.BUN
+contains group dac02886 with the two licensing labels and Nintendo
+image; the copyright text belongs to a different group. With the
+explicit frontend launch mode enabled, the patch finds that group
+using the original FE API, checks its hash/type and RAM bounds, then
+calls the original SetVisibility(false). Guest register context is
+restored after the added calls. No global logo texture override,
+original archive edit, or removal of the EA copyright. Later screen
+scripts could change visibility again; verify on Windows.
+
+Validation: existing controls helper and new frontend helper passed
+Clang C++17 -O2 -Wall -Wextra -Werror, new helper also passed ASan/UBSan.
+Synthetic translated shards configured and compiled together with both
+CMake options enabled; a stubbed title test verified original call,
+optional hide, register restoration, null result, wrong group type and
+wrong hash. Three committed implementation blob hashes match the
+locally tested files. Actual translated Windows compilation and the
+new title, loading and V3 artwork appearance are pending. The
+controller-introduction/autosave notice redesign is not implemented.
+The overrides are explicitly opted in, not active-device-aware;
+English replacements do not provide localized PC prompts. Unset
+UC_PC_FRONTEND and restart to restore the original splash/text.
