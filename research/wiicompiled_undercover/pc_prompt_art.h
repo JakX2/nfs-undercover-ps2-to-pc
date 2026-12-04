@@ -14,7 +14,7 @@ inline constexpr uint64_t uc_prompt_hashes[uc_prompt_count] = {
     0x71a2059fff64f27aULL, // Classic Y: Space
     0xeea435121c970854ULL, // Plus: Escape (Tab alias)
     0x0a361cf79c1a5628ULL, // Map R: Up
-    0xf773efb419f8ed22ULL, // Gray Plus: Escape (Tab alias)
+    0xf773efb419f8ed22ULL, // Gray Plus: Tab (Escape alias; V3 artwork)
     0x5f662c333966ae35ULL  // Map L: Down
 };
 inline uint64_t uc_art_hash(const uint8_t* pixels, std::size_t size) {
