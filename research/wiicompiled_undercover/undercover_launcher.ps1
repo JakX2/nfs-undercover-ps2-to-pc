@@ -103,7 +103,7 @@ function Start-Undercover {
         if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 349524) { $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $path; break }
     }
     $path = Join-Path $Root 'undercover_pc_prompts.rgba'
-    if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 27300) { $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $path }
+    if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -in @(27300,43680)) { $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $path }
     $path = Join-Path $Root 'undercover_backspace.rgba'
     if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 5460) { $psi.EnvironmentVariables['UC_PC_BACKSPACE_ART'] = $path }
     if ($RuntimeBin) {
