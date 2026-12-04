@@ -96,7 +96,7 @@ def parse_bank(data, base, decode):
 def generate(banks, decode, emitter):
     """Generate ordinary native C++ with actual guest LR on callback calls."""
     lines = ['// Owner-private generated AEMS code; do not commit or distribute.',
-             '#include "rt.h"', '#include <cstring>', 'namespace {']
+             '#include "rt.h"', '#include <cstring>', '#include <cstdio>', '#include <cstdlib>', 'namespace {']
     dispatch = []
     bodies = {}
     for i, bank in enumerate(banks):
@@ -126,24 +126,38 @@ def generate(banks, decode, emitter):
             lines.append('}')
             dispatch.append((name, bank, cb))
     lines += ['}', 'bool uc_aems_dispatch(PPCContext& c, uint32_t addr) {',
-              '    if (addr < 0x90000000u || addr >= 0x94000000u || (addr & 3)) return false;']
+              '    if (addr < 0x90000000u || addr >= 0x94000000u || (addr & 3)) return false;',
+              '    auto probe = [&](bool report) -> bool {']
     for name, bank, cb in dispatch:
-        # Bounds checked before reading any guest memory. Verify the current
-        # bank metadata and complete original relocated function, not merely
-        # the historical pointer, prologue, or some bytes of a signature.
-        lines += [f'    if (addr >= 0x90000000u + 0x{cb.offset:X}u) {{',
-                  f'        uint32_t base = addr - 0x{cb.offset:X}u;',
-                  f'        if (base <= 0x94000000u - 0x{bank.size:X}u &&',
-                  '            ld32(base) == 0x41424B43u &&',
-                  f'            ld32(base + 4) == 0x{bank.version:X}u &&',
-                  f'            ld16(base + 10) == {bank.count}u &&',
-                  f'            ld32(base + 0x14) == 0x{bank.size:X}u &&',
-                  f'            ld32(base + 0x18) == 0x{bank.code_end:X}u &&',
-                  '            ld32(base + 0x1c) == 0x5cu &&',
-                  f'            ld32(base + 0x{cb.record+0x28:X}u) == addr &&',
-                  f'            std::memcmp(host(addr), {name}_bytes, sizeof {name}_bytes) == 0) {{',
-                  f'            {name}(c, addr); return true;', '        }', '    }']
-    lines += ['    return false;', '}', '']
+        # The total payload size is not executable identity. Preserve the
+        # exact code, class pointer and code extent checks, and validate the
+        # live bank size before touching its callback bytes.
+        lines += [f'        if (addr >= 0x90000000u + 0x{cb.offset:X}u) {{',
+                  f'            uint32_t base = addr - 0x{cb.offset:X}u;',
+                  f'            if (base <= 0x94000000u - 0x{bank.code_end:X}u &&',
+                  '                ld32(base) == 0x41424B43u) {',
+                  '                uint32_t size = ld32(base + 0x14);',
+                  f'                bool valid_size = size >= 0x{bank.code_end:X}u &&',
+                  f'                    size <= 0x{MAX_BANK:X}u && size <= 0x94000000u - base;',
+                  f'                bool version = ld32(base + 4) == 0x{bank.version:X}u;',
+                  f'                bool count = ld16(base + 10) == {bank.count}u;',
+                  f'                bool end = ld32(base + 0x18) == 0x{bank.code_end:X}u;',
+                  '                bool record = ld32(base + 0x1c) == 0x5cu;',
+                  f'                bool pointer = ld32(base + 0x{cb.record+0x28:X}u) == addr;',
+                  '                bool metadata = valid_size && version && count && end && record && pointer;',
+                  f'                bool bytes = (metadata || report) && valid_size && std::memcmp(host(addr), {name}_bytes, sizeof {name}_bytes) == 0;',
+                  f'                if (!report && metadata && bytes) {{ {name}(c, addr); return true; }}',
+                  '                if (report) std::fprintf(stderr,',
+                  '                    "UC_AEMS_MISS cb=%s addr=%08X base=%08X version=%d count=%d size=%d end=%d recstart=%d classptr=%d bytes=%d\\n",',
+                  f'                    "{name}", (unsigned)addr, (unsigned)base, version, count, valid_size, end, record, pointer, bytes);',
+                  '            }', '        }']
+    lines += ['        return false;', '    };',
+              '    if (probe(false)) return true;',
+              '    const char* debug = std::getenv("UC_AEMS_DEBUG");',
+              '    if (debug && std::strcmp(debug, "1") == 0) {',
+              '        probe(true);',
+              '        std::fprintf(stderr, "UC_AEMS_MISS addr=%08X unhandled\\n", (unsigned)addr);',
+              '    }', '    return false;', '}', '']
     return '\n'.join(lines)
 
 
