@@ -19,7 +19,7 @@ inline constexpr UcHudField uc_hud_fields[] = {
     {0x14a1c,-194,-1,124}, {0x14a8c,-194,-1,124}
 };
 inline constexpr bool uc_hud_valid_margin(int margin) { return margin==24 || margin==64; }
-inline constexpr int uc_hud_down(int margin) { return margin==64 ? 24 : 0; }
+inline constexpr int uc_hud_down(int margin) { return margin==64 ? 32 : 0; }
 inline uint32_t uc_hud_float_bits(int v) {
     const float f=static_cast<float>(v);
     uint32_t bits;
