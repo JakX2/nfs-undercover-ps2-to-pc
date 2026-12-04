@@ -21,7 +21,7 @@ foreach ($line in $lines) {
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Need for Speed Undercover - PC launcher'
-$form.ClientSize = New-Object Drawing.Size(520,360)
+$form.ClientSize = New-Object Drawing.Size(520,397)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
@@ -49,9 +49,10 @@ Add-Choice 'scale' 'Internal resolution scale' @('auto','1','2','3','4') '2' 92
 Add-Choice 'vsync' 'VSync' @('off','on','adaptive') 'off' 129
 Add-Choice 'aspect' 'Console aspect setting (not a fix)' @('console','4:3','16:9') 'console' 166
 Add-Choice 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 203
+Add-Choice 'motion_blur' 'Motion blur (experimental)' @('on','off') 'on' 240
 $note = New-Object Windows.Forms.Label
-$note.Text = "F1 opens live graphics settings. Internal scale and console aspect require restart. True widescreen, draw distance and effect options are not implemented yet."
-$note.Location = New-Object Drawing.Point(18,244)
+$note.Text = "F1: graphics settings. F11: fullscreen. Internal scale and console aspect require restart. Motion blur is experimental."
+$note.Location = New-Object Drawing.Point(18,281)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
@@ -60,7 +61,7 @@ function Save-Config {
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
@@ -75,7 +76,7 @@ function Save-Config {
         }
         $output.Add($line)
     }
-    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead')) {
+    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead','motion_blur')) {
         if (-not $seen.ContainsKey($key)) { $output.Add("$key = $($changes[$key])") }
     }
     $tmp = "$config.$([Guid]::NewGuid().ToString('N')).tmp"
@@ -112,13 +113,13 @@ function Start-Undercover {
 }
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,310)
+$save.Location = New-Object Drawing.Point(235,347)
 $save.Size = New-Object Drawing.Size(125,34)
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,310)
+$play.Location = New-Object Drawing.Point(372,347)
 $play.Size = New-Object Drawing.Size(125,34)
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)
