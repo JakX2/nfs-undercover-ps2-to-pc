@@ -1,6 +1,6 @@
 # Need for Speed: Undercover (Wii/PS2) → Native PC
 
-**An experimental native Windows PC port of the console version of *Need for Speed: Undercover*, based on the original Wii game.**
+**An experimental native Windows PC port of the console version of *Need for Speed: Undercover*, based on the original Wii game made by Exient Entertainment.**
 
 > **Current status (December 4, 2026): Playable development build on Windows.** The original game boots, renders its frontend and 3D racing world, accepts keyboard input, plays audio and has completed a race. This is an early development milestone, not a finished public release.
 
