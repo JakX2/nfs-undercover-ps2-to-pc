@@ -75,3 +75,39 @@ V2 artwork mip sizes and ZIP integrity checked locally. Source update
 read back and checked for expected hooks and dimensions; full Windows
 compilation and new B-icon visual test are pending. The first V1
 diagram replacement is owner-verified; V2 is a separate visual test.
+
+## V2 owner validation and prompt inventory (December 4, 2026)
+
+Owner screenshot confirms the V2 keyboard panel and Backspace icon
+both appear on the original Controls page on Windows. The title bar
+reports 60.0 FPS at that moment, not a sustained performance test.
+Original callout labels and lines still overlap some keycaps; redundant
+pedal labels and the unused shoulder remain. The artwork is still a
+prototype, not a completed keyboard-native frontend.
+
+The owner supplied a private RAR with 12 PNG entries and five directory
+entries. The PNGs were decoded; 10 unique base-level RGBA images remain
+after deduplicating the three identical Classic B captures. FNV-1a
+fingerprints (same byte order as the current override):
+
+| Visual | Dimensions | Fingerprint | Example capture / ID |
+|---|---|---|---|
+| Classic A | 32x32 | f07eda6cb91acfd4 | 5 / 5F |
+| Classic B | 32x32 | e19f0b7db7912c4d | 4, 5, 7 / 6E |
+| Classic X | 32x32 | bf33733a4c917a1f | 4 / 1AB |
+| Classic Y | 32x32 | 71a2059fff64f27a | 5 / 1C8 |
+| Plus icon | 32x32 | eea435121c970854 | 6 / 11 |
+| Unlabelled circular mask | 32x32 | 44a41c8aeb2d1363 | 4 / 178 |
+| Horizontal Wii Remote | 512x128 | e3a992aa8aa069dd | 6 / 12 |
+| Remote and Nunchuk | 256x256 | 8e23edf9316ca3cf | 7 / 80 |
+| Classic controller | 256x256 | bc1b2ac103088bca | 7 / 81 |
+| Nintendo logo | 128x64 | 35ab764b71181ebe | 1 / 26 |
+
+Capture IDs are diagnostic only. Fingerprint matches do not establish
+the action or menu context. Classic A can be Accept or Accelerate,
+Classic B Back or Brake, and X/Y racing actions can differ in other
+screens. Avoid blanket replacements for context-dependent icons;
+identify FNG objects/action semantics or use appropriate input-context
+routing. Preserve the Nintendo logo and unclassified mask unless
+there is a specific verified reason to alter them. No original images
+or proprietary archives were added to Git.
