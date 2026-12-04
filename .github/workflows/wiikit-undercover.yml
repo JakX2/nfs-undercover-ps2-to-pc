@@ -1,0 +1,92 @@
+name: WiiKit Undercover native link comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/wiicompiled-undercover]
+    paths:
+      - 'research/wiicompiled_undercover/run_wiikit_build.py'
+      - 'research/wiicompiled_undercover/test_run_wiikit_build.py'
+      - '.github/workflows/wiikit-undercover.yml'
+permissions:
+  contents: read
+concurrency:
+  group: wiikit-uc-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s research/wiicompiled_undercover -p 'test_*.py' -v
+  native-windows:
+    needs: source-tests
+    if: github.ref == 'refs/heads/research/wiicompiled-undercover' && vars.WII_GHIDRA_PRIVATE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[wiikit-owner-run]'))
+    runs-on: windows-2022
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 59e8af244d1e8105a04029ec35b95baf34fc5084
+          path: owner-staging
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --quiet 'gdown==5.2.0'
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            git
+            mingw-w64-clang-x86_64-python
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-cmake
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-sdl3
+      - name: Fetch pinned WiiKit
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'uc-wiikit-upstream/wiikit'
+          New-Item -ItemType Directory -Force $root | Out-Null
+          git init -q $root
+          git -C $root remote add origin https://github.com/vs-sr-dev/wiikit.git
+          git -C $root fetch -q --depth 1 origin a60fb598e1e1482be8e674187b088bc5a81cd4f4
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git -C $root checkout -q --detach FETCH_HEAD
+          exit $LASTEXITCODE
+      - name: Authenticate private DOL and ELF
+        env:
+          WII_ORIGINAL_DOL_ID: ${{ secrets.WII_ORIGINAL_DOL_ID }}
+          WII_ORIGINAL_ELF_ID: ${{ secrets.WII_ORIGINAL_ELF_ID }}
+        shell: pwsh
+        run: |
+          python owner-staging/research/cloud_ghidra/stage_owner_wii_gdown.py (Join-Path $env:RUNNER_TEMP 'uc-wiikit-originals')
+          exit $LASTEXITCODE
+      - name: Translate ELF and link native runtime
+        shell: msys2 {0}
+        run: |
+          set -e
+          root="$(cygpath -u "$RUNNER_TEMP")"
+          python research/wiicompiled_undercover/run_wiikit_build.py \
+            --upstream "$(cygpath -w "$root/uc-wiikit-upstream/wiikit")" \
+            --work "$(cygpath -w "$root/uc-wiikit-work")" \
+            --elf "$(cygpath -w "$root/uc-wiikit-originals/NfsMWRelease.elf")" \
+            --dol "$(cygpath -w "$root/uc-wiikit-originals/NfsMWRelease.dol")" --jobs 2
+      - name: Remove private original and generated data
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($folder in @('uc-wiikit-originals','uc-wiikit-work','uc-wiikit-upstream')) {
+            $p = Join-Path $env:RUNNER_TEMP $folder
+            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -Recurse }
+          }
