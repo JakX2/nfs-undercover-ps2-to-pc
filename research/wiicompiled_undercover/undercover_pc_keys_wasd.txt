@@ -1,0 +1,50 @@
+# Undercover PC WASD keyboard profile. Experimental Classic Controller mode.
+# Set UC_CLASSIC_CONTROLLER=1; launch with --keys <this file>.
+# Wii Remote defaults retained for use without the opt-in.
+[Wii Remote]
+A = Return, Keypad Enter, Mouse Left
+B = Backspace, Mouse Right
+Up = W, Up
+Down = S, Down
+Left = A, Left
+Right = D, Right
+Plus = Tab
+Minus = Q
+1 = 1
+2 = 2
+Shake = Space, Mouse Middle
+
+[Classic Controller]
+Input = Auto
+Face Buttons = Position
+Dead Zone = 0.15
+# WASD driving; arrow keys navigate and trigger the original D-pad actions.
+# Enter confirms menus; Up engages events until context-aware input is available.
+# A/B also accelerate/brake in the original game.
+A = Return, Keypad Enter
+B = Backspace
+R = W
+L = S
+X = Left Alt, Right Alt, X
+Y = Space
+ZR = Right Ctrl, G
+ZL =
+# Escape requires the updated PC host patch; Tab is a fallback.
+Plus = Escape, Tab
+Minus = R
+Home =
+# D-pad up engages events, left changes camera, down starts pursuits.
+# Arrow keys are the D-pad/menu navigation cluster. C remains a camera alias.
+Up = Up
+Down = Down
+Left = C, Left
+Right = Right
+Left Stick Left = A
+Left Stick Right = D
+Left Stick Up =
+Left Stick Down =
+# UC has a free camera stick, not a verified discrete look-behind action.
+Right Stick Up = I
+Right Stick Down = K
+Right Stick Left = J
+Right Stick Right = L
