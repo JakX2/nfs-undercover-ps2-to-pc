@@ -12,7 +12,7 @@ struct UcPcSettings {
     int scale = -1, width = 0, height = 0, fullscreen = -1;
     int aspect = -1, frames_ahead = 0, input = -1;
     int vsync = 0; // original default: VI paces presentation
-    int hud_margin = 0; // original, wide (24), edge (64 outward, 24 down)
+    int hud_margin = 0; // original, wide (24), edge (64 outward, 32 down)
     bool motion_blur = true;
     bool speedbreaker_tint = true;
     bool racing_pad = false;
