@@ -65,9 +65,8 @@ inline bool uc_pc_autosave_notice_enabled() {
     return enabled;
 }
 // Read-only bounded equivalent of cFEng::FindPackageWithControl for RX9E69.
-// Only the original Loading.fng can activate the notice-specific changes.
 template<class Read32, class Read8>
-inline bool uc_pc_loading_in_control(Read32 read32, Read8 read8) {
+inline bool uc_pc_package_in_control(Read32 read32, Read8 read8, const char* expected) {
     auto valid = [](uint32_t a, uint32_t n) {
         return !(a & 3u) && uc_pc_control_ram(a,n);
     };
@@ -80,15 +79,37 @@ inline bool uc_pc_loading_in_control(Read32 read32, Read8 read8) {
         if (!valid(node,36)) return false;
         if (read32(node+32u)) {
             const uint32_t name = read32(node+12u);
-            constexpr char expected[] = "Loading.fng";
-            if (!uc_pc_control_ram(name,sizeof(expected))) return false;
-            for (unsigned j=0;j<sizeof(expected);++j)
+            const auto length = static_cast<uint32_t>(std::strlen(expected)+1);
+            if (!uc_pc_control_ram(name,length)) return false;
+            for (unsigned j=0;j<length;++j)
                 if (read8(name+j)!=static_cast<uint8_t>(expected[j])) return false;
             return true;
         }
         node = read32(node+4u);
     }
     return false;
+}
+template<class Read32, class Read8>
+inline bool uc_pc_loading_in_control(Read32 read32, Read8 read8) {
+    return uc_pc_package_in_control(read32,read8,"Loading.fng");
+}
+// GUID at +12 verified by FEFindByGUID, hash at +16 and type at +24.
+// Only the unused ZL label and its three line pieces in each variant.
+template<class Read32>
+inline bool uc_pc_unused_control_candidate(uint32_t obj, Read32 read32) {
+    if ((obj&3u) || !uc_pc_control_ram(obj,28u)) return false;
+    const auto type=read32(obj+24u), hash=read32(obj+16u), guid=read32(obj+12u);
+    if (type==2u) return hash==0xd71d18c6u && guid==0x176e9au;
+    if (type!=1u) return false;
+    switch (guid) {
+        case 0x176e5bu: case 0x1775ceu: case 0x177560u: case 0x1774f2u: case 0x177483u:
+            return hash==0x56581e34u;
+        case 0x176e5cu: case 0x1775cfu: case 0x177561u: case 0x1774f3u: case 0x177484u:
+            return hash==0x254a74f5u;
+        case 0x176e5du: case 0x1775d0u: case 0x177562u: case 0x1774f4u: case 0x177485u:
+            return hash==0xfeccb20bu;
+        default: return false;
+    }
 }
 inline bool uc_pc_intro_text_candidate(uint32_t object, uint32_t language) {
     return object==0x94af4029u && (language==0x6beb01e7u || language==0xef9bea80u);
