@@ -52,7 +52,7 @@ Add-Choice 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 203
 Add-Choice 'motion_blur' 'Motion blur (experimental)' @('on','off') 'on' 240
 Add-Choice 'speedbreaker_tint' 'Speedbreaker tint (experimental)' @('on','off') 'on' 277
 $note = New-Object Windows.Forms.Label
-$note.Text = "F1: graphics settings. F11: fullscreen. Internal scale and console aspect require restart. Effect toggles are experimental."
+$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale and console aspect require restart. Effect toggles are experimental."
 $note.Location = New-Object Drawing.Point(18,318)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
