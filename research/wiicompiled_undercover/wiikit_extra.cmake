@@ -24,3 +24,5 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/dsp_restart.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/renderer_perf.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/gx_fastpath.cmake")
