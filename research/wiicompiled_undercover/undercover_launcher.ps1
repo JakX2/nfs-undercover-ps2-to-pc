@@ -1,0 +1,127 @@
+# Windows PowerShell 5.1 / WinForms. Owner-local development launcher.
+param([string]$Root = 'C:\UC-private', [string]$RuntimeBin = '')
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$Root = [IO.Path]::GetFullPath($Root)
+$config = Join-Path $Root 'undercover_pc.ini'
+$exe = Join-Path $Root 'build-integrated\wiiboot.exe'
+$disc = Join-Path $Root 'disc'
+$nand = Join-Path $Root 'nand-integrated'
+$symbols = Join-Path $Root 'build-work\generated\symbols.tsv'
+$keys = Join-Path $PSScriptRoot 'undercover_pc_keys.txt'
+if (-not (Test-Path -LiteralPath $Root -PathType Container)) { throw "Missing root: $Root" }
+$lines = if ([IO.File]::Exists($config)) { [IO.File]::ReadAllLines($config) } else { @('scale = 2','window = 1600x900','fullscreen = off','aspect = console','frames_ahead = 2','input = auto','vsync = off','gamepad = classic','wii_home_menu = off','skip_wii_warnings = on') }
+$values = @{}
+foreach ($line in $lines) {
+    if ($line -match '^\s*([^#;=\s]+)\s*=\s*(.*?)\s*$') {
+        if ($values.ContainsKey($Matches[1])) { throw "Duplicate INI setting: $($Matches[1])" }
+        $values[$Matches[1]] = $Matches[2]
+    }
+}
+$form = New-Object Windows.Forms.Form
+$form.Text = 'Need for Speed Undercover - PC launcher'
+$form.ClientSize = New-Object Drawing.Size(520,360)
+$form.FormBorderStyle = 'FixedDialog'
+$form.MaximizeBox = $false
+$form.StartPosition = 'CenterScreen'
+$controls = @{}
+function Add-Choice($key,$label,$choices,$fallback,$y) {
+    $l = New-Object Windows.Forms.Label
+    $l.Text = $label
+    $l.Location = New-Object Drawing.Point(18,($y+4))
+    $l.Size = New-Object Drawing.Size(230,24)
+    $form.Controls.Add($l)
+    $c = New-Object Windows.Forms.ComboBox
+    $c.Location = New-Object Drawing.Point(250,$y)
+    $c.Size = New-Object Drawing.Size(246,24)
+    $c.DropDownStyle = 'DropDownList'
+    foreach ($v in $choices) { [void]$c.Items.Add($v) }
+    $current = if ($values.ContainsKey($key)) { [string]$values[$key] } else { $fallback }
+    if (-not $c.Items.Contains($current)) { [void]$c.Items.Add($current) }
+    $c.SelectedItem = $current
+    $form.Controls.Add($c)
+    $controls[$key] = $c
+}
+Add-Choice 'window' 'Window size' @('1280x720','1600x900','1920x1080','2560x1440','3840x2160') '1600x900' 18
+Add-Choice 'fullscreen' 'Fullscreen' @('off','on') 'off' 55
+Add-Choice 'scale' 'Internal resolution scale' @('auto','1','2','3','4') '2' 92
+Add-Choice 'vsync' 'VSync' @('off','on','adaptive') 'off' 129
+Add-Choice 'aspect' 'Console aspect setting (not a fix)' @('console','4:3','16:9') 'console' 166
+Add-Choice 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 203
+$note = New-Object Windows.Forms.Label
+$note.Text = "F1 opens live graphics settings. Internal scale and console aspect require restart. True widescreen, draw distance and effect options are not implemented yet."
+$note.Location = New-Object Drawing.Point(18,244)
+$note.Size = New-Object Drawing.Size(480,54)
+$form.Controls.Add($note)
+function Save-Config {
+    $changes = @{}
+    foreach ($key in $controls.Keys) { $changes[$key] = [string]$controls[$key].SelectedItem }
+    if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
+    $w = [int]$Matches[1]; $h = [int]$Matches[2]
+    if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4')}
+    foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
+    $output = New-Object 'System.Collections.Generic.List[string]'
+    $seen = @{}
+    foreach ($line in $lines) {
+        if ($line -match '^\s*([^#;=\s]+)\s*=') {
+            $key = $Matches[1]
+            if ($changes.ContainsKey($key)) {
+                $output.Add("$key = $($changes[$key])")
+                $seen[$key] = $true
+                continue
+            }
+        }
+        $output.Add($line)
+    }
+    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead')) {
+        if (-not $seen.ContainsKey($key)) { $output.Add("$key = $($changes[$key])") }
+    }
+    $tmp = "$config.$([Guid]::NewGuid().ToString('N')).tmp"
+    try {
+        [IO.File]::WriteAllLines($tmp,$output.ToArray(),(New-Object Text.UTF8Encoding($false)))
+        if ([IO.File]::Exists($config)) { [IO.File]::Replace($tmp,$config,"$config.launcher.bak") }
+        else { [IO.File]::Move($tmp,$config) }
+    } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
+    $script:lines = [IO.File]::ReadAllLines($config)
+}
+function Start-Undercover {
+    foreach ($path in @($exe,$disc,$nand,$symbols,$keys)) { if (-not (Test-Path -LiteralPath $path)) { throw "Missing: $path" } }
+    Save-Config
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = $exe
+    $psi.WorkingDirectory = $Root
+    $psi.UseShellExecute = $false
+    $psi.Arguments = ('"{0}" --config "{1}" --nand "{2}" --symbols "{3}" --keys "{4}"' -f $disc,$config,$nand,$symbols,$keys)
+    foreach ($key in @('UC_CLASSIC_CONTROLLER','UC_PC_FRONTEND','UC_PC_CONTROL_TEXT','UC_PC_AUTOSAVE_NOTICE','UC_GX_SNAPSHOTS','UC_EFB_GATHER','UC_GL_STATE_CACHE','UC_GX_PARSER_CACHE','UC_GX_RECORDS','UC_GX_FIFO_BULK')) { $psi.EnvironmentVariables[$key] = '1' }
+    foreach ($key in @('UC_PC_CONTROL_ART','UC_PC_BACKSPACE_ART','UC_PC_PROMPT_ART','UC_PC_AUTOSAVE_ART')) { $psi.EnvironmentVariables.Remove($key) }
+    foreach ($file in @('undercover_keyboard_v4.rgba','undercover_keyboard_v3.rgba')) {
+        $path = Join-Path $Root $file
+        if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 349524) { $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $path; break }
+    }
+    $path = Join-Path $Root 'undercover_pc_prompts.rgba'
+    if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 27300) { $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $path }
+    $path = Join-Path $Root 'undercover_backspace.rgba'
+    if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 5460) { $psi.EnvironmentVariables['UC_PC_BACKSPACE_ART'] = $path }
+    if ($RuntimeBin) {
+        if (-not (Test-Path -LiteralPath $RuntimeBin -PathType Container)) { throw "Missing runtime directory: $RuntimeBin" }
+        $psi.EnvironmentVariables['PATH'] = "$RuntimeBin;$($psi.EnvironmentVariables['PATH'])"
+    }
+    [void][Diagnostics.Process]::Start($psi)
+}
+$save = New-Object Windows.Forms.Button
+$save.Text = 'Save settings'
+$save.Location = New-Object Drawing.Point(235,310)
+$save.Size = New-Object Drawing.Size(125,34)
+$save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
+$form.Controls.Add($save)
+$play = New-Object Windows.Forms.Button
+$play.Text = 'Play'
+$play.Location = New-Object Drawing.Point(372,310)
+$play.Size = New-Object Drawing.Size(125,34)
+$play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
+$form.Controls.Add($play)
+$form.AcceptButton = $play
+[void]$form.ShowDialog()
+$form.Dispose()
