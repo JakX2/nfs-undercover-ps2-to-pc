@@ -37,6 +37,15 @@ if(UC_PC_HOST)
     }
     update_rumble();
     std::lock_guard<std::mutex> lk(pad_mx);]=])
+    # If the keyboard profile assigns Escape to guest pause, do not consume
+    # it in the blocking host dialog. F10 is the PC host-dialog shortcut.
+    _uc_pc_replace(_uc_video [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE && !e.key.repeat) {]=] [=[            const bool guest_escape = input_mode() != INPUT_MODE_PAD &&
+                std::any_of(bindings.begin(), bindings.end(), [](const Binding& b) {
+                    return b.classic && !b.mouse && b.key == SDL_SCANCODE_ESCAPE && b.bits == CL_PLUS;
+                });
+            if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat &&
+                (e.key.scancode == SDL_SCANCODE_F10 ||
+                 (e.key.scancode == SDL_SCANCODE_ESCAPE && !guest_escape))) {]=])
     set(_uc_boot_original "${WIIKIT_RUNTIME}/wiiboot.cpp")
     file(SHA256 "${_uc_boot_original}" _uc_boot_sha)
     if(NOT _uc_boot_sha STREQUAL "7876b88d4c11d268bd8f9c8512c2cc6a703563745cba4b3ff3045c630e61804a")
