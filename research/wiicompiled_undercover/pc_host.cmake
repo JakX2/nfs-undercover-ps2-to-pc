@@ -49,9 +49,18 @@ if(UC_PC_HOST)
             if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat &&
                 (e.key.scancode == SDL_SCANCODE_F10 ||
                  (e.key.scancode == SDL_SCANCODE_ESCAPE && !guest_escape))) {]=])
-    # F1 opens a separate live host graphics dialog; F10 retains quit/resume.
+    # Reuse a single explicit exit confirmation for F10 and F1.
+    _uc_pc_replace(_uc_video [=[                const SDL_MessageBoxButtonData buttons[] = {
+                    {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 0, "Resume"},
+                    {0, 1, "Quit"}};
+                SDL_MessageBoxData box = {SDL_MESSAGEBOX_INFORMATION, win, base_title.c_str(), "Paused.",
+                                          2, buttons, nullptr};
+                int choice = 0;
+                SDL_SetWindowRelativeMouseMode(win, false);
+                if (SDL_ShowMessageBox(&box, &choice) && choice == 1) quit = true;]=] [=[                if (uc_pc_confirm_quit(win)) { quit = true; break; }]=])
+    # F1 opens live settings; F10 opens exit confirmation.
     _uc_pc_replace(_uc_video [=[            // F12: the next frame's GX commands to a file (debugging, as WIIKIT_GXTRACE)]=] [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F1 && !e.key.repeat) {
-                uc_pc_graphics_menu(win, S);
+                if (uc_pc_graphics_menu(win, S)) { quit = true; break; }
                 continue;
             }
             // F12: the next frame's GX commands to a file (debugging, as WIIKIT_GXTRACE)]=])
