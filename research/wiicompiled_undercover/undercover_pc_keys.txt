@@ -1,0 +1,44 @@
+# Undercover PC keyboard profile. Experimental Classic Controller mode.
+# Set UC_CLASSIC_CONTROLLER=1; launch with --keys <this file>.
+# Wii Remote defaults retained for use without the opt-in.
+[Wii Remote]
+A = Return, Keypad Enter, Mouse Left
+B = Backspace, Mouse Right
+Up = W, Up
+Down = S, Down
+Left = A, Left
+Right = D, Right
+Plus = Tab
+Minus = Q
+1 = 1
+2 = 2
+Shake = Space, Mouse Middle
+
+[Classic Controller]
+Input = Auto
+Face Buttons = Position
+Dead Zone = 0.15
+# A/B also serve the game's menus; R/L are the racing pedals.
+A = Return, Keypad Enter
+B = Backspace
+R = W
+L = S
+X = Left Shift
+Y = Space
+ZR = Q
+ZL = E
+Plus = Tab
+Minus = R
+Home = H
+Up = Up
+Down = Down
+Left = Left
+Right = Right
+Left Stick Left = A
+Left Stick Right = D
+Left Stick Up =
+Left Stick Down =
+Right Stick Up = I
+Right Stick Down = K
+Right Stick Left = J
+Right Stick Right = L
