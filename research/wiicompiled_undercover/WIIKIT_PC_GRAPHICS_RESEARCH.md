@@ -220,3 +220,7 @@ presets and original/4:3 bypass passed. The full actual translated
 Windows build, invocation for this specific resource and in-game HUD
 appearance remain unverified. If this path does not see the package,
 investigate the original FE loader rather than guess archive offsets.
+
+## HUD revision 3: Windows owner validation
+
+On 2026-12-04 the owner confirmed that the resource-loader HUD patch works and provided before/after free-roam screenshots. The minimap and heat indicator move left; the speedometer, adjacent indicators and rank multiplier move right. Tutorial messages also move left. The minimap road image and markers appear aligned; vertical positions and sizes appear preserved. This establishes visible free-roam operation, not exhaustive validation of both presets, races, pursuits, clipping, or alternate aspect modes. Keep Original as the default. No further position changes made.
