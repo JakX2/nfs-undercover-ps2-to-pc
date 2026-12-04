@@ -19,9 +19,9 @@ Input = Auto
 Face Buttons = Position
 Dead Zone = 0.15
 # Most Wanted (2005)-style PC profile; original UC Classic actions.
-# Main Enter engages events. Keypad Enter or F confirms menus.
+# Enter confirms menus; W engages events until context-aware input is available.
 # A/B also accelerate/brake in the original game.
-A = Keypad Enter, F
+A = Return, Keypad Enter
 B = Backspace
 R = Up
 L = Down
@@ -35,7 +35,7 @@ Minus = R
 Home =
 # D-pad up engages events, left changes camera, down starts pursuits.
 # Keep WASD as alternate D-pad/menu navigation.
-Up = Return, W
+Up = W
 Down = S
 Left = C, A
 Right = D
