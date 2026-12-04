@@ -251,3 +251,7 @@ using the unchanged committed transformation passed, including original
 and non-widescreen bypass and original call preservation. Full Windows
 build, visual vertical direction, clipping, race/pursuit layouts and
 new map alignment remain to be tested. No original archives modified.
+
+## HUD revision 5: bottom margin refinement
+
+Owner screenshot confirms revision 4 moves both HUD groups outward and downward in free roam. At the owner's request, Edge retains 64 horizontal UI units and increases its downward offset from 24 to 32. Original and Wide remain unchanged. The existing resource identity checks, aligned minimap anchor and 16:9 gate are unchanged. Updated the explicit Y expectation in the fixture test and the settings comment. Source changes reviewed; this revision's fixture tests and Windows visual result are pending. No new launcher setting or asset changes.
