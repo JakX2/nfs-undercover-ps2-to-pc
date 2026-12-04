@@ -53,7 +53,7 @@ Add-Choice 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 203
 Add-Choice 'motion_blur' 'Motion blur (experimental)' @('on','off') 'on' 240
 Add-Choice 'speedbreaker_tint' 'Speedbreaker tint (experimental)' @('on','off') 'on' 277
 Add-Choice 'hud_position' 'HUD position (16:9 only)' @('original','wide','edge') 'original' 314
-Add-Choice 'keyboard_preset' 'Keyboard driving controls' @('arrows','wasd') 'arrows' 351
+Add-Choice 'keyboard_preset' 'Keyboard controls (for switch)' @('arrows','wasd') 'arrows' 351
 $note = New-Object Windows.Forms.Label
 $note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale, HUD, keyboard preset and aspect require restart. Effect toggles are experimental."
 $note.Location = New-Object Drawing.Point(18,392)
