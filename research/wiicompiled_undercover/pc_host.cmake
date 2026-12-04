@@ -11,7 +11,8 @@ if(UC_PC_HOST)
     endfunction()
     _uc_pc_replace(_uc_video [=[#include "video.h"]=] [=[#include "video.h"
 #include "pc_settings.h"
-#include "pc_gamepad.h"]=])
+#include "pc_gamepad.h"
+#include "pc_graphics_menu.h"]=])
     _uc_pc_replace(_uc_video [=[    stick(g, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, s.lx, s.ly);]=] [=[    if (uc_pc_settings.racing_pad) {
         auto down = [&](SDL_GamepadButton b) { return SDL_GetGamepadButton(g,b); };
         auto p = uc_racing_pad(down(SDL_GAMEPAD_BUTTON_SOUTH),down(SDL_GAMEPAD_BUTTON_EAST),
@@ -48,6 +49,12 @@ if(UC_PC_HOST)
             if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat &&
                 (e.key.scancode == SDL_SCANCODE_F10 ||
                  (e.key.scancode == SDL_SCANCODE_ESCAPE && !guest_escape))) {]=])
+    # F1 opens a separate live host graphics dialog; F10 retains quit/resume.
+    _uc_pc_replace(_uc_video [=[            // F12: the next frame's GX commands to a file (debugging, as WIIKIT_GXTRACE)]=] [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F1 && !e.key.repeat) {
+                uc_pc_graphics_menu(win, S);
+                continue;
+            }
+            // F12: the next frame's GX commands to a file (debugging, as WIIKIT_GXTRACE)]=])
     set(_uc_boot_original "${WIIKIT_RUNTIME}/wiiboot.cpp")
     file(SHA256 "${_uc_boot_original}" _uc_boot_sha)
     if(NOT _uc_boot_sha STREQUAL "7876b88d4c11d268bd8f9c8512c2cc6a703563745cba4b3ff3045c630e61804a")
