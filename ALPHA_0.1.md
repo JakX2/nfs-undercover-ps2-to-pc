@@ -1,0 +1,162 @@
+# Need for Speed: Undercover — unofficial Windows port, Alpha 0.1 candidate
+
+This is a work-in-progress source-based native recompilation of the Wii
+version, not the existing official PC version. Uses the WiiKit static
+PowerPC-to-C++ toolchain and native host runtime. It does not need Dolphin
+to run, but does require a matching original game extraction to build.
+No game executable, original game files, generated C++ or game-derived
+Windows executable are supplied. Do not share those files.
+
+Gameplay baseline: 6800506797d99557a7b8f7b771804b24522ab909.
+WiiKit pin: a60fb598e1e1482be8e674187b088bc5a81cd4f4.
+Release branch: release/alpha-0.1. No final release/tag published yet.
+
+## Supported inputs and environment
+
+- Matching Wii RX9E69 (NTSC-U) revision only. The setup checks exact
+  original DOL and symbolized ELF hashes and the extracted FST hierarchy.
+  Region ID alone is insufficient; PAL/PS2/official PC builds are not supported.
+- Windows x64, OpenGL 4.5-capable GPU and current graphics drivers.
+- MSYS2 CLANG64, native Python 3.11+, Git, Clang, CMake, Ninja, SDL3.
+  Build memory and disk requirements have not been independently measured.
+  Start with four parallel jobs; lower if memory pressure occurs.
+- Separate local workspace outside your existing development build. Use
+  a short ASCII path such as C:/UC-alpha. Back up saves before any migration.
+- Original console fonts and DSP coefficients are not distributed. Existing
+  runtime fallbacks are used when they are absent; accuracy is not guaranteed.
+
+## Install from a fresh directory
+
+1. Install MSYS2 from https://www.msys2.org/ and update it according to
+   the official instructions. Open the **CLANG64** shell and install:
+
+       pacman -S --needed git mingw-w64-clang-x86_64-python mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-ninja mingw-w64-clang-x86_64-sdl3 mingw-w64-clang-x86_64-headers
+
+   The headers package contains GL/glcorearb.h:
+   https://packages.msys2.org/packages/mingw-w64-clang-x86_64-headers
+
+2. From your own matching Wii disc, extract the DATA partition into
+   C:/UC-alpha/disc. Dolphin's disc filesystem extraction is one way
+   to prepare this tree; do not extract just the UPDATE partition or
+   individually unpack the NFS archives. Preserve the original hierarchy:
+
+       C:/UC-alpha/disc/
+         sys/
+           boot.bin
+           bi2.bin
+           apploader.img
+           main.dol
+           fst.bin
+         files/
+           NfsMWRelease.elf
+           NfsMWRelease.dol
+           opening.bnr
+           NFS/
+             ZDIR.BIN
+             ZZDATA0.BIN
+             ZZDATA1.BIN
+             ZZDATA2.BIN
+             ZZDATA3.BIN
+
+   Keep any original TMD, ticket and disc/region metadata in their
+   extraction locations. No placeholder or substituted files.
+
+3. Obtain the project-provided independently drawn
+   undercover_alpha_0.1_artwork.zip and extract it directly into C:/UC-alpha,
+   not a nested folder. It contains five RGBA mip-chain files for the arrow
+   and WASD profiles and a checksum list. The installer verifies each
+   exact size and SHA-256. The artwork is supplied separately during
+   candidate testing; a public release attachment is not yet available.
+
+4. In CLANG64:
+
+       mkdir -p /c/UC-alpha
+       cd /c/UC-alpha
+       git clone --single-branch -b release/alpha-0.1 https://github.com/JakX2/nfs-undercover-ps2-to-pc.git port
+       cd port
+       python research/wiicompiled_undercover/alpha_setup.py --root C:/UC-alpha --check-only
+       python research/wiicompiled_undercover/alpha_setup.py --root C:/UC-alpha --jobs 4
+
+   Do not run these commands against your existing UC-private directory.
+   Setup refuses to overwrite previous setup/build/config/save outputs.
+   It downloads only the pinned open-source WiiKit repository, then
+   compiles the original game locally, discovers audio banks in the
+   original archives, configures the PC feature flags, builds wiiboot
+   and linkcheck, and validates the linkcheck count. Logs stay private
+   under build-work. A failure stops the sequence; inspect the relevant
+   log locally, retain the disc and existing installation, and use a
+   fresh root for another clean attempt. Do not upload generated game
+   files, raw logs or executable.
+
+5. After successful setup, open C:/UC-alpha/Play Undercover.cmd from
+   Explorer. It invokes the launcher and supplies the installed CLANG64
+   runtime directory. Select 16:9 if desired, then Wide or Edge HUD and
+   the keyboard preset. Click Play. Keep MSYS2 installed. You no longer
+   need to enter build commands to launch the installed game.
+
+## Included PC features
+
+Owner-tested Windows gameplay, working audio, race completion and PC
+launcher. Both Arrow and WASD driving presets have matching artwork
+and menu navigation. HUD Edge moves the single-player HUD 64 UI units
+outward and 32 down; Original and Wide remain available. Original
+16:9 game mode, high-resolution EFB rendering, Speedbreaker tint
+toggle, optional motion blur suppression, fullscreen toggle and host
+exit confirmation are present. Original physics/game logic and data are
+used. No claim of complete career, all language/controller combinations,
+or identical rendering/audio on every system.
+
+Controls: Arrow preset uses arrows for driving and WASD for D-pad/menu
+navigation. WASD preset swaps those clusters. Enter accepts, Backspace
+goes back, Space is the original Y action, C changes camera, Escape
+pauses; Tab is an alias of Classic Plus. F1 opens host graphics settings,
+F10 requests exit confirmation, F11 toggles fullscreen. Original
+controller menu art is not automatically device-aware. Keyboard
+preset changes require restart. Dedicated to switch.
+
+## Known limitations and testing checklist
+
+This is an alpha, not a feature-complete release. Performance varies
+by scene, resolution, drivers and CPU. Original district music rules
+remain unchanged. Full-career, save/load, pursuit, all race types,
+audio fidelity, other languages, split-screen, ultrawide and gamepads
+need further testing. Offline audio discovery may miss compressed
+or otherwise unobserved callback banks. No runtime interpreter fallback.
+The translation contains previously reported unresolved switch tables
+and unsupported words; a successful linkcheck is not proof every
+original function executes correctly.
+
+Before a public release:
+- [ ] Fresh Windows build and linkcheck with this exact installer.
+- [ ] Fresh NAND: title, new career, free roam and completing a race.
+- [ ] Save, exit, reload and continue progression.
+- [ ] Both keyboard presets, artwork and menu navigation on a new install.
+- [ ] Edge HUD in a race and pursuit; map/markers stay aligned.
+- [ ] Audio transitions, engine sound and race restart.
+- [ ] Second Windows PC with different hardware and no developer files.
+- [ ] Confirm project license/distribution rights and third-party notices.
+- [ ] Attach only approved source/artwork; no game-derived binaries or data.
+
+Report the port revision (alpha-install.txt), Windows/GPU/CPU, settings,
+steps to reproduce and symptoms. Redact personal paths and never send
+game executables, generated code, saves, bank captures or raw game data.
+
+## Candidate preparation validation
+
+Six original-free setup tests passed locally: artwork integrity,
+non-overwrite, command graph, link count gate, failed process/log
+handling and launch command generation. The committed installer and
+test match the tested blobs. Actual fresh Windows setup and offline
+audio gameplay from this exact configuration remain unverified.
+The artwork ZIP was assembled from the three previously prepared
+PC artwork packs, checked for exactly five expected mip chains and
+verified byte-for-byte against those packs. No new gameplay code or
+performance/audio changes in this branch.
+
+WiiKit is MIT-licensed (Samuele Voltan); the pinned checkout includes
+its license: https://github.com/vs-sr-dev/wiikit/blob/a60fb598e1e1482be8e674187b088bc5a81cd4f4/LICENSE.
+SDL3 and other dependencies are obtained via MSYS2 with their own
+licenses. The project currently has no declared root license; the
+maintainer must review and approve distribution terms. This guide
+does not assign a license to existing code or grant game-data rights.
+Unofficial fan project, not affiliated with Electronic Arts or Nintendo.
