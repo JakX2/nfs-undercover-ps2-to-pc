@@ -1,3 +1,5 @@
+> **Windows Alpha 0.1 release candidate:** [Installation guide and release checklist](ALPHA_0.1.md). This branch preserves the owner-tested native Wii gameplay baseline; the clean installer is still being validated.
+
 # Need for Speed: Undercover (Wii/PS2) → Native PC
 
 **An experimental native Windows PC port of the console version of *Need for Speed: Undercover*, based on the original Wii game.**
