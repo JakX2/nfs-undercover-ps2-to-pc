@@ -13,6 +13,7 @@ struct UcPcSettings {
     int aspect = -1, frames_ahead = 0, input = -1;
     int vsync = 0; // original default: VI paces presentation
     bool racing_pad = false;
+    bool wii_home_menu = false; // PC host: no console system menu by default
 };
 inline UcPcSettings uc_pc_settings;
 inline std::string_view uc_trim(std::string_view s) {
@@ -59,6 +60,9 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
             } else if(k=="vsync") {
                 if(v=="off") c.vsync=0; else if(v=="on") c.vsync=1; else if(v=="adaptive") c.vsync=-1;
                 else throw std::runtime_error("expected off, on or adaptive");
+            } else if(k=="wii_home_menu") {
+                if(v=="on") c.wii_home_menu=true; else if(v=="off") c.wii_home_menu=false;
+                else throw std::runtime_error("expected on or off");
             } else if(k=="gamepad") {
                 if(v=="classic") c.racing_pad=false; else if(v=="pc") c.racing_pad=true;
                 else throw std::runtime_error("expected classic or pc");

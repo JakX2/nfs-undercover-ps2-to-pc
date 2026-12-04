@@ -51,3 +51,18 @@ Next: validate startup settings on Windows, assess native projection and
 frontend assets against the original executable/resources, replace
 actual button artwork and localized Wii-specific text, and provide a
 real PC controls/settings screen rather than treating this INI as final UI.
+
+## Disable the Wii HOME Menu
+
+The supplied keyboard profile leaves HOME unbound. With UC_PC_HOST=ON,
+HOME input is additionally filtered by default (including without a config
+file). The filter runs after keyboard, scripted and SDL gamepad merging,
+for the Remote and all four Classic Controller channels, before the state
+is published. No other buttons, sticks, connection state or trigger values
+are altered. Set wii_home_menu=on in the INI to restore HOME input for
+debugging; add Home = H to a private key profile if keyboard access is needed.
+This only blocks entry through published host input; it does not remove
+or rewrite the original guest HOME Menu or dismiss an already open menu.
+Tab (game pause) and Escape (host pause) remain unchanged. The new parser
+cases and pinned source insertion anchor were checked in source; Windows
+compilation and gameplay validation of this change remain pending.

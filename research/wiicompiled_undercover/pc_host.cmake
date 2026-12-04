@@ -29,6 +29,14 @@ if(UC_PC_HOST)
     }
     int actual_swap=0;
     if (SDL_GL_GetSwapInterval(&actual_swap)) rt_log("UC_PC_HOST swap_interval=%d racing_pad=%d",actual_swap,int(uc_pc_settings.racing_pad));]=])
+    # Filter after all keyboard, script and gamepad sources have merged.
+    _uc_pc_replace(_uc_video [=[    update_rumble();
+    std::lock_guard<std::mutex> lk(pad_mx);]=] [=[    if (!uc_pc_settings.wii_home_menu) {
+        p.buttons &= ~0x8000u; // Remote HOME
+        for (auto& state : c) state.buttons &= ~CL_HOME;
+    }
+    update_rumble();
+    std::lock_guard<std::mutex> lk(pad_mx);]=])
     set(_uc_boot_original "${WIIKIT_RUNTIME}/wiiboot.cpp")
     file(SHA256 "${_uc_boot_original}" _uc_boot_sha)
     if(NOT _uc_boot_sha STREQUAL "7876b88d4c11d268bd8f9c8512c2cc6a703563745cba4b3ff3045c630e61804a")

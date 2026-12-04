@@ -29,7 +29,8 @@ ZR = Q
 ZL = E
 Plus = Tab
 Minus = R
-Home = H
+# HOME is intentionally unbound for PC play.
+Home =
 Up = Up
 Down = Down
 Left = Left
