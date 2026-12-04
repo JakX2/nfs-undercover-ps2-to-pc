@@ -9,7 +9,8 @@ $exe = Join-Path $Root 'build-integrated\wiiboot.exe'
 $disc = Join-Path $Root 'disc'
 $nand = Join-Path $Root 'nand-integrated'
 $symbols = Join-Path $Root 'build-work\generated\symbols.tsv'
-$keys = Join-Path $PSScriptRoot 'undercover_pc_keys.txt'
+$arrowKeys = Join-Path $PSScriptRoot 'undercover_pc_keys.txt'
+$wasdKeys = Join-Path $PSScriptRoot 'undercover_pc_keys_wasd.txt'
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { throw "Missing root: $Root" }
 $lines = if ([IO.File]::Exists($config)) { [IO.File]::ReadAllLines($config) } else { @('scale = 2','window = 1600x900','fullscreen = off','aspect = console','frames_ahead = 2','input = auto','vsync = off','gamepad = classic','wii_home_menu = off','skip_wii_warnings = on') }
 $values = @{}
@@ -21,7 +22,7 @@ foreach ($line in $lines) {
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Need for Speed Undercover - PC launcher'
-$form.ClientSize = New-Object Drawing.Size(520,471)
+$form.ClientSize = New-Object Drawing.Size(520,508)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
@@ -52,9 +53,10 @@ Add-Choice 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 203
 Add-Choice 'motion_blur' 'Motion blur (experimental)' @('on','off') 'on' 240
 Add-Choice 'speedbreaker_tint' 'Speedbreaker tint (experimental)' @('on','off') 'on' 277
 Add-Choice 'hud_position' 'HUD position (16:9 only)' @('original','wide','edge') 'original' 314
+Add-Choice 'keyboard_preset' 'Keyboard driving controls' @('arrows','wasd') 'arrows' 351
 $note = New-Object Windows.Forms.Label
-$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale, HUD position and console aspect require restart. Effect toggles are experimental."
-$note.Location = New-Object Drawing.Point(18,355)
+$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale, HUD, keyboard preset and aspect require restart. Effect toggles are experimental."
+$note.Location = New-Object Drawing.Point(18,392)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
@@ -63,7 +65,7 @@ function Save-Config {
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
@@ -78,7 +80,7 @@ function Save-Config {
         }
         $output.Add($line)
     }
-    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead','motion_blur','speedbreaker_tint','hud_position')) {
+    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead','motion_blur','speedbreaker_tint','hud_position','keyboard_preset')) {
         if (-not $seen.ContainsKey($key)) { $output.Add("$key = $($changes[$key])") }
     }
     $tmp = "$config.$([Guid]::NewGuid().ToString('N')).tmp"
@@ -90,6 +92,17 @@ function Save-Config {
     $script:lines = [IO.File]::ReadAllLines($config)
 }
 function Start-Undercover {
+    $preset = [string]$controls['keyboard_preset'].SelectedItem
+    if ($preset -cnotin @('arrows','wasd')) { throw 'Invalid keyboard preset' }
+    $keys = if ($preset -ceq 'wasd') { $wasdKeys } else { $arrowKeys }
+    if ($preset -ceq 'wasd') {
+        $wasdArt = Join-Path $Root 'undercover_keyboard_wasd.rgba'
+        $wasdPrompts = Join-Path $Root 'undercover_pc_prompts_wasd.rgba'
+        if (-not [IO.File]::Exists($wasdArt) -or (Get-Item -LiteralPath $wasdArt).Length -ne 349524 -or
+            -not [IO.File]::Exists($wasdPrompts) -or (Get-Item -LiteralPath $wasdPrompts).Length -ne 49140) {
+            throw 'WASD artwork missing or invalid. Extract undercover_wasd_art.zip into the game root, or select arrows.'
+        }
+    }
     foreach ($path in @($exe,$disc,$nand,$symbols,$keys)) { if (-not (Test-Path -LiteralPath $path)) { throw "Missing: $path" } }
     Save-Config
     $psi = New-Object Diagnostics.ProcessStartInfo
@@ -99,12 +112,17 @@ function Start-Undercover {
     $psi.Arguments = ('"{0}" --config "{1}" --nand "{2}" --symbols "{3}" --keys "{4}"' -f $disc,$config,$nand,$symbols,$keys)
     foreach ($key in @('UC_CLASSIC_CONTROLLER','UC_PC_FRONTEND','UC_PC_CONTROL_TEXT','UC_PC_AUTOSAVE_NOTICE','UC_GX_SNAPSHOTS','UC_EFB_GATHER','UC_GL_STATE_CACHE','UC_GX_PARSER_CACHE','UC_GX_RECORDS','UC_GX_FIFO_BULK')) { $psi.EnvironmentVariables[$key] = '1' }
     foreach ($key in @('UC_PC_CONTROL_ART','UC_PC_BACKSPACE_ART','UC_PC_PROMPT_ART','UC_PC_AUTOSAVE_ART')) { $psi.EnvironmentVariables.Remove($key) }
-    foreach ($file in @('undercover_keyboard_v4.rgba','undercover_keyboard_v3.rgba')) {
-        $path = Join-Path $Root $file
-        if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 349524) { $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $path; break }
+    if ($preset -ceq 'wasd') {
+        $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $wasdArt
+        $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $wasdPrompts
+    } else {
+        foreach ($file in @('undercover_keyboard_v4.rgba','undercover_keyboard_v3.rgba')) {
+            $path = Join-Path $Root $file
+            if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 349524) { $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $path; break }
+        }
+        $path = Join-Path $Root 'undercover_pc_prompts.rgba'
+        if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -in @(27300,43680,49140)) { $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $path }
     }
-    $path = Join-Path $Root 'undercover_pc_prompts.rgba'
-    if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -in @(27300,43680,49140)) { $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $path }
     $path = Join-Path $Root 'undercover_backspace.rgba'
     if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 5460) { $psi.EnvironmentVariables['UC_PC_BACKSPACE_ART'] = $path }
     if ($RuntimeBin) {
@@ -115,13 +133,13 @@ function Start-Undercover {
 }
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,421)
+$save.Location = New-Object Drawing.Point(235,458)
 $save.Size = New-Object Drawing.Size(125,34)
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,421)
+$play.Location = New-Object Drawing.Point(372,458)
 $play.Size = New-Object Drawing.Size(125,34)
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)
