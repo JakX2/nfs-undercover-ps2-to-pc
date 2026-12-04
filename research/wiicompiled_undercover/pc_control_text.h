@@ -56,6 +56,15 @@ inline bool uc_pc_frontend_enabled() {
     }();
     return enabled;
 }
+// Separate opt-in: the owner supplies the replacement introduction artwork.
+inline bool uc_pc_autosave_notice_enabled() {
+    static const bool enabled = [] {
+        const char* notice = std::getenv("UC_PC_AUTOSAVE_NOTICE");
+        const char* art = std::getenv("UC_PC_AUTOSAVE_ART");
+        return uc_pc_frontend_enabled() && notice && std::strcmp(notice,"1")==0 && art && *art;
+    }();
+    return enabled;
+}
 template<class Read16>
 inline bool uc_pc_text_equals(uint32_t output, const char* text, Read16 read16) {
     for (uint32_t i=0; i<1024; ++i) {
@@ -76,6 +85,12 @@ inline bool uc_pc_frontend_text_apply(uint32_t object, uint32_t output,
         label = "Press Enter to Continue";
     else if (uc_pc_text_equals(output,"Loading. Please do not touch the Power Button or RESET.",read16))
         label = "Loading. Please do not reset or switch off your computer.";
+    // These two language hashes are referenced by the original Loading.fng.
+    // The top text also has a baked English version with a trailing period.
+    else if (uc_pc_autosave_notice_enabled() && read32(object+100)==0x6beb01e7u)
+        label = "Need for Speed Undercover uses an Autosave feature.";
+    else if (uc_pc_autosave_notice_enabled() && read32(object+100)==0xef9bea80u)
+        label = "When Autosave is enabled, game progress and settings are saved automatically. Do not close the game or switch off your computer while saving. Press Tab to continue.";
     if (!label) return false;
     for (uint32_t i=0;;++i) {
         const auto ch = static_cast<unsigned char>(label[i]);
