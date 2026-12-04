@@ -45,56 +45,71 @@ const std::vector<uint8_t>& uc_control_art(int w, int h) {
     return empty;
 }
 
+const std::vector<uint8_t>& uc_prompt_pack() {
+    static const auto pack = [] {
+        const char* classic = std::getenv("UC_CLASSIC_CONTROLLER");
+        if (!classic || std::strcmp(classic,"1")!=0) return std::vector<uint8_t>{};
+        return uc_load_control_art("UC_PC_PROMPT_ART", uc_prompt_size);
+    }();
+    return pack;
+}
+
 int uc_control_levels(int w, int h) {
     return w == 512 && h == 128 ? 10 : w == 256 && h == 256 ? 9 : w == 32 && h == 32 ? 6 : 0;
 }
 
-bool uc_control_match(const uint8_t* pixels, int w, int h) {
-    if (!uc_control_levels(w,h)) return false;
-    uint64_t hash = 0xcbf29ce484222325ULL;
-    for (size_t i = 0; i < (size_t)w * h * 4; ++i) {
-        hash ^= pixels[i];
-        hash *= 0x100000001b3ULL;
+bool uc_control_art_enabled(int w, int h) {
+    return !uc_control_art(w,h).empty() ||
+           (w == 32 && h == 32 && !uc_prompt_pack().empty());
+}
+
+const uint8_t* uc_control_select(const uint8_t* pixels, int w, int h) {
+    if (!uc_control_levels(w,h) || !uc_control_art_enabled(w,h)) return nullptr;
+    const uint64_t hash = uc_art_hash(pixels,(size_t)w*h*4);
+    if (w == 32 && h == 32) {
+        const auto& pack = uc_prompt_pack();
+        if (const auto* art = uc_prompt_select(pack.data(),pack.size(),w,h,hash)) return art;
     }
-    return hash == (w == 512 ? 0xe3a992aa8aa069ddULL : w == 256 ? 0xbc1b2ac103088bcaULL : 0xe19f0b7db7912c4dULL);
+    const auto& art = uc_control_art(w,h);
+    if (art.empty()) return nullptr;
+    const uint64_t expected = w == 512 ? 0xe3a992aa8aa069ddULL :
+                              w == 256 ? 0xbc1b2ac103088bcaULL : 0xe19f0b7db7912c4dULL;
+    return hash == expected ? art.data() : nullptr;
 }
 
 // Explicit owner-local test: read the actual GPU texture, just as F9 did.
 void uc_control_apply_live() {
-    if (uc_control_art(256,256).empty() && uc_control_art(32,32).empty() && uc_control_art(512,128).empty()) {
+    if (!uc_control_art_enabled(256,256) && !uc_control_art_enabled(32,32) &&
+        !uc_control_art_enabled(512,128)) {
         rt_log("UC_CONTROL_ART F8: no valid replacement; check environment and file");
         return;
     }
     std::vector<uint8_t> pixels(256u*256u*4u);
-    size_t scanned = 0, matched = 0, already = 0;
+    size_t scanned = 0, matched = 0;
     for (auto& entry : texs) {
         const Tex& t = entry.second;
         if (!t.name || t.levels < 1 || t.levels > uc_control_levels(t.w,t.h)) continue;
-        const auto& art = uc_control_art(t.w,t.h);
-        if (art.empty()) continue;
+        if (!uc_control_art_enabled(t.w,t.h)) continue;
         if (scanned >= 1024) break;
         ++scanned;
         const size_t bytes = (size_t)t.w * t.h * 4;
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
         glGetTextureImage(t.name, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                           (GLsizei)bytes, pixels.data());
-        if (std::memcmp(pixels.data(), art.data(), bytes) == 0) {
-            ++already;
-            continue;
-        }
-        if (!uc_control_match(pixels.data(),t.w,t.h)) continue;
+        const auto* art = uc_control_select(pixels.data(),t.w,t.h);
+        if (!art) continue;
         size_t off = 0;
         for (int l = 0; l < t.levels; ++l) {
             const int w = std::max(1, t.w >> l), h = std::max(1, t.h >> l);
             glTextureSubImage2D(t.name, l, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE,
-                                art.data() + off);
+                                art + off);
             off += (size_t)w * h * 4;
         }
         ++matched;
         rt_log("UC_CONTROL_ART F8: matched live id=%08X size=%dx%d levels=%d", entry.first, t.w,t.h,t.levels);
     }
-    rt_log("UC_CONTROL_ART F8: scanned=%zu matched=%zu already=%zu%s",
-           scanned, matched, already, scanned == 1024 ? " (scan limit)" : "");
+    rt_log("UC_CONTROL_ART F8: scanned=%zu matched=%zu%s",
+           scanned, matched, scanned == 1024 ? " (scan limit)" : "");
 }
 
 void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
@@ -105,10 +120,11 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
         message(FATAL_ERROR "Control override upload anchor missing")
     endif()
     string(REPLACE "${_uc_override_upload}" [=[            ensure_tex(t, w, h, levels);
-            const auto& art = uc_control_art(w,h);
-            const bool replace = !art.empty() &&
-                levels >= 1 && levels <= uc_control_levels(w,h) &&
-                (size_t)(end - p) >= (size_t)w*h*4 && uc_control_match(p,w,h);
+            const uint8_t* art = nullptr;
+            if (levels >= 1 && levels <= uc_control_levels(w,h) &&
+                (size_t)(end - p) >= (size_t)w*h*4)
+                art = uc_control_select(p,w,h);
+            const bool replace = art != nullptr;
             size_t art_offset = 0;
             if (replace) rt_log("UC_CONTROL_ART matched texture id=%08X levels=%d", id, levels);
             for (int l = 0; l < levels; ++l) {]=] _uc_video "${_uc_video}")
@@ -119,7 +135,7 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
         message(FATAL_ERROR "Control override pixel anchor missing")
     endif()
     string(REPLACE "${_uc_override_pixels}" [=[                glTextureSubImage2D(t.name, l, 0, 0, lw, lh, GL_RGBA, GL_UNSIGNED_BYTE,
-                                    replace ? art.data() + art_offset : p);
+                                    replace ? art + art_offset : p);
                 const size_t level_bytes = (size_t)lw * lh * 4;
                 art_offset += level_bytes;
                 p += level_bytes;]=] _uc_video "${_uc_video}")
@@ -131,5 +147,6 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
     string(REPLACE "${_uc_override_f8}" [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F8 && !e.key.repeat)
                 uc_control_apply_live();
             if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F12 && !e.key.repeat)]=] _uc_video "${_uc_video}")
-    message(STATUS "UC_PC_CONTROL_OVERRIDE enabled (private UC_PC_CONTROL_ART / UC_PC_BACKSPACE_ART, F8 live test)")
+    string(PREPEND _uc_video "#include \"pc_prompt_art.h\"\n")
+    message(STATUS "UC_PC_CONTROL_OVERRIDE enabled (private artwork and UC_PC_PROMPT_ART, F8 live test)")
 endif()
