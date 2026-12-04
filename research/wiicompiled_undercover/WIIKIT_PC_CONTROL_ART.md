@@ -283,3 +283,39 @@ text override. Input bindings and image suppression are unchanged.
 The regression test expectations were updated; this small revision has
 not been compiled or run on Windows. Enter dismissal was not explicitly
 confirmed by the screenshot.
+
+## Five-button keyboard artwork pack
+
+UC_PC_CONTROL_OVERRIDE=ON now additionally accepts UC_PC_PROMPT_ART
+in Classic Controller mode. The local binary pack is exactly 27300
+bytes: five consecutive full 32x32 RGBA8 mip chains (5460 bytes each)
+in A, B, X, Y, Plus order. The independently drawn keycaps read ENT,
+BSP, X, SPC and ESC, reflecting the shipped keyboard profile. Alt
+and Tab remain alternate keys for X and Plus respectively. All five
+source fingerprints were recomputed from the earlier private ZIP
+captures; their sizes and CRC32 values matched the corresponding
+entries of the owner RAR (RAR decompression backend unavailable).
+The selector uses dimensions and FNV-1a, not transient texture IDs.
+Unmatched images, including the unclassified circular mask and
+Nintendo logo, are untouched. The pack supersedes the older standalone
+Backspace image only for matching B content; without the pack, existing
+artwork behavior is retained. The F8 live diagnostic is supported.
+Omit UC_PC_PROMPT_ART and restart to restore earlier behavior.
+
+This is an explicit keyboard-presentation experiment, NOT per-package
+or active-device-aware. It replaces shared button textures wherever
+their exact contents occur. For the shipped profile the keycaps denote
+physical keys, not action names. Custom bindings and gamepad play can
+make the displayed keys misleading; disable the pack in those cases.
+In particular, Plus may also accept a screen; Tab is an alternate.
+No changes to input mappings or original game archives. The prior
+autosave cleanup remains independent.
+
+Validation: generated pack size and ZIP integrity checked locally;
+selector C++17 warning-clean build and ASan/UBSan tests passed for all
+five offsets, unknown hash, wrong dimensions, null data, short/long
+pack, and FNV test vector. Committed header and test blob identities
+match the locally tested sources. Renderer integration source-checked;
+actual Windows compilation, visual clarity, performance and shared
+menu contexts need owner testing. No captured proprietary images were
+committed.
