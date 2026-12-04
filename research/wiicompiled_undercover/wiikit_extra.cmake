@@ -20,3 +20,5 @@ if(UC_AEMS_NATIVE_DIR)
     set_property(TARGET wiikit_core PROPERTY SOURCES "${core_sources}")
     target_sources(wiikit_core PRIVATE "${UC_AEMS_NATIVE_DIR}/core_aems.cpp" "${UC_AEMS_NATIVE_DIR}/aems_native.cpp")
 endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/dsp_restart.cmake")
