@@ -56,14 +56,50 @@ inline bool uc_pc_frontend_enabled() {
     }();
     return enabled;
 }
-// Separate opt-in: the owner supplies the replacement introduction artwork.
+// Separate opt-in: presentation only; no replacement art required.
 inline bool uc_pc_autosave_notice_enabled() {
     static const bool enabled = [] {
         const char* notice = std::getenv("UC_PC_AUTOSAVE_NOTICE");
-        const char* art = std::getenv("UC_PC_AUTOSAVE_ART");
-        return uc_pc_frontend_enabled() && notice && std::strcmp(notice,"1")==0 && art && *art;
+        return uc_pc_frontend_enabled() && notice && std::strcmp(notice,"1")==0;
     }();
     return enabled;
+}
+// Read-only bounded equivalent of cFEng::FindPackageWithControl for RX9E69.
+// Only the original Loading.fng can activate the notice-specific changes.
+template<class Read32, class Read8>
+inline bool uc_pc_loading_in_control(Read32 read32, Read8 read8) {
+    auto valid = [](uint32_t a, uint32_t n) {
+        return !(a & 3u) && uc_pc_control_ram(a,n);
+    };
+    const uint32_t eng = read32(0x8070ba10u);
+    if (!valid(eng,4)) return false;
+    const uint32_t engine = read32(eng);
+    if (!valid(engine,228)) return false;
+    uint32_t node = read32(engine+224u);
+    for (unsigned i=0; node && i<128; ++i) {
+        if (!valid(node,36)) return false;
+        if (read32(node+32u)) {
+            const uint32_t name = read32(node+12u);
+            constexpr char expected[] = "Loading.fng";
+            if (!uc_pc_control_ram(name,sizeof(expected))) return false;
+            for (unsigned j=0;j<sizeof(expected);++j)
+                if (read8(name+j)!=static_cast<uint8_t>(expected[j])) return false;
+            return true;
+        }
+        node = read32(node+4u);
+    }
+    return false;
+}
+inline bool uc_pc_intro_text_candidate(uint32_t object, uint32_t language) {
+    return (object==0x94af4029u && (language==0x6beb01e7u || language==0xef9bea80u)) ||
+           ((object==0xfedb0137u || object==0x0a6d8aa9u) && language==0x159d2f37u);
+}
+template<class Read32>
+inline bool uc_pc_intro_image_candidate(uint32_t object, Read32 read32) {
+    if ((object&3u) || !uc_pc_control_ram(object,28) || read32(object+24u)!=1u)
+        return false;
+    const uint32_t hash=read32(object+16u);
+    return hash==0x473b65e5u || hash==0x072ae3c9u;
 }
 template<class Read16>
 inline bool uc_pc_text_equals(uint32_t output, const char* text, Read16 read16) {
@@ -76,7 +112,8 @@ inline bool uc_pc_text_equals(uint32_t output, const char* text, Read16 read16) 
 }
 template<class Read32, class Read16, class Write16>
 inline bool uc_pc_frontend_text_apply(uint32_t object, uint32_t output,
-                                      Read32 read32, Read16 read16, Write16 write16) {
+                                      Read32 read32, Read16 read16, Write16 write16,
+                                      bool loading_active = false) {
     if ((object & 3u) || (output & 1u) || !uc_pc_control_ram(object,104) ||
         !uc_pc_control_ram(output,2048) || read32(object+24)!=2u) return false;
     const char* label = nullptr;
@@ -85,12 +122,16 @@ inline bool uc_pc_frontend_text_apply(uint32_t object, uint32_t output,
         label = "Press Enter to Continue";
     else if (uc_pc_text_equals(output,"Loading. Please do not touch the Power Button or RESET.",read16))
         label = "Loading. Please do not reset or switch off your computer.";
-    // These two language hashes are referenced by the original Loading.fng.
-    // The top text also has a baked English version with a trailing period.
-    else if (uc_pc_autosave_notice_enabled() && read32(object+100)==0x6beb01e7u)
-        label = "Need for Speed Undercover uses an Autosave feature.";
-    else if (uc_pc_autosave_notice_enabled() && read32(object+100)==0xef9bea80u)
-        label = "When Autosave is enabled, game progress and settings are saved automatically. Do not close the game or switch off your computer while saving. Press Tab to continue.";
+    else if (loading_active && uc_pc_autosave_notice_enabled() &&
+             uc_pc_intro_text_candidate(read32(object+16),read32(object+100))) {
+        const auto language = read32(object+100);
+        if (language==0x6beb01e7u)
+            label = "Need for Speed Undercover uses an Autosave feature.";
+        else if (language==0xef9bea80u)
+            label = "When Autosave is enabled, game progress and settings are saved automatically. Do not close the game or switch off your computer while saving.";
+        else if (uc_pc_text_equals(output,"Accept",read16))
+            label = "Enter";
+    }
     if (!label) return false;
     for (uint32_t i=0;;++i) {
         const auto ch = static_cast<unsigned char>(label[i]);
