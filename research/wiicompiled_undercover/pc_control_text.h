@@ -45,3 +45,42 @@ inline bool uc_pc_control_text_enabled() {
     }();
     return enabled;
 }
+
+// Only exact rendered English messages are replaced; do not touch the
+// shared language table or any loading/saving state.
+inline bool uc_pc_frontend_enabled() {
+    static const bool enabled = [] {
+        const char* pc = std::getenv("UC_PC_FRONTEND");
+        const char* classic = std::getenv("UC_CLASSIC_CONTROLLER");
+        return pc && std::strcmp(pc,"1")==0 && classic && std::strcmp(classic,"1")==0;
+    }();
+    return enabled;
+}
+template<class Read16>
+inline bool uc_pc_text_equals(uint32_t output, const char* text, Read16 read16) {
+    for (uint32_t i=0; i<1024; ++i) {
+        const auto ch = static_cast<unsigned char>(text[i]);
+        if (read16(output+2*i) != ch) return false;
+        if (!ch) return true;
+    }
+    return false;
+}
+template<class Read32, class Read16, class Write16>
+inline bool uc_pc_frontend_text_apply(uint32_t object, uint32_t output,
+                                      Read32 read32, Read16 read16, Write16 write16) {
+    if ((object & 3u) || (output & 1u) || !uc_pc_control_ram(object,104) ||
+        !uc_pc_control_ram(output,2048) || read32(object+24)!=2u) return false;
+    const char* label = nullptr;
+    if (read32(object+100)==0x5dd496d8u &&
+        uc_pc_text_equals(output,"Press the A Button to continue",read16))
+        label = "Press Enter to Continue";
+    else if (uc_pc_text_equals(output,"Loading. Please do not touch the Power Button or RESET.",read16))
+        label = "Loading. Please do not reset or switch off your computer.";
+    if (!label) return false;
+    for (uint32_t i=0;;++i) {
+        const auto ch = static_cast<unsigned char>(label[i]);
+        write16(output+2*i,static_cast<uint16_t>(ch));
+        if (!ch) break;
+    }
+    return true;
+}
