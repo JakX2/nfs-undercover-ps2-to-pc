@@ -1,0 +1,29 @@
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+inline constexpr std::size_t uc_prompt_stride = 5460;
+inline constexpr std::size_t uc_prompt_count = 5;
+inline constexpr std::size_t uc_prompt_size = uc_prompt_stride * uc_prompt_count;
+inline constexpr uint64_t uc_prompt_hashes[uc_prompt_count] = {
+    0xf07eda6cb91acfd4ULL, // Classic A: Enter
+    0xe19f0b7db7912c4dULL, // Classic B: Backspace
+    0xbf33733a4c917a1fULL, // Classic X: X (Alt alias)
+    0x71a2059fff64f27aULL, // Classic Y: Space
+    0xeea435121c970854ULL  // Plus: Escape (Tab alias)
+};
+inline uint64_t uc_art_hash(const uint8_t* pixels, std::size_t size) {
+    uint64_t hash = 0xcbf29ce484222325ULL;
+    for (std::size_t i=0; i<size; ++i) {
+        hash ^= pixels[i];
+        hash *= 0x100000001b3ULL;
+    }
+    return hash;
+}
+inline const uint8_t* uc_prompt_select(const uint8_t* data, std::size_t size,
+                                      int w, int h, uint64_t hash) {
+    if (!data || size != uc_prompt_size || w != 32 || h != 32) return nullptr;
+    for (std::size_t i=0; i<uc_prompt_count; ++i)
+        if (hash == uc_prompt_hashes[i]) return data + i * uc_prompt_stride;
+    return nullptr;
+}
