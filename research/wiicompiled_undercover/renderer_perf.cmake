@@ -1,0 +1,49 @@
+# Optional, pinned renderer changes; preserve the reference configuration.
+option(UC_RENDERER_PERF "Allocation-free shader lookup and extended readback profiling" OFF)
+if(UC_RENDERER_PERF)
+    set(_uc_video_original "${WIIKIT_RUNTIME}/video.cpp")
+    file(SHA256 "${_uc_video_original}" _uc_video_sha)
+    if(NOT _uc_video_sha STREQUAL "ccd0efea9b1cd75cfba5bb506ecc664ffa0d7e8ec0467ec2002de10477aaa905")
+        message(FATAL_ERROR "Unexpected WiiKit video.cpp identity; review renderer patch")
+    endif()
+    file(READ "${_uc_video_original}" _uc_video)
+    string(REPLACE [=[#include "video.h"]=] [=[#include "video.h"
+#include "renderer_shader_key.h"]=] _uc_video "${_uc_video}")
+    string(REPLACE [=[std::unordered_map<std::string, GLuint> programs;]=] [=[std::unordered_map<std::string, GLuint, UcShaderKeyHash, std::equal_to<>> programs;]=] _uc_video "${_uc_video}")
+    string(REPLACE [=[    std::string key = gx_shader_key(bp, xf, vflags);]=] [=[    const UcShaderKey key_storage(bp, xf, vflags);
+    const std::string_view key = key_storage.view();]=] _uc_video "${_uc_video}")
+    string(REPLACE [=[programs.emplace(std::move(key),]=] [=[programs.emplace(std::string(key),]=] _uc_video "${_uc_video}")
+    # The renderer already times record execution and presentation. Readbacks
+    # run outside those scopes: measure them separately, including GPU waits.
+    string(REPLACE [=[bool dump_ps = false;]=] [=[uint64_t uc_readback_ns = 0, uc_readback_count = 0, uc_copy_ns = 0, uc_copy_count = 0;
+bool dump_ps = false;]=] _uc_video "${_uc_video}")
+    string(REPLACE [=[            if (c.readback) { if (c.copy) copy_readback(c.copy); else efb_readback(); busy = true; continue; }]=] [=[            if (c.readback) {
+                auto tr = Clock::now();
+                if (c.copy) copy_readback(c.copy); else efb_readback();
+                if (g_vperf_on) {
+                    auto ns = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - tr).count();
+                    if (c.copy) { uc_copy_ns += ns; ++uc_copy_count; }
+                    else { uc_readback_ns += ns; ++uc_readback_count; }
+                }
+                busy = true; continue;
+            }]=] _uc_video "${_uc_video}")
+    string(REPLACE [=[            frames_then = cnt.frames;]=] [=[            if (g_vperf_on) {
+                rt_log("UC_RENDER_PERF frames=%llu interval_ms=%.3f efb_count=%llu efb_ms=%.3f copy_count=%llu copy_ms=%.3f",
+                       (unsigned long long)(cnt.frames - frames_then), 1000.0 * s,
+                       (unsigned long long)uc_readback_count, uc_readback_ns / 1e6,
+                       (unsigned long long)uc_copy_count, uc_copy_ns / 1e6);
+                uc_readback_ns = uc_readback_count = uc_copy_ns = uc_copy_count = 0;
+            }
+            frames_then = cnt.frames;]=] _uc_video "${_uc_video}")
+    set(_uc_video_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_video_perf.cpp")
+    file(CONFIGURE OUTPUT "${_uc_video_generated}" CONTENT "${_uc_video}" @ONLY)
+    get_target_property(_uc_video_sources wiikit_hw SOURCES)
+    if(NOT _uc_video_original IN_LIST _uc_video_sources)
+        message(FATAL_ERROR "Unexpected WiiKit video source layout")
+    endif()
+    list(REMOVE_ITEM _uc_video_sources "${_uc_video_original}")
+    set_property(TARGET wiikit_hw PROPERTY SOURCES "${_uc_video_sources}")
+    target_sources(wiikit_hw PRIVATE "${_uc_video_generated}")
+    target_include_directories(wiikit_hw PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
+    message(STATUS "UC_RENDERER_PERF: enabled (same shaders, extended timing)")
+endif()
