@@ -111,3 +111,42 @@ identify FNG objects/action semantics or use appropriate input-context
 routing. Preserve the Nintendo logo and unclassified mask unless
 there is a specific verified reason to alter them. No original images
 or proprietary archives were added to Git.
+
+## Native text override experiment
+
+Private analysis of the verified RX9E69 ELF and decompressed
+FeControllerConfig_Rev.fng identified separate text objects for Classic
+A (ef3ef121) and B (ef3ef122). SetupPlatSpecificLabels assigns their
+pedal localization hashes d8af6485 and c1c92f0f respectively; the actual
+pedal shoulder objects have different hashes. Runtime FEObject fields
++16 (object hash), +24 (type) and FEString +100 (localization hash) were
+checked against the original functions. FeControllerConfig::mInstance
+is at 8070ba9c and its constructor establishes it.
+
+Opt-in UC_PC_CONTROL_TEXT=ON patches only the verified original
+RenderString callsite 801b3cc0 (return PC 801b3cc4) after GetStringToRender.
+Original RenderString supplies r28 as the FEString and SP+216 as a
+1024-wide-character buffer. The helper substitutes Accept or Back in
+this temporary buffer only after checking the active instance, object
+type, both hashes, address bounds and alignment. No localization
+archive, FE object data, binding, or game executable is modified.
+The original glyph and cache construction path is retained.
+
+Enable at launch with UC_PC_CONTROL_TEXT=1, UC_CLASSIC_CONTROLLER=1
+and the existing UC_PC_CONTROL_ART path. This is an explicit keyboard
+prototype; the new literal labels are English regardless of the selected
+game language, and the override is not yet input-device-aware. The
+art path must point to a valid local keyboard panel. Unsetting
+UC_PC_CONTROL_TEXT and restarting restores original labels. The unused
+label and all original callout geometry remain unchanged.
+
+Validation: standalone helper test compiled and ran with Clang C++17
+-O2 -Wall -Wextra -Werror and ASan/UBSan at -O1; both positive
+mappings, mismatched hashes/type, inactive screen, alignment and
+RAM boundary cases passed. The CMake transformation configured and
+compiled a synthetic translated shard, and rejected an altered
+callsite. The three committed source blobs match the locally tested
+files. The expected translation anchor was derived from the pinned
+WiiKit emitter and original verified ELF. The full actual translated
+shard and Windows gameplay are not yet tested. No proprietary
+translated sources or assets were published.
