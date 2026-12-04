@@ -47,12 +47,26 @@ if(UC_PC_CONTROL_TEXT)
     # Original RenderString saves FEString in r28 and passes SP+216 and
     # a capacity of 1024 to GetStringToRender. Its call preserves r28/SP.
     string(REPLACE "${_uc_text_call}" [=[    c.lr = 0x801B3CC4u; f_801B3E4C(c);
-    if (uc_pc_control_text_enabled()) {
+    if (uc_pc_control_text_enabled() || uc_pc_frontend_enabled()) {
         const uint32_t sp = c.r[1];
         if (uc_pc_control_ram(sp, 2320u)) {
-            const bool changed = uc_pc_control_text_apply(c.r[28], sp+216u,
+            const bool changed = uc_pc_control_text_enabled() &&
+                uc_pc_control_text_apply(c.r[28], sp+216u,
                 [](uint32_t a) { return ld32(a); },
                 [](uint32_t a, uint16_t v) { st16(a,v); });
+            const bool frontend_changed = uc_pc_frontend_enabled() &&
+                uc_pc_frontend_text_apply(c.r[28], sp+216u,
+                    [](uint32_t a) { return ld32(a); },
+                    [](uint32_t a) { return ld16(a); },
+                    [](uint32_t a, uint16_t v) { st16(a,v); });
+            if (frontend_changed) {
+                static unsigned notices = 0;
+                if (notices < 8) {
+                    ++notices;
+                    std::fprintf(stderr, "UC_FRONTEND_TEXT patched object=%08X\n",
+                                 (unsigned)ld32(c.r[28]+16u));
+                }
+            }
             if (changed) {
                 static unsigned notices = 0;
                 if (notices < 8) {
