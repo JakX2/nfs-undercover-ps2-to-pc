@@ -1,0 +1,107 @@
+# PS2 graphics fixes compared with RX9E69 Wii (2026-12-04)
+
+## Identity and provenance
+
+PeterDelta's patch collection:
+https://github.com/PeterDelta/PCSX2/blob/main/patches/SLUS-21801_7029F4DB.pnach
+(blob e545ea168bfc17003baf60adc36db02ca72094a8).
+
+Private owner-supplied executable identities:
+- SLUS_218.01: SHA256 6c53252622348ee5981685420a27e6914e02757e739945f583940b8c35814646.
+  XOR of all little-endian 32-bit file words = 7029F4DB (PCSX2 game CRC;
+  not conventional CRC32). ELF32 MIPS. File load address 00100000,
+  offset 1000.
+- NfsMWRelease.elf: SHA256 fd9681f2b06e961667bcad2eea6aaf6c762e0f30d666376d1ebb5f2946455ab0.
+  ELF32 big-endian PPC with original symbols and relocation records.
+  No original executable or translated game code published.
+
+| PS2 patch | EE address | Original | Replacement |
+|---|---|---|---|
+| 16:9 cropping | 006533b0 | 3f59999a (0.85f) | 3f400000 (0.75f) |
+| Remove blur | 0065ca7c | 00000001 | 00000000 |
+| Disable speed effect | 0043a8c0 | 10a0003c | 14a0003c |
+
+The last patch inverts a conditional branch in a routine copying a
+92-byte record. It is not a verified equivalent of any Wii shader
+switch. Do not blindly transplant these addresses or values.
+
+## Wii native aspect behavior
+
+The pinned WiiKit wiiboot passes explicit aspect through SYSCONF,
+and sysconf_prepare sets VideoOptions.widescreen for host presentation.
+The original game also reads SCGetAspectRatio (805310f4):
+- eIsWidescreen (8035e44c) caches the result.
+- __InitRenderMode (8016eb30) chooses the original render-mode data.
+  At 8016eb9c it reads the aspect; at 8016ebb4 stores bWiiUserWidescreen.
+  Its mode selection uses distinct 12-byte parameter records at
+  8058a458 and 8058a464 (first float approximately 0.95 and 1.27).
+- CreateViewMatricies (8016b4ec) uses render-mode and target-dependent
+  aspect calculations, then builds two perspective matrices via
+  C_MTXPerspective (8051c670).
+- eRecalculateOthographicProjection (8016f498) has separate frontend
+  widths; FEngHud::SetWideScreenMode (802000c0) sends package messages
+  and invokes Minimap::AdjustForWidescreen or AreaMap equivalent.
+- DALOptions::GetWidescreen calls eIsWidescreen.
+
+Thus the existing 16:9 option activates original game logic as well
+as the host's output aspect. It is not merely stretching a 4:3 image.
+Whether original cropping, menu proportions or vertical FOV require
+additional PC corrections still needs comparative screenshots. Do not
+claim a verified Hor+ conversion or ultrawide support. Compare 4:3
+and 16:9 at the same camera/location, separately assess circular HUD
+elements, menus and vertical framing. SYSCONF override persists to
+the owner-local NAND; select 16:9 explicitly to return to that mode.
+The console option retains current SYSCONF.
+
+The Wii 0.85f constant at 8070f39c is referenced by eDisplaySafezone
+(8016e5dc), not established as the PS2 cropping equivalent. That
+routine's initial guard reads TweakShowSafezone at 8070b728, a BSS byte
+(initial zero). Only one static relocation references it. It is a
+candidate to inspect, not proof it draws the owner's visible screen
+border. No safezone or widescreen patch is applied.
+
+## Implemented: optional original motion blur pass suppression
+
+Wii eMotionBlurEffect (80171804) loads DrawSmear at 80171870
+(80707448; initial integer 2). The function already returns 0 when
+the value is not 2. One direct BL call was found in the complete
+.text scan, at 8016a894 in eDisplayFrame, with the result unused.
+
+pc_effects.cmake locates the translated owner and unique original
+DrawSmear load inside the exact function boundary. With UC_PC_HOST=ON
+it applies uc_pc_smear_mode to the loaded register only. No write to
+guest memory or original graphics global; no replacement shader or
+gameplay state modification. On preserves all original values. Off
+selects the game's existing return-0 path. This suppresses the
+entire identified motion-blur pass, not just Speedbreaker. Other
+postprocessing or speed effects may remain.
+
+The atomic host setting is initialized by the motion_blur INI
+setting (on by default, accepts on/off only). F1 can toggle it at
+runtime; no persistent write by the dialog. Changes apply at the next
+motion-blur invocation; queued frames can delay visibility and an
+off/on transition could expose stale effect history. Launcher edits
+the INI and retains other settings. F11 remains the fullscreen
+shortcut. F1 now displays actual EFB dimensions and offers motion
+blur rather than a redundant fullscreen button.
+
+Validation:
+- Exact ELF identities, PS2 game CRC, original patch words, Wii
+  symbol/relocation records, original guard, and direct caller checked.
+- Clang C++17 ASan/UBSan tests passed for the exact committed
+  pc_effects.h and test_pc_effects.cpp (on/off and restoration).
+- Exact committed CMake patch configured and built a synthetic
+  translated owner; cross-translation-unit toggling passed;
+  deliberately altered load anchor rejected.
+- Exact committed pc_settings.h passed local sanitizer parser tests
+  (default, on/off, invalid, duplicate, empty).
+- Exact committed graphics header passed mock SDL sanitizer tests
+  covering blur toggle, window resize, VSync and cancellation.
+- Full Windows compilation, actual visual effectiveness, on/off
+  restoration artifacts, performance and updated launcher behavior
+  remain unverified. No claim that the PS2 speed effect or proper
+  widescreen cropping patch has been ported.
+
+Owner's previous launcher and F1 screenshots establish that their
+initial versions open and the game renders. All new changes should
+be tested in the existing Windows build before alpha release.
