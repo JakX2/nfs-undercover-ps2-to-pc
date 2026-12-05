@@ -132,3 +132,14 @@ highlighted. This verifies visible menu-entry restoration after
 frontend reconstruction. Opening the entry, customization behavior,
 save effects and disabling/reconstructing the menu remain unverified.
 No runtime changes in this documentation update.
+
+### Windows debug customization screen confirmation (2026-12-05)
+
+Owner entered Car(debug) and supplied a screenshot of the original
+vehicle part inspection screen rendering on the native Windows build.
+Visible fields: CarName eclipsegt, LookupSlotID BASE, PartInfo (1/1),
+Name BASE KIT00, PartID BASE, Car ECLIPSEGT, Model 0x842ff4b9.
+The screen shows MISSING STRING and an L2 Help prompt. This confirms
+entry and rendering, not yet part editing, preset selection, save
+behavior or the off/reconstruction test. Model identifier semantics
+remain to be checked. No runtime changes in this documentation update.
