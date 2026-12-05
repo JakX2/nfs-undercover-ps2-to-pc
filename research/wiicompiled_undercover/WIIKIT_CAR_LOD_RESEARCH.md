@@ -1114,3 +1114,59 @@ to proceed with bounded next research, not full fleet or
 release acceptance. No measured memory headroom, matched
 visual comparison, timing data or explicit race completion.
 No new code, preset or public release changes.
+
+## Separate police B and opponent A pilots (2026-12-05)
+
+Owner's additional pursuit log after 657392b confirms type
+72 usage 3 class 1 remains original 2:3/1:3 with 19 bound
+C models, no A/B, both C wheels 53AE367A and near 2/2,
+distant 3/3. Repeated initializations do not imply unique
+simultaneously resident vehicles. Type 26 still pending.
+Owner reports difficulty encountering specific vehicles.
+Stop requiring deliberate type hunting; collect natural
+gameplay evidence. Future deterministic showcase/test
+harness is proposed, not implemented.
+
+Two independent opt-in modes, normal presets unchanged:
+- police-b-pilot: only type 72/usage 3/class 1, exact
+  2:3/1:3 -> 1:3/1:3. Reuse complete B coverage and
+  distinct base/body and C wheel guards. Reject tire E
+  for this target; preserve original C/D tire choices.
+- ai-a-pilot: only type 18/usage 2/class 0, exact
+  2:4/1:4 -> 0:4/1:4. Primary minimum only; alternate
+  stays B to limit changes. Require established B guard,
+  A coverage of both B and C, and one genuinely distinct
+  base/body A hash and solid compared with both B/C.
+  Fallback to B if A fails, C if B fails. Primary tires
+  unchanged. UC_CAR_AI_A reports final body/tire, bound
+  counts, A/B and A/C missing counts and A validity/
+  distinction; body is authoritative for fallback.
+Existing eight fingerprinted Render minimum reads
+preserve effective C for exact widened ranges in both
+modes. CMake hooks unchanged. No promise of unchanged
+behavior in other functions reading stored minimum.
+Neither mode promotes wheels, expands other traffic,
+or changes public releases. All original debug override
+and distant-selection guards retained.
+
+Local Clang C++17 -Wall -Wextra -Werror -O1 -g
+ASan/UBSan -fno-sanitize-recover=all: new suite passed
+with ai-a-pilot, police-b-pilot and unset. Each process
+tests 9600 eligibility combinations (4800 per mode),
+two eligible configurations, primary-only/idempotent
+writes, mode/range isolation, A/B/C fallback, alias
+and missing part rejection, wheel preservation, distant
+choices, forced indices and no selection writes.
+Nine prior vehicle suites rebuilt and passed in intended
+modes; two-TU settings test passed default/high. Tested
+blobs pc_car_lod.h 9f96cdc27788e1e54bbf087a742894a24797390f
+and test_pc_car_ai_pilots.cpp 7d66f9c1350ee6b38118c134385dde04d9e58755.
+No integrated Windows build or actual new model residency
+here. Police wheel hashes remain unidentified in archive.
+A residency may fail because alternate min remains B;
+do not infer availability from synthetic slots. Extra
+residency, memory pressure and actual visual fidelity
+remain open. Test police-b-pilot first during an ordinary
+pursuit, then ai-a-pilot during ordinary races as convenient.
+Use -LodResearch, original tire mode, AI trace, no-bulk.
+No new audio work in this change.

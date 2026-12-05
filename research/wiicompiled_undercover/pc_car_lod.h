@@ -9,7 +9,7 @@
 #include "pc_settings.h"
 
 namespace uc_car_lod {
-enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all, ai_b_pilot, ai_b_known };
+enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all, ai_b_pilot, ai_b_known, ai_a_pilot, police_b_pilot };
 inline Mode mode() {
     static const Mode value = [] {
         const char* s = std::getenv("UC_PC_CAR_LOD");
@@ -20,6 +20,8 @@ inline Mode mode() {
         if (s && std::strcmp(s, "traffic-a-all") == 0) return Mode::traffic_a_all;
         if (s && std::strcmp(s, "ai-b-pilot") == 0) return Mode::ai_b_pilot;
         if (s && std::strcmp(s, "ai-b-known") == 0) return Mode::ai_b_known;
+        if (s && std::strcmp(s, "ai-a-pilot") == 0) return Mode::ai_a_pilot;
+        if (s && std::strcmp(s, "police-b-pilot") == 0) return Mode::police_b_pilot;
         if (s && std::strcmp(s, "trace") == 0) return Mode::trace;
         return Mode::original;
     }();
@@ -62,6 +64,15 @@ inline bool ai_b_target(Mode m,uint32_t type,uint32_t usage) {
 inline bool ai_b_range(Ranges r, uint32_t min) {
     return r.primary_min==min && r.primary_max==4 && r.alt_min==1 && r.alt_max==4;
 }
+inline bool police_b_target(Mode m,uint32_t type,uint32_t usage) {
+    return m==Mode::police_b_pilot && type==72 && usage==3;
+}
+inline bool police_b_range(Ranges r,uint32_t min) {
+    return r.primary_min==min && r.primary_max==3 && r.alt_min==1 && r.alt_max==3;
+}
+inline bool ai_a_target(Mode m,uint32_t type,uint32_t usage) {
+    return m==Mode::ai_a_pilot && type==18 && usage==2;
+}
 // Preserve unrelated usages, special car classes and the maximum LOD.
 // Apply before the original loader collects model hashes.
 template<class Read, class Write>
@@ -73,8 +84,11 @@ bool expand(Mode m, uint32_t ride, uint32_t info, Read read, Write write) {
     const bool player=m==Mode::player_a && usage==0 && type!=0xffffffffu && category==0 && b_only(r);
     const bool traffic=traffic_enabled(m) && usage==4 && category==2 && traffic_type(type) && traffic_range(r,2);
     const bool ai=ai_b_target(m,type,usage) && category==0 && ai_b_range(r,2);
-    const bool change=player || traffic || ai;
-    if (ai) write(ride+8,1); // Alternate range already starts at B.
+    const bool police=police_b_target(m,type,usage) && category==1 && police_b_range(r,2);
+    const bool ai_a=ai_a_target(m,type,usage) && category==0 && ai_b_range(r,2);
+    const bool change=player || traffic || ai || police || ai_a;
+    if (ai_a) write(ride+8,0); // Keep the alternate minimum at B.
+    else if (ai || police) write(ride+8,1); // Alternate range already starts at B.
     else if (change) { const uint32_t min=traffic?traffic_min(m,type):0u; write(ride+8,min); write(ride+16,min); }
     // A busy frontend must not exhaust the traffic initialization log budget.
     static std::atomic<unsigned> logs[9]{};
@@ -244,8 +258,18 @@ template<class Read> bool widened_ai_b(Mode m,uint32_t car,Read read) {
     const uint32_t ride=read(car+0x3f0);
     return ram(ride,0x47c) && ai_b_target(m,read(ride),read(ride+0x478)) && ai_b_range(ranges(ride,read),1);
 }
+template<class Read> bool widened_police_b(Mode m,uint32_t car,Read read) {
+    if (m!=Mode::police_b_pilot || !ram(car,0x6cd4) || read(car+0x6ccc)!=1 || read(car+0x6cd0)!=3) return false;
+    const uint32_t ride=read(car+0x3f0);
+    return ram(ride,0x47c) && police_b_target(m,read(ride),read(ride+0x478)) && police_b_range(ranges(ride,read),1);
+}
+template<class Read> bool widened_ai_a(Mode m,uint32_t car,Read read) {
+    if (m!=Mode::ai_a_pilot || !ram(car,0x6cd4) || read(car+0x6ccc)!=0 || read(car+0x6cd0)!=4) return false;
+    const uint32_t ride=read(car+0x3f0);
+    return ram(ride,0x47c) && ai_a_target(m,read(ride),read(ride+0x478)) && ai_b_range(ranges(ride,read),0);
+}
 template<class Read> uint32_t render_min(Mode m,uint32_t car,Read read) {
-    return widened_ai_b(m,car,read)?2u:read(car+0x6ccc);
+    return (widened_ai_b(m,car,read) || widened_police_b(m,car,read) || widened_ai_a(m,car,read))?2u:read(car+0x6ccc);
 }
 // Render uses min + projected-size bucket, so expanding min alone shifts
 // every distance band. Reconstruct the original C..E choice, then improve
@@ -383,9 +407,9 @@ template<class Read> void trace_known_tire(uint32_t type, uint32_t selected, uin
 // Require complete B coverage of C, distinct base or body geometry, and
 // both original C wheel slots. Never promote the primary tire index.
 template<class Read> Selection ai_b_select(uint32_t car,uint32_t type,uint32_t body,uint32_t tire,
-        uint32_t body_bucket,uint32_t force_body,uint32_t force_tire,Read read) {
+        uint32_t body_bucket,uint32_t force_body,uint32_t force_tire,Read read,bool log=true) {
     Selection s{body,tire};
-    if (!ai_b_known_type(type) || !ram(car,0x6cd4) || body!=2 || body_bucket!=0 || tire<2 || tire>4 ||
+    if ((!ai_b_known_type(type) && type!=72) || !ram(car,0x6cd4) || body!=2 || body_bucket!=0 || tire<2 || tire>(type==72?3u:4u) ||
             force_body!=0xffffffffu || force_tire!=0xffffffffu) return s;
     const auto models=inspect(car,read,1,2);
     bool body_distinct=false;
@@ -397,11 +421,35 @@ template<class Read> Selection ai_b_select(uint32_t car,uint32_t type,uint32_t b
     bool wheels=true;
     for (unsigned slot:{84u,85u}) wheels &= slot_model(car+0x48c8+20*slot,read).state==3;
     if (models.valid && models.b && !models.missing && body_distinct && wheels) s.body=1;
-    static std::atomic<unsigned> seen[31]{};
+    static std::atomic<unsigned> seen[73]{};
     const unsigned bit=1u<<s.body;
-    if (!(seen[type].fetch_or(bit,std::memory_order_relaxed)&bit))
+    if (log && !(seen[type].fetch_or(bit,std::memory_order_relaxed)&bit))
         std::fprintf(stderr,"UC_CAR_AI_B type=%u body=%u tire=%u bound_B=%u bound_C=%u missing=%u valid=%u body_distinct=%u wheels_C=%u\n",
             unsigned(type),unsigned(s.body),unsigned(s.tire),models.a,models.b,models.missing,unsigned(models.valid),unsigned(body_distinct),unsigned(wheels));
+    return s;
+}
+// Only promote A after B has passed the established body/coverage guards.
+// A must cover both B and C; a genuinely distinct base/body slot is required.
+template<class Read> Selection ai_a_select(uint32_t car,uint32_t body,uint32_t tire,
+        uint32_t body_bucket,uint32_t force_body,uint32_t force_tire,Read read) {
+    Selection s{body,tire};
+    if (!ram(car,0x6cd4) || body!=2 || body_bucket!=0 || tire<2 || tire>4 ||
+            force_body!=0xffffffffu || force_tire!=0xffffffffu) return s;
+    s=ai_b_select(car,18,body,tire,body_bucket,force_body,force_tire,read,false);
+    const auto ab=inspect(car,read,0,1), ac=inspect(car,read,0,2);
+    bool distinct=false;
+    for (unsigned slot:{0u,23u}) {
+        const uint32_t addr=car+0x48c0+20*slot;
+        const auto a=slot_model(addr,read),b=slot_model(addr+4,read),c=slot_model(addr+8,read);
+        distinct |= a.state==3 && b.state==3 && c.state==3 && a.hash!=b.hash &&
+            a.hash!=c.hash && a.solid!=b.solid && a.solid!=c.solid;
+    }
+    if (s.body==1 && ab.valid && ac.valid && ab.b && ac.b && !ab.missing && !ac.missing && distinct) s.body=0;
+    static std::atomic<unsigned> seen{0};
+    const unsigned bit=1u<<s.body;
+    if (!(seen.fetch_or(bit,std::memory_order_relaxed)&bit))
+        std::fprintf(stderr,"UC_CAR_AI_A type=18 body=%u tire=%u bound_A=%u bound_B=%u bound_C=%u missing_AB=%u missing_AC=%u valid=%u body_distinct=%u\n",
+            unsigned(s.body),unsigned(s.tire),ab.a,ab.b,ac.b,ab.missing,ac.missing,unsigned(ab.valid&&ac.valid),unsigned(distinct));
     return s;
 }
 template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint32_t tire, Read read,
@@ -442,7 +490,8 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
         trace_traffic(car,ride,s.body,s.tire,read);
         return s;
     }
-    if (widened_ai_b(m,car,read)) return ai_b_select(car,read(ride),body,tire,body_bucket,force_body,force_tire,read);
+    if (widened_ai_b(m,car,read) || widened_police_b(m,car,read)) return ai_b_select(car,read(ride),body,tire,body_bucket,force_body,force_tire,read);
+    if (widened_ai_a(m,car,read)) return ai_a_select(car,body,tire,body_bucket,force_body,force_tire,read);
     if (usage!=0) return s;
     // Only the newly widened 0..1 player range, not the original NIS or AI ranges.
     if (m!=Mode::player_a || !ab(ranges(ride,read)) || read(car+0x6ccc)!=0 || read(car+0x6cd0)!=1) return s;
