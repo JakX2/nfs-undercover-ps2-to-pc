@@ -765,3 +765,25 @@ pursuit samples and any UC_GX_DESYNC lines if failure recurs.
 Type 62 near promotion remains pending. Repeat default/no-bulk
 cold launches for a controlled comparison separately. No audio
 changes or public release changes.
+
+## Subsequent owner diagnostic-build trace (2026-12-05)
+
+Owner supplied a successful startup/gameplay excerpt following
+d418886. No GX unknown-command or UC_GX_DESYNC appears. The
+UC_LAUNCH_GX line is absent, so the active launch profile cannot
+be independently established. This is a second supplied successful
+startup following the diagnostic-launcher instructions, not a
+controlled demonstration that FIFO bulk is the root cause.
+
+Near primary A/A selection confirmed again for types 47,50,51,63.
+Types 48 and 62 are only sampled at distant LODs in this excerpt.
+Cumulative primary A tire runtime coverage remains 5/6 (47,48,50,
+51,63); type 62 still needs a near-band promotion. Nontraffic
+initializers type 9 usage 2 class 0 range 2:4/1:4 and type 72
+usage 3 class 1 range 2:3/1:3 remain unchanged. No UC_CAR_AI or
+UC_CAR_AI_WHEEL samples were supplied. Initialization is not proof
+of a render-hook invocation. Role mapping and actual original
+nontraffic selections remain unverified. Check the built executable
+for diagnostic format strings, verify the inherited runtime flags,
+and obtain race/pursuit render samples before any AI promotion.
+No executable changes; no new performance or visual claim.
