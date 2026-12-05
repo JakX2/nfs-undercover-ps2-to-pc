@@ -216,3 +216,47 @@ combination (including PSX2VINYLPALETTEFIXUP), then isolate
 the menu Porsche override rather than replacing shared HERO
 for BMW and career presets. All requested banks now available;
 no further owner uploads needed for the bank comparison.
+
+## Owner-local visual probe (2026-12-05)
+
+A separate test bank can be constructed without changing offsets of
+any other resource. The verified Wii HERO resource has a 208768-byte
+allocation (208756 originally used plus 12 zero padding bytes).
+All other records and root/data chunk sizes are retained. The new
+build_hero_probe.py checks both pinned input bank SHA256 digests,
+index extents, wrapper destination coverage, source offsets, names,
+key and decoded dimensions. It converts the PS2 high-res indexed
+plane using the previously tested layout helpers. Explicit modes:
+black = RGB zero with decoded PS2 alpha; source = decoded palette
+RGBA unchanged. Black is a material hypothesis, not a faithful
+PS2 color proof. PS2 high palette and low-res texture differ; only
+high is used. It preserves the entire Wii 228-byte metadata tail
+and original destination block partition/order, encodes new JDLZ
+blocks, verifies all block round trips and complete rebuilt decoded
+resource, and changes only target slot bytes and its packed length.
+File size remains 9910784. Output file must not already exist.
+
+Local synthetic encoder tests: 33 inputs (random, zero, repeating
+ABCD for 11 lengths 1 through 32768) passed the independent exploratory
+Python decoder. Both real banks were decoded and rebuilt using that
+same decoder callback; new resource decoded bytes matched exactly;
+all unrelated archive bytes were checked. The public CLI calls the
+existing ea_resource_cli_v11; subprocess integration not executed
+in this session. Actual Wii guest acceptance still unverified.
+
+| Probe | Packed resource bytes | Whole bank SHA256 |
+| --- | ---: | --- |
+| black | 42076 | 536346def0cb109e403635e85011daa46fff7326945c7fbdbdcda1189228c990 |
+| source | 98900 | 795ff74ad88188904a84a6c5f6b2c02b4ba1438424aec42be37aff456dea50a9 |
+
+Owner-only black probe supplied privately for main-menu comparison.
+Do NOT commit either bank or ship the probe. It replaces the shared
+HERO texture, so other cars/presets may be affected in this test
+copy. Use a disposable extracted disc directory and save, or back
+up original bank outside game path before swapping and restore it
+after a menu-only test. No executable rebuild needed. Compare
+front-end Porsche against PS2 reference; verify original restored.
+No proof yet that runtime consumes this particular bank instead
+of a cached or duplicated resource; no launcher integration.
+Final feature requires verified scoped selection, original fallback,
+and isolation of shared texture users.
