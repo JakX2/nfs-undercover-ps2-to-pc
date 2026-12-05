@@ -365,3 +365,52 @@ Compare requested/selected events against private 30-record group
 inventory. If class updates absent or masks already complete,
 investigate original Pathfinder projects rather than force profile
 filter or edit group fields. No unified soundtrack implemented.
+
+## Owner runtime trace and playlist identity audit (2026-12-05)
+
+Owner log of 1c79ba1: 10 initializations, eight licensed starts
+(all requested=0, project_slot=0; banks 0 and 1), no class update
+logs, 128 chyron records (127 repetitions of one tuple).
+Both masks equal at every init; first three 3FFFFFFF (30 bits),
+remaining seven 12628AA0 (10 bits). Both filter arguments 0 and 1
+appear with each mask, so neither directly explains this difference.
+Join eight selected events to original attribute data: groups
+1/2/3 are all represented (five/ two/one starts respectively);
+district identity is not logged. Event 01E1B72B does not match
+the enabled mask when naively using MUSIC_SONG suffix minus one.
+Do not assume label suffix equals JukeboxEntry ID.
+
+Rechecked original Jukebox::Default (800B00FC) builds entries
+with ID from attribute-array index and playability byte from
+record +0x1C. DALOptions::IncEATraxSongPlayability at 800CD308
+toggles individual bytes between zero and three.
+InitializeEATrax builds masks from these preferences, unless
+DAL key 0x13C1 returns nonzero (then effective state zero).
+The owner proposes the same songs in each region; preferred
+policy is a common eligible playlist respecting per-song choices.
+Do not force all bits on or rewrite region data prematurely:
+equal masks already observed and no district-specific selector
+has been demonstrated. Need verify original track ID ordering
+and any change to saved Jukebox state.
+
+Extend trace with bounded read-only 30-entry snapshots, indexed
+by verified unique ID rather than list order, state and event,
+caller return address and raw DAL result. At most 16 changed
+snapshots; invalid bounds, unexpected count, duplicate IDs or
+unexpected state/event shape skip report. Add original selector
+epilogue trace (8014D670 verified digest) of bank, selected ID,
+remaining mask and return event, including zero result. Dedup
+consecutive identical chyron tuples per thread. Original playback,
+saved prefs, class messages and pursuit behavior unchanged.
+
+Actual local checks: new playlist fixture compiled and passed
+Clang C++17 -Wall -Wextra -Werror ASan/UBSan with reversed ID
+order, bad count/address/ID/event/state, duplicate ID and report
+cap. Existing eight-thread trace test rerun absent/0/1:
+0/0/385 lines (one chyron, 128 each other existing kind).
+Reconfigured and compiled private original-function fixture
+with fifth hook and same-source-owner composition. No full
+Windows build, actual playlist snapshot or unified behavior
+validated yet. Next compare all-enabled EA Trax and chosen
+preferences, same car across districts without reloading save
+if possible. Only independent diagnostics committed.

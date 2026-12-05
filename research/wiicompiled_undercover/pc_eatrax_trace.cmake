@@ -60,7 +60,9 @@ if(UC_PC_HOST)
     endfunction()
     _uc_eatrax_patch(8014BB24 a848055823e2c2245814adf1b00df1dd21acc71d04ed1fc39ddba52a2e9a6a6b
         [=[    st32((c.r[3] + 0x4u), c.r[4]);]=]
-        [=[    if (uc_eatrax_trace_enabled()) uc_eatrax_trace<UcEATraxTrace::Init>(c.r[30],c.r[4],c.r[0],ld32(c.r[3]+0x14u));]=])
+        [=[    if (uc_eatrax_trace_enabled()) uc_eatrax_trace<UcEATraxTrace::Init>(c.r[30],c.r[4],c.r[0],ld32(c.r[3]+0x14u));
+    if (uc_eatrax_trace_enabled()) uc_eatrax_playlist(c.r[31],ld32(c.r[13]+0xFFFF84ECu),ld32(c.r[1]+0x24u),ld32(c.r[1]+8u),
+        [](uint32_t a){return ld32(a);},[](uint32_t a){return ld8(a);});]=])
     _uc_eatrax_patch(8014DE4C 5a7cbfe9d7dcc5abcc2173b2f97a65a875ad28444354303da4f6a34fb1ae6f0f
         [=[    { f_804A9D08(c); return; }]=]
         [=[    uc_eatrax_trace<UcEATraxTrace::Class>(c.r[5],c.r[4],c.r[3],c.r[0]);]=])
@@ -70,5 +72,14 @@ if(UC_PC_HOST)
     _uc_eatrax_patch(8014D848 be65b0aeb5096028e0f5abcca675a7cce06b2ae5b1e7b8396450329d0df9d773
         [=[    c.lr = 0x8014D934u; f_800C0C6C(c);]=]
         [=[    if (uc_eatrax_trace_enabled()) uc_eatrax_trace<UcEATraxTrace::Chyron>(c.r[5],c.r[30],ld32(c.r[29]+0x2D4u),ld32(c.r[29]+0x294u));]=])
+    _uc_eatrax_patch(8014D670 f6319aef97685008171e9d09276a5316642b38ed08c91f7e4ad006be36bc679e
+        [=[    c.r[0] = ld32((c.r[1] + 0x24u));]=]
+        [=[    if (uc_eatrax_trace_enabled() && !(c.r[30]&3u) && uc_eatrax_ram(c.r[30],0x2D8u)) {
+        const uint32_t bank=ld32(c.r[30]+0x2D4u);
+        if (bank<=1) {
+            const uint32_t base=0x8062AA78u+bank*0x18u;
+            uc_eatrax_trace<UcEATraxTrace::Selector>(bank,ld32(base+0x10u),ld32(base+4u),c.r[3]);
+        }
+    }]=])
     message(STATUS "UC_PC_HOST: opt-in EA Trax trace (UC_PC_EATRAX_TRACE=1)")
 endif()
