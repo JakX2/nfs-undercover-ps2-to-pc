@@ -1087,3 +1087,30 @@ no-bulk. Collect UC_CAR_AI_B per type, observe race completion,
 visuals and memory behavior. Default and High Quality preset
 mapping unchanged; traffic remains original in this isolation
 mode. No public release, audio or extra traffic changes.
+
+## Multi-opponent Windows evidence (2026-12-05)
+
+Owner log after 657392b confirms five of six targeted usage-2
+types promoted in multiple race segments. All live ranges
+1:4/1:4, original preselection 2/2, cap=3, A count zero,
+valid=1, wheel states 0/3/3 in slots 84 and 85.
+Postselection UC_CAR_AI_B reports body=1 tire=2 missing=0
+valid=1 body_distinct=1 wheels_C=1 for all five:
+
+| Type | B/C counts | Both wheel B/C hashes |
+| --- | --- | --- |
+| 4 | 37/35 | A8BBF2EE/A8BBF2EF |
+| 9 | 46/44 | F52940D0/F52940D1 |
+| 18 | 41/39 | 44DB0845/44DB0846 |
+| 22 | 42/40 | C407E8DE/C407E8DF |
+| 30 | 37/35 | 48D67F28/48D67F29 |
+
+Type 26 not sampled; type 37 newly observed usage 2/class 0
+with original 2:4/1:4 and expanded=0. Traffic remains
+original as intended for isolation. Type 4 also reports
+original distant preselection 3/3. No GX unknown opcode
+in supplied log. Five-of-six selection evidence is sufficient
+to proceed with bounded next research, not full fleet or
+release acceptance. No measured memory headroom, matched
+visual comparison, timing data or explicit race completion.
+No new code, preset or public release changes.
