@@ -1,0 +1,58 @@
+name: Publish Alpha 0.1 public test
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release/alpha-0.1
+    paths:
+      - '.github/workflows/publish-prealpha-0.1.yml'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-prealpha-0.1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: JakX2/nfs-undercover-ps2-to-pc
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch and verify exact successful installer artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh run view 47467145726 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view 47467145726 --json headSha --jq .headSha)" = ffe7b032a0a925ee6a801d299977e96030f5fddc
+          mkdir -p "$RUNNER_TEMP/uc-release"
+          gh run download 47467145726 --name undercover-pc-alpha-setup-candidate --dir "$RUNNER_TEMP/uc-release"
+          cd "$RUNNER_TEMP/uc-release"
+          test "$(find . -type f | wc -l)" -eq 2
+          test -f Undercover-PC-Setup.exe
+          test -f SHA256SUMS.txt
+          echo 'bbf6fd311bfc6f1a09959b4a27a61fc095d34fb0fd6ae7358908d534377fdd63  Undercover-PC-Setup.exe' | sha256sum --check
+          sha256sum --check SHA256SUMS.txt
+      - name: Publish pre-release without replacing existing tags or assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.1.0-prealpha.1 >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to replace it.'
+            exit 1
+          fi
+          if gh api repos/"$GH_REPO"/git/ref/tags/v0.1.0-prealpha.1 >/dev/null 2>&1; then
+            echo 'Tag already exists; refusing to replace it.'
+            exit 1
+          fi
+          gh release create v0.1.0-prealpha.1 \
+            "$RUNNER_TEMP/uc-release/Undercover-PC-Setup.exe" \
+            "$RUNNER_TEMP/uc-release/SHA256SUMS.txt" \
+            --target ffe7b032a0a925ee6a801d299977e96030f5fddc \
+            --title "Undercover PC – Alpha 0.1 (public pre-alpha test)" \
+            --notes-file PREALPHA_0.1_RELEASE_NOTES.md \
+            --prerelease --latest=false
