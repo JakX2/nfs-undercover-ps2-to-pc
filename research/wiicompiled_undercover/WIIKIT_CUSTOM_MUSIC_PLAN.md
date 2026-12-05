@@ -312,3 +312,56 @@ for NfsMWRelease returned no results. Need owner-local filtered
 report to verify GetEATraxClassFilter, MessageCarClassUpdate,
 GenNextMusicTrackID and related function paths. No runtime edits,
 original assets committed or rebuild required.
+
+## Named function verification and original-path trace (2026-12-05)
+
+Owner supplied filtered generated symbols.tsv report. All 176
+reported sized function SHA256 digests matched private pinned DOL.
+Verified original instructions (not just symbol-name inference):
+- DALOptions::Get/SetEATraxClassFilter 800CAF14/800CBA18 read/write
+  profile object +0x2AA98 (addis +3, displacement -0x5568).
+  At 800CD388 the original toggle converts zero to one and nonzero
+  to zero. This confirms a binary setting, not which value is all.
+- InitializeEATrax 8014BB24 builds two enabled masks at 8062AA78
+  and +0x18 from JukeboxEntry 12-byte records, byte +8 values
+  1/2/3 select first/second/both; zero selects neither.
+  Stores filter argument at +0x14 and +0x2C. Working masks
+  copied from originals into +4/+0x1C. Counts at +8/+0x20.
+- GenNextMusicTrackID 8014D670 uses selected bank from this+0x2D4,
+  counts working mask bits, picks a bit, removes it and resolves
+  selected index via JukeboxEntry key. No direct group comparison
+  observed in this function. Empty working mask reloads original
+  and returns zero; don't replace it with an unconditional shuffle.
+- StartLicensedMusic 8014B444 distinguishes explicit nonzero event
+  request and automatic call to selector at 8014B6E8; actual event
+  stored to this+0x294 at 8014B79C. Keep special state checks.
+- MessageCarClassUpdate 8014DE4C reads message+0x1C into r5,
+  passes literal string at 80586684 ("carclass"), active project
+  handle and value to original 804A9D08. Confirms inherited
+  Pathfinder class parameter, not current class-to-district mapping.
+- NotifyChyron 8014D848 resolves current song index/key and sends
+  current-song DAL update at 8014D930. Distinct from actual event
+  selection; capture both to correlate what user hears/sees.
+
+New optional UC_PC_EATRAX_TRACE=1 inserts four read-only probes
+at verified translated function anchors, without changing guest
+registers, original control flow, masks, preference, audio or saves.
+Log initial filter argument and two masks; original class update
+value/parameter/handle; licensed explicit request/selected event,
+project slot and selector bank; chyron record key/index/bank/event.
+Cap 128 records per kind, default off. No proprietary generated
+code committed. The four function fingerprints were independently
+reconstructed with WiiKit's pinned emitter using verified original
+DOL bytes, no-comments form. Compiled actual transformed private
+function fixture under CMake/Clang17, including same-source-owner
+composition; modified class read offset rejected at configuration.
+Standalone C++17 -Wall -Wextra -Werror ASan/UBSan test with eight
+threads and 8000 counter attempts passed. Three process runs
+(absent, 0, 1) produced 0/0/512 log lines respectively; 128 each
+of four types with enabled trace. Full integrated Windows build
+not run. Need owner Windows trace during main-menu track changes,
+free roam and district transitions, ideally same car across districts.
+Compare requested/selected events against private 30-record group
+inventory. If class updates absent or masks already complete,
+investigate original Pathfinder projects rather than force profile
+filter or edit group fields. No unified soundtrack implemented.

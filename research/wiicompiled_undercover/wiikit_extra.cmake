@@ -38,3 +38,5 @@ include("${CMAKE_CURRENT_LIST_DIR}/pc_hud_layout.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/pc_car_lod.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/pc_debug_customize.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/pc_eatrax_trace.cmake")
