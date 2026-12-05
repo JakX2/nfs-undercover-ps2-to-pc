@@ -980,3 +980,27 @@ UC_PC_CAR_AI_TRACE=1, launch no-bulk. Other traffic/opponents
 and police remain original in this isolation run. Do not
 enable in High Quality until verified. No public release,
 audio or config changes.
+
+## First owner pilot isolation run (2026-12-05)
+
+Owner supplied successful x3 gameplay after the type-18 B pilot
+build instructions. No GX unknown opcode appears. No type 18
+initializer/render or UC_CAR_AI_B record appears, so the positive
+pilot path remains untested. Other observed usage-2 types 4,9,
+26,30 keep original 2:4/1:4 initial ranges, expanded=0. Near
+samples for 4,26,30 have body/tire 2/2, cap=3 and valid=1,
+bound A/B/C respectively 0/0/35, 0/0/41, 0/0/34, both C wheels
+BD6DE84C, 00AE0939, AF34B142. Type 30 also sampled 3/3.
+These are additional negative-control observations, not proof
+of active pilot flags or restored B residency. Repeat the race
+that previously spawned type 18; no rebuild required.
+
+New observed traffic IDs 42,45,49 (usage 4/class 2) have
+original symmetric 2:4/2:4, expanded=0, near 2/2 and bound
+A/B/C respectively 0/0/7, 0/0/4, 0/0/7, valid=1. Type 48
+also stays original as intended for isolation. Previous 6/6
+coverage refers specifically to the six whitelisted traffic
+types, not all traffic in the game. At least nine traffic IDs
+are now directly observed. Audit other district/race traffic
+and match original assets before extending the preset. No
+new runtime code, asset scan, or release changes.
