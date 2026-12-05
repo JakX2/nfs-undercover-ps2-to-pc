@@ -519,3 +519,29 @@ No full integrated build or actual A tire rendering tested here.
 Use pilot-b as the Windows control. Compare front and rear wheels
 visually at rest and speed, during steering and streaming, before
 any wider rollout. No changes to public release.
+
+## Owner Windows result: type 48 A tire pilot (2026-12-05)
+
+Owner runtime trace following a9a25c77ed3f630c6209b877826de2b544d20133
+at x3 internal resolution (1920x1584) reports
+UC_CAR_TIRE_A type=48 selected=0 cap=3 rear_policy=original
+status=promoted, followed by type=48 body=0 tire=0,
+range=0:4/0:4, bound_A=8 bound_B=7 bound_C=7 valid=1.
+This verifies execution of the A promotion path, including the
+B/C fallback prerequisites and A/B/C exact hash and distinct
+solid-pointer guards. All six observed traffic types select A
+bodies in the nearest band. The five non-pilot types retain C
+primary tires. All six report distant 4/4 and 3/3 choices.
+Type 72 remains excluded. No GX unknown-command or tire rejection
+messages appear in the supplied run.
+
+Primary tire selection is verified, not individual wheel draw
+outcomes. The original rear-wheel substitution remains intact
+and may select B under its original conditions. No matched
+visuals, frame timings, guest pool measurements or extended
+streaming test were provided. Next: verify visual correctness,
+then expand to the other archive-confirmed tire sets with exact
+per-type hashes and separate opt-in mode. Type 50 still needs
+its wheel identity correlated with the original archive/runtime.
+Retain existing pilots and original tire mode as controls.
+This documentation update changes no executable code.
