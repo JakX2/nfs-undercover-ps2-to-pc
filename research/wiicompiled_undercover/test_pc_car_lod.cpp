@@ -1,0 +1,39 @@
+#include "pc_car_lod.h"
+#include <cassert>
+#include <unordered_map>
+using namespace uc_car_lod;
+int main() {
+    constexpr uint32_t ride=0x80010000, info=0x80020000, car=0x80030000;
+    constexpr uint32_t model_a=0x80040000, model_b=0x80041000, solid=0x80050000;
+    std::unordered_map<uint32_t,uint32_t> mem;
+    unsigned writes=0,reads=0;
+    auto rd=[&](uint32_t a){assert(ram(a,4)); ++reads; return mem[a];};
+    auto wr=[&](uint32_t a,uint32_t v){assert(ram(a,4)); ++writes; mem[a]=v;};
+    mem[ride]=7;
+    for (auto off:{8u,12u,16u,20u}) mem[ride+off]=1;
+    assert(!expand(Mode::original,ride,info,rd,wr)); assert(!reads&&!writes);
+    assert(!expand(Mode::trace,ride,info,rd,wr)); assert(!writes);
+    mem[ride+0x478]=2; assert(!expand(Mode::player_a,ride,info,rd,wr));
+    mem[ride+0x478]=0; mem[info+0x94]=2; assert(!expand(Mode::player_a,ride,info,rd,wr));
+    mem[info+0x94]=0; mem[ride+8]=2; assert(!expand(Mode::player_a,ride,info,rd,wr));
+    mem[ride+8]=1; assert(!expand(Mode::player_a,ride,0,rd,wr));
+    assert(!expand(Mode::player_a,0xffffffff,info,rd,wr));
+    assert(!writes);
+    assert(expand(Mode::player_a,ride,info,rd,wr)); assert(writes==2&&ab(ranges(ride,rd)));
+    assert(!expand(Mode::player_a,ride,info,rd,wr)); assert(writes==2);
+    mem[car+0x3f0]=ride; mem[car+0x6cd0]=1;
+    mem[car+0x48c0]=model_a|1; mem[car+0x48c4]=model_b|2;
+    mem[model_a+8]=1; mem[model_b+8]=2; mem[model_a+12]=solid; mem[model_b+12]=solid;
+    auto choose=[&](uint32_t body,uint32_t tire){return select(Mode::player_a,car,body,tire,rd);};
+    auto s=choose(0,0); assert(s.body==0&&s.tire==1);
+    s=choose(1,1); assert(s.body==1&&s.tire==1);
+    mem[model_a+12]=0; s=choose(0,0); assert(s.body==1&&s.tire==1);
+    mem[model_a+12]=solid; mem[model_a+8]=2; assert(choose(0,1).body==1);
+    mem[model_a+8]=1; mem[car+0x48c0+20+4]=model_b; assert(choose(0,1).body==1);
+    mem[car+0x48c0+20]=0xfffffffc; assert(choose(0,1).body==1);
+    mem[car+0x48c0+20]=model_a; assert(choose(0,1).body==0);
+    mem[model_b+12]=0; assert(choose(0,1).body==1); mem[model_b+12]=solid;
+    mem[ride+0x478]=4; s=choose(0,0); assert(s.body==0&&s.tire==0);
+    s=select(Mode::original,0xffffffff,0,0,rd); assert(s.body==0&&s.tire==0);
+    assert(writes==2);
+}
