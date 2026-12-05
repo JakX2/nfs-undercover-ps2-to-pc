@@ -2,6 +2,7 @@
 # The same script runs the wizard or its isolated installation worker.
 param([string]$WorkerRequest = '')
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 $PortRevision = 'ef4593435f778f4eb79cf9e353df2d8057caa78f'
 $WiiKitRevision = 'a60fb598e1e1482be8e674187b088bc5a81cd4f4'
 $MsysUrl = 'https://github.com/msys2/msys2-installer/releases/download/2026-11-20/msys2-x86_64-20261120.exe'
@@ -55,7 +56,7 @@ if ($WorkerRequest) {
             $jobs -lt 1 -or $jobs -gt 16 -or -not [IO.File]::Exists($image) -or
             [IO.Path]::GetExtension($image) -notin @('.iso','.wbfs') -or
             $image.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase) -or
-            (Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Invalid worker request.' }
+            ((Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Invalid worker request.' }
         if ([IO.Path]::GetFullPath($WorkerRequest) -ne (Join-Path $root 'setup-request.json') -or
             [IO.Directory]::GetFileSystemEntries($root).Length -ne 1) { throw 'Installation folder is not reserved exclusively for this setup.' }
         $logDir = Join-Path $root 'setup-logs'
@@ -82,7 +83,7 @@ if ($WorkerRequest) {
         [void](Run-Bash 'Updating MSYS2 core packages...' 'pacman --noconfirm -Syuu' $true)
         [void](Run-Bash 'Completing MSYS2 package update...' 'pacman --noconfirm -Syuu')
         [void](Run-Bash 'Downloading compiler and dependencies...' ('pacman -S --needed --noconfirm ' + $Packages))
-        [void](Run-Bash 'Downloading pinned port source and bundled artwork...' ('git -c core.autocrlf=false clone --no-checkout https://github.com/JakX2/nfs-undercover-ps2-to-pc.git port && git -C port -c core.autocrlf=false checkout --detach ' + $PortRevision))
+        [void](Run-Bash 'Downloading pinned port source and bundled artwork...' ('git init port && git -C port remote add origin https://github.com/JakX2/nfs-undercover-ps2-to-pc.git && git -C port fetch --depth 1 origin ' + $PortRevision + ' && git -C port -c core.autocrlf=false checkout --detach FETCH_HEAD'))
         [void](Run-Bash 'Downloading pinned WiiKit disc extractor...' ('mkdir setup-extractor && git -c core.autocrlf=false clone --no-checkout https://github.com/vs-sr-dev/wiikit.git setup-extractor/wiikit && git -C setup-extractor/wiikit -c core.autocrlf=false checkout --detach ' + $WiiKitRevision))
         [void](Run-Bash 'Extracting and validating the original game...' 'PYTHONPATH="$UC_SETUP_ROOT/setup-extractor" PYTHONNOUSERSITE=1 MSYS2_ARG_CONV_EXCL="*" python port/research/wiicompiled_undercover/alpha_extract.py --image "$UC_SETUP_IMAGE" --out "$UC_SETUP_ROOT/disc"')
         [void](Run-Bash 'Recompiling game and audio, building native Windows executable (can take a while)...' 'MSYS2_ARG_CONV_EXCL="*" python port/research/wiicompiled_undercover/alpha_setup.py --root "$UC_SETUP_ROOT" --jobs "$UC_SETUP_JOBS"')
