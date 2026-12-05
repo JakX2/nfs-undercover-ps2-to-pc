@@ -60,6 +60,21 @@ if(UC_PC_CONTROL_TEXT)
                     full?" trace_limit":"");
             });
     }
+    if (uc_song_overlay_enabled() && uc_pc_control_ram(c.r[1],2320u)) {
+        const bool hidden = uc_song_overlay_apply(c.r[28],c.r[1]+216u,
+            [](uint32_t a) { return ld32(a); },
+            [](uint32_t a) { return ld16(a); },
+            [] { return uc_pc_package_in_control([](uint32_t a) { return ld32(a); },
+                [](uint32_t a) { return ld8(a); },"FeMainMenu.fng"); },
+            [](uint32_t a,uint16_t v) { st16(a,v); });
+        if (hidden) {
+            static unsigned notices=0;
+            if (notices<8) {
+                ++notices;
+                std::fprintf(stderr,"UC_SONG_OVERLAY suppressed fallback object=A6D27C83\n");
+            }
+        }
+    }
     if (uc_pc_control_text_enabled() || uc_pc_frontend_enabled()) {
         const uint32_t sp = c.r[1];
         if (uc_pc_control_ram(sp, 2320u)) {
@@ -97,7 +112,7 @@ if(UC_PC_CONTROL_TEXT)
         }
     }]=] _uc_text_patched "${_uc_text_fn}")
     string(REPLACE "${_uc_text_fn}" "${_uc_text_patched}" _uc_text_source "${_uc_text_source}")
-    string(PREPEND _uc_text_source "#include \"pc_control_text.h\"\n#include \"pc_missing_string.h\"\n")
+    string(PREPEND _uc_text_source "#include \"pc_control_text.h\"\n#include \"pc_missing_string.h\"\n#include \"pc_song_overlay.h\"\n")
     set(_uc_text_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_pc_control_text.cpp")
     file(CONFIGURE OUTPUT "${_uc_text_generated}" CONTENT "${_uc_text_source}" @ONLY)
     list(REMOVE_ITEM _uc_text_sources "${_uc_text_owner}")

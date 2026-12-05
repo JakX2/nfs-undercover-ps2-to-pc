@@ -109,3 +109,41 @@ launch normally, let two menu tracks change, paste only
 UC_MISSING_STRING lines. Compare with screenshot timing. Use the
 observed exact object identity before designing scoped suppression.
 Custom music playback and unified selection remain unimplemented.
+
+## Owner missing-string trace and targeted visual experiment (2026-12-05)
+
+Owner Windows log from 9951e08, x3 internal resolution:
+guid=00001BFC object=BA21E83F language=F1414FDE main_menu_control=0
+guid=0010434F object=A6D27C83 language=DAEB4CDD main_menu_control=1
+guid=000F635B object=545570C6 language=018D53CD main_menu_control=1
+
+Read owner-private GLOBALB.BUN using the existing exploratory
+JDLZ decoder (increased output bound to 10 MB for this audit).
+FeChyron.fng at compressed offset 0x4C3DDC, decoded size 18192,
+contains object A6D27C83 at decoded offset 0x44C0; serialized
+default text "More Human Than Human". Same object hash in
+INGAMEPAUSE.BUN at 0x15ED8 has serialized song/artist/album
+format. Autosave_Overlay.fng at compressed offset 0x4BD98C,
+decoded size 7052, contains 545570C6 at 0x1190 with SAVING...
+default text. FEAnyMovie and FESubtitler contain BA21E83F
+with default EVENT HANDLER and matching original GUID 1BFC.
+The serialized FeChyron/Autosave GUIDs differ from the live
+ones; hash association supports the song candidate but does
+not prove exact runtime object ownership or screen position.
+
+UC_PC_SONG_OVERLAY_FIX=1 opts into suppressing ONLY the observed
+main-menu type-2 tuple 0010434F/A6D27C83/DAEB4CDD if its rendered
+UTF16 text is exactly MISSING STRING and FeMainMenu has control.
+The existing diagnostic runs first. New hook writes only the first
+UTF16 terminator in the verified temporary render buffer, does not
+mutate the language table, object, visibility, song or save state.
+Other tuples (including autosave) and valid song text unchanged.
+No default behavior change. Clang C++17 -Wall -Wextra -Werror
+ASan/UBSan: 160 combinations + eight invalid range cases passed;
+existing missing-string diagnostic test also passed. CMake splice
+source-checked only. Owner Windows rebuild/test required: export
+UC_PC_SONG_OVERLAY_FIX=1 with existing trace enabled, observe
+two track changes, confirm upper-right text gone, bottom song
+notification intact, and report UC_SONG_OVERLAY lines. If no
+match or text persists, disable experiment and continue tracing.
+Do not globally suppress missing strings or autosave indicators.
