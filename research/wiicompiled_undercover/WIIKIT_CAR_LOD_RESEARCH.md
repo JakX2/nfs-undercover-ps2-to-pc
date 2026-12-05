@@ -308,3 +308,36 @@ loader failure. Compare against traffic-a and traffic-b under the
 same workload; guest pool pressure, streaming, frame timing, visual
 fidelity and intermittent startup GX desynchronization remain
 unresolved. No public release changes.
+
+## Owner Windows result: all-six traffic A (2026-12-05)
+
+Owner trace following 4527cd7274a8a1126e6cab7286fbb6ef14a7d464
+reaches gameplay on Windows at x3 internal resolution (1920x1584).
+All six eligible IDs expand from C..E to A..E. The observed render
+ranges are 0:4/0:4 and each ID selects body/tire 4/4, 3/3, and 0/2.
+All 18 supplied render records have valid=1.
+
+| Type | Bound A/B/C regular slots | Nearest body/tire |
+| --- | --- | --- |
+| 47 | 6/6/6 | 0/2 |
+| 48 | 8/7/7 | 0/2 |
+| 50 | 7/7/7 | 0/2 |
+| 51 | 7/7/7 | 0/2 |
+| 62 | 7/7/7 | 0/2 |
+| 63 | 6/6/6 | 0/2 |
+
+The six representative counts sum to 41/40/40; these are slot counts,
+not unique assets, polygons, or total memory. Type 72 usage 3/class 1
+remains unexpanded. No GX unknown-command error appears in this
+supplied run; the earlier intermittent startup failure is not resolved.
+No matched visuals, FPS, guest pool measurements, full race completion
+or long-duration streaming results were supplied. This confirms
+all-six A binding and primary selection, not complete asset validity.
+
+Next investigation: identify the actual wheel/tire model slots and
+the original wheel render selection path, including special parts,
+damage, material and shadow dependencies. A body-slot count or the
+body promotion guard alone does not establish that a higher wheel
+tier is valid. Keep original primary tire detail and distant bands
+until a separately gated, verified wheel experiment is available.
+Preserve existing modes and public pre-alpha.
