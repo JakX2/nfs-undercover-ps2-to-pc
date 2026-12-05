@@ -9,9 +9,10 @@
 #include "pc_settings.h"
 #include "pc_police_body.h"
 #include "pc_fleet_expansion.h"
+#include "pc_quality_route.h"
 
 namespace uc_car_lod {
-enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all, ai_b_pilot, ai_b_known, ai_a_pilot, police_b_pilot, traffic_a_extra, ai_b_expanded };
+
 inline Mode mode() {
     static const Mode value = [] {
         const char* s = std::getenv("UC_PC_CAR_LOD");
@@ -26,6 +27,7 @@ inline Mode mode() {
         if (s && std::strcmp(s, "police-b-pilot") == 0) return Mode::police_b_pilot;
         if (s && std::strcmp(s, "traffic-a-extra") == 0) return Mode::traffic_a_extra;
         if (s && std::strcmp(s, "ai-b-expanded") == 0) return Mode::ai_b_expanded;
+        if (s && std::strcmp(s, "quality-combined") == 0) return Mode::quality_combined;
         if (s && std::strcmp(s, "trace") == 0) return Mode::trace;
         return Mode::original;
     }();
@@ -34,6 +36,13 @@ inline Mode mode() {
 inline bool ram(uint32_t a, uint32_t n) {
     return !(a & 3u) && ((a >= 0x80000000u && a < 0x81800000u && n <= 0x81800000u-a) ||
                          (a >= 0x90000000u && a < 0x94000000u && n <= 0x94000000u-a));
+}
+template<class Read> Mode quality_car_mode(Mode m,uint32_t car,Read read) {
+    if (m!=Mode::quality_combined) return m;
+    if (!ram(car,0x6cd4)) return Mode::original;
+    const uint32_t ride=read(car+0x3f0);
+    if (!ram(ride,0x47c)) return Mode::original;
+    return quality_route(m,read(ride),read(ride+0x478));
 }
 struct Ranges { uint32_t primary_min, primary_max, alt_min, alt_max; };
 inline bool b_only(Ranges r) {
@@ -88,6 +97,8 @@ template<class Read, class Write>
 bool expand(Mode m, uint32_t ride, uint32_t info, Read read, Write write) {
     if (m == Mode::original || !ram(ride,0x47c)) return false;
     const uint32_t usage=read(ride+0x478), type=read(ride);
+    m=quality_route(m,type,usage);
+    if (m==Mode::original) return false;
     const uint32_t category=ram(info,0x98)?read(info+0x94):0xffffffffu;
     const auto r=ranges(ride,read);
     const bool player=m==Mode::player_a && usage==0 && type!=0xffffffffu && category==0 && b_only(r);
@@ -255,6 +266,7 @@ template<class Read> void trace_ai(uint32_t car,uint32_t body,uint32_t tire,Read
 // Exact runtime guard for a widened traffic range. Keep the original table
 // selection at 803D4430 (the original branch tests min==2).
 template<class Read> bool widened_traffic(Mode m, uint32_t car, Read read) {
+    m=quality_car_mode(m,car,read);
     if (!traffic_enabled(m) || !ram(car,0x6cd4) || read(car+0x6cd0)!=4) return false;
     const uint32_t ride=read(car+0x3f0);
     if (!ram(ride,0x47c) || read(ride+0x478)!=4) return false;
@@ -278,6 +290,7 @@ template<class Read> bool widened_ai_a(Mode m,uint32_t car,Read read) {
     return ram(ride,0x47c) && ai_a_target(m,read(ride),read(ride+0x478)) && ai_b_range(ranges(ride,read),0);
 }
 template<class Read> uint32_t render_min(Mode m,uint32_t car,Read read) {
+    m=quality_car_mode(m,car,read);
     return ((m==Mode::traffic_a_extra && widened_traffic(m,car,read)) || widened_ai_b(m,car,read) ||
         widened_police_b(m,car,read) || widened_ai_a(m,car,read))?2u:read(car+0x6ccc);
 }
@@ -489,6 +502,10 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
     const uint32_t ride=read(car+0x3f0);
     if (!ram(ride,0x47c)) return s;
     const uint32_t usage=read(ride+0x478);
+    if (m==Mode::quality_combined) {
+        m=quality_route(m,read(ride),usage);
+        if (m==Mode::original) return s;
+    }
     if (usage==4) {
         if (widened_traffic(m,car,read)) {
             if (m==Mode::traffic_a_extra) {

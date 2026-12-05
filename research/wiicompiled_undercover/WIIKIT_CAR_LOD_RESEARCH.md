@@ -1464,3 +1464,48 @@ Do not broaden eligibility solely from these observations.
 No GX unknown command in supplied excerpt. No F1 debug
 customization markers, A-pilot evidence, visual fidelity or
 performance measurements. Documentation only.
+
+## Combined verified-subset quality research mode (2026-12-05)
+
+Owner prioritizes unified High Quality and separate vehicle/world
+draw-distance work. Add explicit UC_PC_CAR_LOD=quality-combined,
+not a new launcher option or changed persistent High Quality preset.
+Routes by original RideInfo usage/type at initialization, original
+traffic threshold hook, eight Render minimum reads and final select:
+- traffic 47/48/50/51/62/63: existing traffic-a-all policy;
+- traffic 49/60: existing traffic-a-extra policy;
+- opponents 4/9/18/22/26/30: existing ai-b-known policy;
+- opponent 3: existing ai-b-expanded policy;
+- police 72: existing police-b-pilot policy.
+All 16 targets have previous isolated Windows higher-detail selection
+evidence. Every other type/usage returns original. No player-a,
+ai-a-pilot, unobserved traffic52/opponents13/31/37, or additional
+police types until individual validation. Original eligibility class
+and ranges, slot checks, fallbacks and wheel/force rules unchanged.
+Legacy six traffic tire promotion remains a separate known-a flag;
+extra traffic/AI/police tires remain original. Distance thresholds
+and streaming budgets not intentionally changed. No CMake hooks
+added. Current saved High Quality maps to prior traffic-a-all only.
+
+Actual standalone routing test compiled/run Clang C++17 -Wall
+-Wextra -Werror -O1 -g ASan/UBSan -fno-sanitize-recover=all:
+10400 type/usage/mode combinations plus two sentinel cases,
+exactly 16 eligible, all legacy modes identity. Tested blobs
+pc_quality_route.h e88ebf84a669ecb095760ac6556d96bceabd89b6
+test_pc_quality_route.cpp 978115bf04f04c8719b4bdf04a00e8630e2e393b.
+Integration changes source-reviewed with unique replacement anchors;
+full header regression, original generated shard compilation and
+Windows build not run (container cannot resolve raw.githubusercontent.com
+and does not have local full header checkout). Do not treat pure
+routing test as complete integration proof.
+
+Owner test: rebuild, export UC_PC_CAR_LOD=quality-combined,
+UC_PC_CAR_TIRE_LOD=known-a, UC_PC_CAR_AI_TRACE=1,
+UC_GX_DESYNC_TRACE=1, launch -LodResearch -GxProfile no-bulk.
+Free roam, race and pursuit without hunting specific cars.
+Check actual final body indices/coverage/fallback and no GX errors;
+compare original mode at same resolution/route for performance.
+Do not promote this mode into persistent High Quality before combined
+loading, memory and rendering validation. Separate draw-distance
+research should retain original LOD selection unless explicitly opted
+in; avoid blindly extending global far clip or forcing high LOD.
