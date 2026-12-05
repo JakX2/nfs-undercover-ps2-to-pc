@@ -123,3 +123,12 @@ verified enabled read. Observe whether a debug customization
 entry actually appears and whether it opens. Disable the request
 and reconstruct the frontend again. Do not assume the toggle
 immediately opens/closes a guest menu or proves asset compatibility.
+
+### Windows frontend confirmation (2026-12-05)
+
+Owner reported the F1 request marker and supplied a screenshot of
+the native main menu with the original selectable Car(debug) entry
+highlighted. This verifies visible menu-entry restoration after
+frontend reconstruction. Opening the entry, customization behavior,
+save effects and disabling/reconstructing the menu remain unverified.
+No runtime changes in this documentation update.
