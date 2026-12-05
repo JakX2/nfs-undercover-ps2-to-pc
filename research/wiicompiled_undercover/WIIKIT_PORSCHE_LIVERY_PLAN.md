@@ -376,3 +376,12 @@ settings/launcher/CMake changes source-reviewed only at commit time.
 Windows rebuild, INI save/reopen, both visual choices, missing-file
 fallback and career smoke test still required. No claim of full
 release validation or pixel-exact PS2 lighting.
+
+## Owner persistent selector validation (2026-12-05)
+
+Owner reported that the persistent launcher integration from 69367d9
+worked on Windows. This closes the initial implementation milestone;
+separate evidence for both saved selections, missing-file fallback on
+Windows, repeated transitions and career regression testing was not
+provided. Shared platform artwork is intentional. Keep original Wii
+default and private PS2 replacement file outside git. No code change.
