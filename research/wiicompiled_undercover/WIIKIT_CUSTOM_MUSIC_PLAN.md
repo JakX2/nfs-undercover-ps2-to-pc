@@ -270,3 +270,45 @@ package guards remain unchanged. No C++ changes or new assets.
 Launcher edit source-checked, not independently Windows-tested.
 Other frontend packages, languages and save-indicator regression
 coverage remain outstanding. Unified/custom soundtrack still pending.
+
+## EA Trax VPAK record audit and Carbon class hypothesis (2026-12-05)
+
+Read owner-private ATTRIBUTES.BIN, SHA256
+ab6f05ea142785862eb8b33fa6961ec9df7e9484c69b630a70709394ed04b070.
+VPAK string-relative base 0x80, PtrN relocation entries at
+0xe6c98..0x10b500, 12-byte big-endian triples. Join all 90
+MUSIC_SONG/ARTIST/CD numbered references by relocation destination,
+case-insensitively. Exactly 30 contiguous 36-byte records at
+0x8de84..0x8e2bc (exclusive). Three serialized zero pointer
+fields at +4/+12/+20; song 30 reverses song/CD label positions,
+so do not hardcode label order. Unique event candidates at +0x18,
+all high byte 1; +0x1c equals 3 for all; +0x20 values 1,2,3
+occur exactly ten times each. These are candidate field semantics,
+not verified runtime enum names. Embedded ATTRIBUTES at +0x3a0
+in GLOBALMEMORYFILE.BIN is byte-identical to standalone file.
+
+Owner suggests inherited Carbon car-class soundtrack logic.
+Consistent with three groups and existing Use All Trax localization.
+Carbon's class-based soundtrack is documented:
+https://www.gamespot.com/articles/three-lane-track-revved-for-nfs-carbon/1100-6157931/
+Community reference reports a Play All Trax option:
+https://vgost.fandom.com/wiki/Need_for_Speed%3A_Carbon
+Undercover PS2 district grouping independently described:
+https://racingsoundtracks.com/game/need-for-speed-undercover
+These are leads only, not verified equivalence of enum values or
+selector code. Undercover may reuse class filtering with district
+context. Do not write group=0 or group=3 across every record.
+
+New audit_eatrax.py validates original input SHA and relocation
+bounds and emits private metadata, optionally checks embedded copy.
+Symbol mode selects relevant named WiiKit generated units from
+owner-local symbols.tsv, checks original DOL SHA and text extents,
+and outputs names, addresses, sizes and function digests only.
+Actual original record audit and embedded byte comparison passed.
+Three unittest methods passed (valid fixture, four malformed
+record variants and bad hash, synthetic symbol selection).
+Actual generated symbol report unavailable here; Drive search
+for NfsMWRelease returned no results. Need owner-local filtered
+report to verify GetEATraxClassFilter, MessageCarClassUpdate,
+GenNextMusicTrackID and related function paths. No runtime edits,
+original assets committed or rebuild required.
