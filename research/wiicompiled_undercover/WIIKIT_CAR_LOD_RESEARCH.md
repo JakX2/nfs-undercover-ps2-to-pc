@@ -1394,3 +1394,31 @@ Use ai-b-expanded in normal races; no deliberate target
 hunting needed. Corrected police-b-pilot and ai-a-pilot
 still pending earlier Windows evidence. No public release,
 preset, police policy or audio change in this commit.
+
+## Corrected police B pilot Windows selection (2026-12-05)
+
+Owner log on the expanded fleet test build at internal x3
+confirms type72 usage3/class1 original 2:3/1:3 expanded=1,
+live 1:3/1:3, near 2/2 preselection and distant 3/3.
+Both wheels state 0/3/3, B/C 53AE3679/53AE367A.
+Exact positive result:
+UC_CAR_POLICE_BODY type=72 slot=2 state=3/3 hash=4B103019/4B10301A flags=0/0 damage_distinct=1
+UC_CAR_AI_B type=72 body=1 tire=2 bound_B=19 bound_C=19 missing=0 valid=1 body_distinct=1 wheels_C=1 drawable_coverage=1
+
+Second damage-family configuration:
+UC_CAR_POLICE_BODY type=72 slot=2 state=3/3 hash=375204FA/375204FB flags=0/0 damage_distinct=1
+UC_CAR_AI_B type=72 body=2 tire=2 bound_B=18 bound_C=19 missing=1 valid=1 body_distinct=1 wheels_C=1 drawable_coverage=1
+
+Both slot2 pairs match decoded private asset names
+DAMAGE0_BODY and DAMAGE1_BODY respectively. First actual
+police B body selection verified; second correctly rejected
+for one missing regular B slot. Do not remove coverage guard.
+Missing slot identity not logged; diagnose before changing policy.
+For legacy type72 drawable_coverage=1 is the default value,
+not evidence of an additional all-slot flag check.
+New type73 COPMIDSIZEINT usage6/class1 initializer
+range 0:0/1:3 expanded=0; exclude from usage3 policy.
+Type74 remains original. Traffic remains original.
+No GX unknown command in supplied excerpt. No visual,
+performance, memory or pursuit-completion proof.
+No executable changes; next owner test traffic-a-extra.
