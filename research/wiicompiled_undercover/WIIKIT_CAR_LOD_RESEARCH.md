@@ -202,3 +202,35 @@ regular A coverage and distinct hashes, with B then C fallback and
 original tire and distant bands. Do not equate bound slot counts with
 polygon counts or treat host RAM capacity as proof of guest pool
 headroom. Keep the public pre-alpha and original default unchanged.
+
+## Single-type traffic A pilot (2026-12-05)
+
+Owner confirms visible improvement with traffic-b. No matched screenshots,
+guest pool telemetry or timing comparison were supplied. Add opt-in
+UC_PC_CAR_LOD=traffic-a: only type 48 (usage 4/class 2, original
+C..E ranges) expands to A..E; the other five eligible traffic types
+retain B..E as in traffic-b. The existing threshold anchor and final
+selection hooks are unchanged. Reconstruct the original primary
+body/tire choices, then promote only the closest body band. Require
+valid regular B coverage of C and distinct hashes first; then A must
+cover both B and C and differ from both by at least one model hash.
+If A is incomplete, aliased or fails pointer checks, keep B; if B
+fails, keep C. D/E, explicit debug overrides and primary tires retain
+the original choices. A near-body success should log type=48 body=0
+tire=2 range=0:4/0:4 bound_A>0. Other types should still show 1:4/1:4.
+A mode is not a general all-traffic A setting.
+
+Validation: exact baseline helper and test blobs matched GitHub before
+editing. Existing and extended synthetic assertions passed with Clang
+C++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined
+-fno-sanitize-recover=all. Tested helper blob
+6e01a0954caaff6fe16d8cd86ee8e370a8e03999; test blob
+58a31a04e010843bfa105fa97869ecad24f07c95. Tests cover eligibility,
+A/B/C fallback, incomplete slots, aliases against B and C, invalid
+addresses, original distant bands and overrides, and B control types.
+No original generated shards or integrated executable compiled in this
+session. Actual A binding, visuals, streaming, auxiliary paths,
+memory pressure and frame timing are unverified. A failed runtime
+loader cannot be rescued by render-time fallback; revert to traffic-b
+or original if loading fails. Do not enable by default or distribute
+with the public pre-alpha.
