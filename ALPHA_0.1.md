@@ -195,3 +195,63 @@ installer integration test suite, dynamic DLL dependencies and another-PC
 boot remain unverified. The actual original executable's import list is
 not available here. Do not publish a compiled game binary, generated
 code or game assets; review third-party DLL notices before distribution.
+
+## Graphical setup candidate
+
+The new setup wizard is intended for a clean Windows x64 PC without
+MSYS2, Python, Git or CMake installed. It is an alternative to the
+manual CLANG64 procedure, not a precompiled distribution of the game.
+No original data or game-derived executable is downloaded.
+
+From this branch, Windows PowerShell can open the GUI directly:
+
+    powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File research/wiicompiled_undercover/undercover_setup_gui.ps1
+
+To build the unsigned standalone setup executable on Windows:
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File research/wiicompiled_undercover/build_setup_exe.ps1
+
+Output: research/wiicompiled_undercover/dist/Undercover-PC-Setup.exe.
+The wrapper embeds the GUI script and uses Windows PowerShell 5.1;
+the wrapper does not contain proprietary assets or game code. The
+original-free Alpha setup wizard workflow parses the two PowerShell
+scripts, runs synthetic tests, compiles the EXE and uploads the EXE
+and its SHA-256 manifest as a candidate artifact if successful.
+
+Select your own matching RX9E69 .iso or .wbfs, a new empty local
+folder with a short ASCII path without spaces, and 1–16 compiler jobs
+(default 4). Keep the original image outside the install directory.
+Close other MSYS2 sessions first: upstream core-package updates can
+close MSYS2 processes. The wizard downloads the official 2026-11-20
+MSYS2 installer (pinned SHA-256), installs an isolated toolchain in
+the selected folder, updates through signed pacman repositories,
+fetches the exact port commit ef4593435f778f4eb79cf9e353df2d8057caa78f
+and pinned WiiKit, extracts the original image, verifies its DOL and
+ELF and builds the game using the existing alpha installer. Its
+separate worker reports stages and keeps output in setup-logs and
+build-work. The existing alpha backend stages runtime DLLs, bundled
+keyboard artwork, config and the relative launch command. A desktop
+shortcut is optional. No global PATH changes; no overwrite of a
+nonempty installation. On error, retain private logs and use a
+fresh directory for a new attempt.
+
+MSYS2 documentation: https://www.msys2.org/docs/installer/ and
+https://www.msys2.org/docs/updating/. The package set is rolling,
+not a pinned toolchain snapshot; only the initial MSYS2 installer,
+port commit and WiiKit revision are pinned. The first core update
+may close its shell; a new shell is used for the second full update.
+ISO/WBFS only; RVZ/WIA, alternate revisions and languages have not
+been qualified. A valid extracted FST, DOL and ELF identity do not
+authenticate every resource byte. The GUI has stage-level progress
+(not an estimated percentage), no cancellation/resume of an active
+build, no signed setup EXE or uninstall wizard. The toolchain remains
+in the chosen installation directory. The private disc extractor
+checkout is currently separate from the build's WiiKit checkout.
+
+Validation: 5/5 original-free FST and exact-read tests passed locally
+against the exact committed blobs 1ce20b607c2ee3d1063435ce8606f1a0e1410153
+and 4bf2e9e70a4552c24446c5daf643ebd214d8e09b (unused disc validator
+import stubbed in that isolated test only). No actual disc extraction,
+PowerShell worker execution, package installation, EXE compilation
+or complete clean Windows GUI install has been verified locally.
+Check the workflow result before distributing the candidate EXE.
