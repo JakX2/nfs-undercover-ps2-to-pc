@@ -1,7 +1,7 @@
 # Windows PowerShell 5.1 / WinForms. Owner-local development launcher.
 param([string]$Root = 'C:\UC-private', [string]$RuntimeBin = '',
     [ValidateSet('default','no-bulk','no-parser','no-records','reference')][string]$GxProfile = 'default',
-    [switch]$LodResearch)
+    [switch]$LodResearch, [string]$HeroProbe = '')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -119,11 +119,22 @@ function Start-Undercover {
         }
     }
     foreach ($path in @($exe,$disc,$nand,$symbols,$keys)) { if (-not (Test-Path -LiteralPath $path)) { throw "Missing: $path" } }
+    $heroPath = ''
+    if ($HeroProbe) {
+        $heroFile = Get-Item -LiteralPath $HeroProbe
+        if ($heroFile.PSIsContainer -or $heroFile.Length -ne 1048576) { throw 'HEROCAR probe requires a 1048576-byte private RGBA file.' }
+        $heroPath = $heroFile.FullName
+    }
     Save-Config
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $exe
     $psi.WorkingDirectory = $Root
     $psi.UseShellExecute = $false
+    $psi.EnvironmentVariables.Remove('UC_PC_HERO_PROBE')
+    if ($heroPath) {
+        $psi.EnvironmentVariables['UC_PC_HERO_PROBE'] = $heroPath
+        Write-Host 'UC_LAUNCH_HERO_PROBE enabled (shared texture; menu test only)'
+    }
     $psi.Arguments = ('"{0}" --config "{1}" --nand "{2}" --symbols "{3}" --keys "{4}"' -f $disc,$config,$nand,$symbols,$keys)
     foreach ($key in @('UC_CLASSIC_CONTROLLER','UC_PC_FRONTEND','UC_PC_CONTROL_TEXT','UC_PC_AUTOSAVE_NOTICE','UC_GX_SNAPSHOTS','UC_EFB_GATHER','UC_GL_STATE_CACHE','UC_GX_PARSER_CACHE','UC_GX_RECORDS','UC_GX_FIFO_BULK')) { $psi.EnvironmentVariables[$key] = '1' }
     # Diagnostic launch profiles only. Keep the normal defaults and saved INI unchanged.

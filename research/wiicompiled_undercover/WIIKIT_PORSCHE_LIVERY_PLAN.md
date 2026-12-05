@@ -260,3 +260,48 @@ No proof yet that runtime consumes this particular bank instead
 of a cached or duplicated resource; no launcher integration.
 Final feature requires verified scoped selection, original fallback,
 and isolation of shared texture users.
+
+## Renderer upload probe instead of disc archive swap (2026-12-05)
+
+Owner confirmed that native boot reads NFS/ZDIR.BIN and
+ZZDATA0..3.BIN, not loose CARS files. Owner requested reuse
+of the keyboard artwork override. Do not modify the disc
+archives. Supersedes the loose-bank test instructions above.
+
+The original Wii HERO plane was decoded to linear 512x512 RGBA8.
+The pinned upstream WiiKit gxtex_decode(6,512,512,...) produces
+byte-identical output to the offline layout helper. Checked
+locally under Clang ASan/UBSan.
+Original linear plane FNV-1a64 e43bdc28271ddfa8,
+SHA256 deea342b3795bbef43b180093042d97b50f4e7c7e028cfd76752140059071b67.
+Black-mask probe linear plane FNV-1a64 5e64d122ad81ca8d,
+SHA256 3ed4c4dfb556d3c7634d5ef3c8c1650f8de93d297c28e06d5640ce288fab6de9.
+Private replacement size 1048576 bytes. No pixels committed.
+
+pc_hero_probe.h selects only exact source FNV, 512x512,
+single mip level and sufficient record bytes; validates
+replacement length and FNV, missing/malformed => original.
+Reuses existing VC_TEXUP artwork substitution in
+pc_control_override.cmake (UC_PC_CONTROL_OVERRIDE=ON).
+Existing keyboard selection runs first; original record
+pointer advancement and GL cache behavior unchanged.
+No F8 live mutation, no guest memory writes, no disc writes.
+Disabled unless startup UC_PC_HERO_PROBE path is provided.
+Launcher -HeroProbe FILE opts in for that session only;
+normal launches clear inherited probe variable. No INI changes.
+A match logs UC_HERO_PROBE matched texture id=... levels=1.
+Exact source match with unsupported mip count logs fallback.
+No match does not prove the bank is unused: original upload
+could be transformed/composited before reaching VC_TEXUP.
+If so use existing F9 capture before any broader matching.
+
+Helper actually compiled with Clang C++17 -Wall -Wextra -Werror
+and ASan/UBSan; 192 cases plus changed/null source checks
+passed in each of six separate processes (disabled, valid
+private file, missing, wrong contents, truncated, oversized).
+No full generated renderer or Windows build executed in this
+session; CMake and launcher edits source-checked only.
+The shared replacement is NOT scoped to menu Porsche yet.
+Menu-only visual experiment with disposable save; restart
+without -HeroProbe to restore original. Black-mask colors
+and actual upload match not yet verified.

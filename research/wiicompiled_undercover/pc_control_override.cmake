@@ -127,6 +127,10 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
             if (levels >= 1 && levels <= uc_control_levels(w,h) &&
                 (size_t)(end - p) >= (size_t)w*h*4)
                 art = uc_control_select(p,w,h);
+            if (!art && p <= end) {
+                art = uc_hero_probe_select(p,(size_t)(end-p),w,h,levels);
+                if (art) rt_log("UC_HERO_PROBE matched texture id=%08X levels=%d", id, levels);
+            }
             const bool replace = art != nullptr;
             size_t art_offset = 0;
             if (replace) rt_log("UC_CONTROL_ART matched texture id=%08X levels=%d", id, levels);
@@ -150,6 +154,6 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
     string(REPLACE "${_uc_override_f8}" [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F8 && !e.key.repeat)
                 uc_control_apply_live();
             if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F12 && !e.key.repeat)]=] _uc_video "${_uc_video}")
-    string(PREPEND _uc_video "#include \"pc_prompt_art.h\"\n")
+    string(PREPEND _uc_video "#include \"pc_prompt_art.h\"\n#include \"pc_hero_probe.h\"\n")
     message(STATUS "UC_PC_CONTROL_OVERRIDE enabled (private artwork and UC_PC_PROMPT_ART, F8 live test)")
 endif()
