@@ -545,3 +545,52 @@ per-type hashes and separate opt-in mode. Type 50 still needs
 its wheel identity correlated with the original archive/runtime.
 Retain existing pilots and original tire mode as controls.
 This documentation update changes no executable code.
+
+## Five-type A tire expansion (opt-in)
+
+Add UC_PC_CAR_TIRE_LOD=known-a, retaining pilot-a, pilot-b and
+original tire behavior. Under traffic-a-all the same nearest
+unforced 0/0 input and reconstructed 0/2 output guards apply.
+Reuse the existing cap and both-slot checks with a per-type exact
+model hash base (B=base+1, C=base+2):
+
+| Type | Geometry directory | Tire A hash |
+| --- | --- | --- |
+| 47 | TRAFHA | 89EAF957 |
+| 48 | TRAFSUVA | 751E2F6D |
+| 51 | TRAF4DSEDA | 94E75B43 |
+| 62 | TRAFVANB | 1C089175 |
+| 63 | TRAFTAXI | 4B3161A4 |
+
+All 15 model names and hashes were reverified against the owner
+private CARS.7z and prior runtime slot records. Both slot 84 and
+85 must pass; select A only with valid distinct A/B/C solids,
+otherwise B if its guard passes, otherwise C. Original rear
+wheel logic, other modes, distance bands and debug overrides
+remain unchanged. No range expansion or new game-code hooks.
+UC_CAR_TIRE_KNOWN logs at most one record per type/outcome.
+Type 50 remains at C tires because its exact model identity has
+not been correlated. In known-a mode it automatically emits the
+existing bounded UC_CAR_SLOT trace when the near-band guard passes,
+even if the separate trace flag is off. No blind promotion.
+The source-only public pre-alpha remains unchanged.
+
+Validation: exact baseline header matched GitHub. All six C++
+suites compiled and passed locally using Clang C++17 -Wall -Wextra
+-Werror -O1 -g -fsanitize=address,undefined
+-fno-sanitize-recover=all. New test_pc_car_tire_known.cpp exercised
+IDs 0..99, the five exact target hash sets, A/B/C fallback, invalid
+addresses/ranges/caps, missing and aliased models, original far
+bands and explicit tire override. Ran known-a, original, garbage
+and unset flag; original A pilot rerun with pilot-a, pilot-b,
+original and garbage. In the new synthetic fixture type 50 emitted
+slot traces while retaining C; all five targets emitted all three
+expected selection outcomes. Tested blobs:
+pc_car_lod.h 4cfee7e1de492b8f53ce95a4a349457941385e93;
+test_pc_car_tire_known.cpp e3b1e7da37c289816da6b89c3efacaf4fdaf535d.
+No original generated shards or integrated Windows executable
+compiled here. Owner retest: run known-a with traffic-a-all,
+capture UC_CAR_TIRE_KNOWN records and type 50 slots 84/85.
+Actual per-wheel rendering, material correctness, performance,
+long-duration stability and guest memory pressure remain unverified.
+Custom soundtrack proposal remains separate; no audio changes.

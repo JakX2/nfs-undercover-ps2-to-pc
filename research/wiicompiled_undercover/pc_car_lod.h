@@ -209,7 +209,7 @@ inline bool tire_pilot_enabled() {
     return enabled;
 }
 enum class TirePilot : unsigned { cap_rejected, model_rejected, promoted };
-template<class Read> TirePilot tire_b_pilot(uint32_t car, uint32_t ride, Read read) {
+template<class Read> TirePilot tire_b_pilot(uint32_t car, uint32_t ride, Read read, uint32_t base=0x751e2f6du) {
     // The later original wheel path clamps the tire index to RideInfo+0x2c.
     if (!ram(ride,0x47c) || !ram(car,0x6cd4)) return TirePilot::cap_rejected;
     const uint32_t cap=read(ride+0x2c);
@@ -217,8 +217,8 @@ template<class Read> TirePilot tire_b_pilot(uint32_t car, uint32_t ride, Read re
     for (unsigned slot : {84u,85u}) {
         const uint32_t addr=car+0x48c0+20*slot;
         const auto b=slot_model(addr+4,read), c=slot_model(addr+8,read);
-        if (b.state!=3 || c.state!=3 || b.hash!=0x751e2f6eu ||
-            c.hash!=0x751e2f6fu || b.solid==c.solid) return TirePilot::model_rejected;
+        if (b.state!=3 || c.state!=3 || b.hash!=base+1 ||
+            c.hash!=base+2 || b.solid==c.solid) return TirePilot::model_rejected;
     }
     return TirePilot::promoted;
 }
@@ -239,13 +239,13 @@ inline bool tire_a_pilot_enabled() {
     }();
     return enabled;
 }
-template<class Read> bool tire_a_models(uint32_t car, Read read) {
+template<class Read> bool tire_a_models(uint32_t car, Read read, uint32_t base=0x751e2f6du) {
     if (!ram(car,0x6cd4)) return false;
     for (unsigned slot : {84u,85u}) {
         const uint32_t addr=car+0x48c0+20*slot;
         const auto a=slot_model(addr,read), b=slot_model(addr+4,read), c=slot_model(addr+8,read);
-        if (a.state!=3 || b.state!=3 || c.state!=3 || a.hash!=0x751e2f6du ||
-            b.hash!=0x751e2f6eu || c.hash!=0x751e2f6fu ||
+        if (a.state!=3 || b.state!=3 || c.state!=3 || a.hash!=base ||
+            b.hash!=base+1 || c.hash!=base+2 ||
             a.solid==b.solid || a.solid==c.solid || b.solid==c.solid) return false;
     }
     return true;
@@ -262,6 +262,40 @@ template<class Read> void trace_tire_a(uint32_t selected, uint32_t ride, Read re
     if (seen.fetch_or(bit,std::memory_order_relaxed)&bit) return;
     std::fprintf(stderr,"UC_CAR_TIRE_A type=48 selected=%u cap=%u rear_policy=original status=%s\n",
         unsigned(selected),unsigned(read(ride+0x2c)),
+        selected==0?"promoted":selected==1?"fallback-b":"fallback-c");
+}
+// Only types with wheel names matched to both the private archive and runtime.
+inline uint32_t known_tire_a_hash(uint32_t type) {
+    switch (type) {
+        case 47: return 0x89eaf957u;
+        case 48: return 0x751e2f6du;
+        case 51: return 0x94e75b43u;
+        case 62: return 0x1c089175u;
+        case 63: return 0x4b3161a4u;
+        default: return 0;
+    }
+}
+inline bool known_tire_a_enabled() {
+    static const bool enabled=[] {
+        const char* s=std::getenv("UC_PC_CAR_TIRE_LOD");
+        return s && std::strcmp(s,"known-a")==0;
+    }();
+    return enabled;
+}
+template<class Read> uint32_t tire_a_known(uint32_t car, uint32_t ride, Read read) {
+    if (!ram(ride,0x47c) || !widened_traffic(Mode::traffic_a_all,car,read) ||
+        read(car+0x3f0)!=ride) return 2;
+    const uint32_t base=known_tire_a_hash(read(ride));
+    if (!base || tire_b_pilot(car,ride,read,base)!=TirePilot::promoted) return 2;
+    return tire_a_models(car,read,base)?0u:1u;
+}
+template<class Read> void trace_known_tire(uint32_t type, uint32_t selected, uint32_t ride, Read read) {
+    if (!known_tire_a_hash(type) || selected>2) return;
+    static std::atomic<unsigned> seen[64]{};
+    const unsigned bit=1u<<selected;
+    if (seen[type].fetch_or(bit,std::memory_order_relaxed)&bit) return;
+    std::fprintf(stderr,"UC_CAR_TIRE_KNOWN type=%u selected=%u cap=%u rear_policy=original status=%s\n",
+        unsigned(type),unsigned(selected),unsigned(read(ride+0x2c)),
         selected==0?"promoted":selected==1?"fallback-b":"fallback-c");
 }
 template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint32_t tire, Read read,
@@ -289,6 +323,17 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
                     s.body==0 && s.tire==2 && read(ride)==48 && tire_a_pilot_enabled()) {
                 s.tire=tire_a_pilot(car,ride,read);
                 trace_tire_a(s.tire,ride,read);
+            } else if (m==Mode::traffic_a_all && body_bucket==0 && tire_bucket==0 &&
+                    force_body==0xffffffffu && force_tire==0xffffffffu && body==0 && tire==0 &&
+                    s.body==0 && s.tire==2 && known_tire_a_enabled()) {
+                const uint32_t type=read(ride);
+                if (known_tire_a_hash(type)) {
+                    s.tire=tire_a_known(car,ride,read);
+                    trace_known_tire(type,s.tire,ride,read);
+                } else if (type==50) {
+                    // Collect the missing model identity without promoting its tires.
+                    trace_near_slots(type,car,read);
+                }
             }
         }
         trace_traffic(car,ride,s.body,s.tire,read);
