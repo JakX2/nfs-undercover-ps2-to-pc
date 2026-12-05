@@ -19,8 +19,7 @@ inline bool uc_song_overlay_options_enabled() {
 }
 inline bool uc_song_overlay_context(const UcMissingPackage& package,bool options) {
     return std::strcmp(package.data(),"FeMainMenu.fng")==0 ||
-        (options && (std::strcmp(package.data(),"FeMainMenu_Sub.fng")==0 ||
-                     std::strcmp(package.data(),"FeOptionsScreen.fng")==0));
+        (options && std::strcmp(package.data(),"FEJukebox.fng")==0);
 }
 template<class Read32, class Read16, class MainMenu, class Write16>
 inline bool uc_song_overlay_apply(uint32_t object, uint32_t output,

@@ -233,3 +233,24 @@ song changes in main and Options menus. Paste UC_MISSING_STRING
 and UC_SONG_OVERLAY lines. If another package or tuple is responsible,
 do not broaden suppression without evidence. Overall frontend
 artifact coverage remains incomplete.
+
+## Exact EA Trax package confirmation (2026-12-05)
+
+Owner Windows test of 39a8330 shows the upper-right fallback still
+visible in Options, with intact bottom song notification. Trace:
+UC_MISSING_STRING guid=000F635B object=545570C6 language=018D53CD package=FEJukebox.fng
+Main-menu suppression still logged successfully twice. The exact
+same tuple is observed under another active control package; this
+is evidence of a shared fallback across contexts, not a second
+distinct object. Previous guessed package names did not cover it.
+
+Replace the two unverified experimental options names with exact
+case-sensitive FEJukebox.fng. Still gated by
+UC_PC_SONG_OVERLAY_OPTIONS=1; main-menu policy unchanged, other
+packages and valid saving/loading messages excluded. No new asset,
+launcher change or music logic change. Rebuilt and executed all
+three existing local test programs with Clang C++17 -Wall -Wextra
+-Werror ASan/UBSan: diagnostic test, 256 suppression combinations
+plus 8 invalid ranges, and context test (9 names including case
+mismatch, former candidates rejected, malformed pointers/names).
+All passed. Windows test of new whitelist pending.
