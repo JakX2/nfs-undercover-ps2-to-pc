@@ -787,3 +787,55 @@ nontraffic selections remain unverified. Check the built executable
 for diagnostic format strings, verify the inherited runtime flags,
 and obtain race/pursuit render samples before any AI promotion.
 No executable changes; no new performance or visual claim.
+
+## All-six traffic A primary selection and first AI survey (2026-12-05)
+
+Owner confirms both AI and GX desync diagnostic format strings
+are present in the Windows executable, and shell flags
+UC_PC_CAR_AI_TRACE=1, UC_GX_DESYNC_TRACE=1, traffic-a-all and
+known-a. Successful x3 run reports all six traffic IDs
+47,48,50,51,62,63 with UC_CAR_TIRE_KNOWN selected=0 cap=3
+rear_policy=original status=promoted and nearest body/tire 0/0
+range=0:4/0:4 valid=1. Distant 3/3 and 4/4 observed for all
+six in this excerpt. This completes six-of-six primary selection
+coverage in a single session. It does not establish per-wheel
+draw fidelity, long-duration performance or memory safety.
+No GX unknown-command appears; launcher profile line absent.
+The startup fault is still not conclusively resolved.
+
+Read-only AI render survey:
+
+| Type | Usage | Init class | Primary/alternate ranges | Observed body/tire | Bound A/B/C | Both wheel C hashes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | 2 | 0 | 2:4/1:4 | 2/2,3/3 | 0/0/41 | 320F63BC |
+| 9 | 2 | 0 | 2:4/1:4 | 2/2 | 0/0/37 | 269D5774 |
+| 18 | 2 | 0 | 2:4/1:4 | 2/2,3/3,4/4 | 0/0/39 | 07D00144 |
+| 72 | 3 | 1 | 2:3/1:3 | 2/2,3/3 | 0/0/19 | 53AE367A |
+
+All records valid=1 and cap=3; wheel states 0/0/3 for slots
+84 and 85. No nontraffic expansion occurred. Usage/class role
+mapping is not proven by a numeric identifier alone. The alternate
+minimum already equals B but primary slots have no A/B resident
+models. A promotion alone cannot fix missing residency. Do not
+reuse traffic range guards (which assume symmetric ranges) for AI.
+
+Re-scanned the owner-private CARS.7z geometry entries using
+libarchive, uppercase model names and the seed-FFFFFFFF multiply-33
+hash recurrence. Exact three-tier wheel matches:
+
+| Type | Original asset family | Archive | A/B/C hashes |
+| --- | --- | --- | --- |
+| 4 | ADR_STYLE05_19_25 | WHEELS2/GEOMETRY.BIN | 320F63BA/320F63BB/320F63BC |
+| 9 | LOWENHART_STYLE01_18_25 | WHEELS3/GEOMETRY.BIN | 269D5772/269D5773/269D5774 |
+| 18 | RACINGHART_STYLE03_17_25 | WHEELS3/GEOMETRY.BIN | 07D00142/07D00143/07D00144 |
+
+Nine exact hashes matched named assets, not guessed hashes alone.
+Type 72 C hash and its two consecutive candidate A/B hashes
+were not matched by this archive scan; no absence claim about
+the complete original disc. Usage-2 models use wheel families
+rather than the fixed traffic tire names, so keep tire C for
+an initial body-only B experiment. Inspect original range choice
+and resource loading first; preserve primary/alternate maxima
+and original thresholds. Nontraffic part counts are materially
+larger, making guest pool pressure a priority. No new executable
+code or public release changes in this evidence update.
