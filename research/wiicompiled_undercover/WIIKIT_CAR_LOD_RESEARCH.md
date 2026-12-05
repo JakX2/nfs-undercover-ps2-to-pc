@@ -1045,3 +1045,45 @@ and C primary wheels. Collect visuals and memory evidence
 before adding the pilot to High Quality; identify additional
 traffic assets separately. No executable changes in this
 evidence update.
+
+## Six-type opponent B body experiment (2026-12-05)
+
+Introduce explicit research mode UC_PC_CAR_LOD=ai-b-known,
+covering usage-2 class-0 types 4,9,18,22,26,30 observed in
+owner races with exact initial 2:4/1:4. Existing ai-b-pilot
+still targets only type 18. Do not broaden to unobserved
+IDs or usage 3. As before, only primary minimum becomes B,
+and existing eight fingerprinted Render reads retain
+effective C minimum for the exact widened runtime range.
+No generated hook changes in this commit. Near body B
+requires actual configured B coverage, distinct base/body
+solids and original bound C wheels; retain all original
+primary tire indices and distant choices. Fallback does not
+undo extra residency, so guest memory headroom still needs
+testing. Separate per-type promotion/fallback logs limited
+to two records per whitelisted type, with actual ID rather
+than the prior hardcoded 18. No fixed opponent wheel hashes.
+
+Actual local Clang C++17 -Wall -Wextra -Werror -O1 -g
+ASan/UBSan -fno-sanitize-recover=all: new test passed
+with ai-b-known and unset, each checking 2400 type/usage/
+class combinations, exact one-write/idempotence, 6 eligible,
+94 excluded IDs, render-mode isolation, original effective
+minimum, distant/forced choices, missing or aliased models,
+wheel absence, range mismatch, changed configured hashes
+and no render writes. Six promoted and six fallback log
+records in the enabled test. All eight earlier vehicle
+suites rebuilt and passed in intended modes; two-TU settings
+test passed with high/default and overrides unset. Exact
+tested blob IDs: pc_car_lod.h
+9999fc6477697a454cb51cb595882c568df3c427;
+test_pc_car_ai_b_known.cpp
+2fdef4e8b0607a530c1ef02d2e5f06fe2c5639c4.
+No integrated Windows build here. Type 18 alone has prior
+positive Windows pilot evidence; the other five and joint
+residency remain pending. Test several races using
+-LodResearch, ai-b-known, original tire mode, AI trace and
+no-bulk. Collect UC_CAR_AI_B per type, observe race completion,
+visuals and memory behavior. Default and High Quality preset
+mapping unchanged; traffic remains original in this isolation
+mode. No public release, audio or extra traffic changes.

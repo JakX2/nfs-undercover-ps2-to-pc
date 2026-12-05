@@ -9,7 +9,7 @@
 #include "pc_settings.h"
 
 namespace uc_car_lod {
-enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all, ai_b_pilot };
+enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all, ai_b_pilot, ai_b_known };
 inline Mode mode() {
     static const Mode value = [] {
         const char* s = std::getenv("UC_PC_CAR_LOD");
@@ -19,6 +19,7 @@ inline Mode mode() {
         if (s && std::strcmp(s, "traffic-a") == 0) return Mode::traffic_a;
         if (s && std::strcmp(s, "traffic-a-all") == 0) return Mode::traffic_a_all;
         if (s && std::strcmp(s, "ai-b-pilot") == 0) return Mode::ai_b_pilot;
+        if (s && std::strcmp(s, "ai-b-known") == 0) return Mode::ai_b_known;
         if (s && std::strcmp(s, "trace") == 0) return Mode::trace;
         return Mode::original;
     }();
@@ -50,8 +51,14 @@ inline uint32_t traffic_min(Mode m, uint32_t type) {
 template<class Read> Ranges ranges(uint32_t ride, Read read) {
     return {read(ride+8),read(ride+12),read(ride+16),read(ride+20)};
 }
-// Single repeatedly observed usage-2 configuration; do not broaden by role alone.
-inline bool ai_b_target(uint32_t type, uint32_t usage) { return type==18 && usage==2; }
+// Six observed usage-2 configurations. Keep the original one-type pilot.
+inline bool ai_b_enabled(Mode m) { return m==Mode::ai_b_pilot || m==Mode::ai_b_known; }
+inline bool ai_b_known_type(uint32_t type) {
+    switch (type) { case 4: case 9: case 18: case 22: case 26: case 30: return true; default: return false; }
+}
+inline bool ai_b_target(Mode m,uint32_t type,uint32_t usage) {
+    return usage==2 && ((m==Mode::ai_b_pilot && type==18) || (m==Mode::ai_b_known && ai_b_known_type(type)));
+}
 inline bool ai_b_range(Ranges r, uint32_t min) {
     return r.primary_min==min && r.primary_max==4 && r.alt_min==1 && r.alt_max==4;
 }
@@ -65,7 +72,7 @@ bool expand(Mode m, uint32_t ride, uint32_t info, Read read, Write write) {
     const auto r=ranges(ride,read);
     const bool player=m==Mode::player_a && usage==0 && type!=0xffffffffu && category==0 && b_only(r);
     const bool traffic=traffic_enabled(m) && usage==4 && category==2 && traffic_type(type) && traffic_range(r,2);
-    const bool ai=m==Mode::ai_b_pilot && ai_b_target(type,usage) && category==0 && ai_b_range(r,2);
+    const bool ai=ai_b_target(m,type,usage) && category==0 && ai_b_range(r,2);
     const bool change=player || traffic || ai;
     if (ai) write(ride+8,1); // Alternate range already starts at B.
     else if (change) { const uint32_t min=traffic?traffic_min(m,type):0u; write(ride+8,min); write(ride+16,min); }
@@ -233,9 +240,9 @@ template<class Read> bool widened_traffic(Mode m, uint32_t car, Read read) {
 }
 // Keep the original effective C minimum inside Render for the B-residency pilot.
 template<class Read> bool widened_ai_b(Mode m,uint32_t car,Read read) {
-    if (m!=Mode::ai_b_pilot || !ram(car,0x6cd4) || read(car+0x6ccc)!=1 || read(car+0x6cd0)!=4) return false;
+    if (!ai_b_enabled(m) || !ram(car,0x6cd4) || read(car+0x6ccc)!=1 || read(car+0x6cd0)!=4) return false;
     const uint32_t ride=read(car+0x3f0);
-    return ram(ride,0x47c) && ai_b_target(read(ride),read(ride+0x478)) && ai_b_range(ranges(ride,read),1);
+    return ram(ride,0x47c) && ai_b_target(m,read(ride),read(ride+0x478)) && ai_b_range(ranges(ride,read),1);
 }
 template<class Read> uint32_t render_min(Mode m,uint32_t car,Read read) {
     return widened_ai_b(m,car,read)?2u:read(car+0x6ccc);
@@ -375,10 +382,10 @@ template<class Read> void trace_known_tire(uint32_t type, uint32_t selected, uin
 // Inspect the actual configured parts, not a fixed wheel hash for this type.
 // Require complete B coverage of C, distinct base or body geometry, and
 // both original C wheel slots. Never promote the primary tire index.
-template<class Read> Selection ai_b_select(uint32_t car,uint32_t body,uint32_t tire,
+template<class Read> Selection ai_b_select(uint32_t car,uint32_t type,uint32_t body,uint32_t tire,
         uint32_t body_bucket,uint32_t force_body,uint32_t force_tire,Read read) {
     Selection s{body,tire};
-    if (body!=2 || body_bucket!=0 || tire<2 || tire>4 ||
+    if (!ai_b_known_type(type) || !ram(car,0x6cd4) || body!=2 || body_bucket!=0 || tire<2 || tire>4 ||
             force_body!=0xffffffffu || force_tire!=0xffffffffu) return s;
     const auto models=inspect(car,read,1,2);
     bool body_distinct=false;
@@ -390,11 +397,11 @@ template<class Read> Selection ai_b_select(uint32_t car,uint32_t body,uint32_t t
     bool wheels=true;
     for (unsigned slot:{84u,85u}) wheels &= slot_model(car+0x48c8+20*slot,read).state==3;
     if (models.valid && models.b && !models.missing && body_distinct && wheels) s.body=1;
-    static std::atomic<unsigned> seen{0};
+    static std::atomic<unsigned> seen[31]{};
     const unsigned bit=1u<<s.body;
-    if (!(seen.fetch_or(bit,std::memory_order_relaxed)&bit))
-        std::fprintf(stderr,"UC_CAR_AI_B type=18 body=%u tire=%u bound_B=%u bound_C=%u missing=%u valid=%u body_distinct=%u wheels_C=%u\n",
-            unsigned(s.body),unsigned(s.tire),models.a,models.b,models.missing,unsigned(models.valid),unsigned(body_distinct),unsigned(wheels));
+    if (!(seen[type].fetch_or(bit,std::memory_order_relaxed)&bit))
+        std::fprintf(stderr,"UC_CAR_AI_B type=%u body=%u tire=%u bound_B=%u bound_C=%u missing=%u valid=%u body_distinct=%u wheels_C=%u\n",
+            unsigned(type),unsigned(s.body),unsigned(s.tire),models.a,models.b,models.missing,unsigned(models.valid),unsigned(body_distinct),unsigned(wheels));
     return s;
 }
 template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint32_t tire, Read read,
@@ -435,7 +442,7 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
         trace_traffic(car,ride,s.body,s.tire,read);
         return s;
     }
-    if (widened_ai_b(m,car,read)) return ai_b_select(car,body,tire,body_bucket,force_body,force_tire,read);
+    if (widened_ai_b(m,car,read)) return ai_b_select(car,read(ride),body,tire,body_bucket,force_body,force_tire,read);
     if (usage!=0) return s;
     // Only the newly widened 0..1 player range, not the original NIS or AI ranges.
     if (m!=Mode::player_a || !ab(ranges(ride,read)) || read(car+0x6ccc)!=0 || read(car+0x6cd0)!=1) return s;
