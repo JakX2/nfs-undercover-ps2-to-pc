@@ -381,3 +381,80 @@ needed symbol-bearing ELF. The slot trace must be correlated with
 the private original model names/hashes and actual tire-index
 consumers before implementing higher-detail wheel selection.
 Keep all existing modes, tire choices and public release unchanged.
+
+## Owner slot trace and tire B pilot (2026-12-05)
+
+Owner Windows trace from 77164c9 has five near samples (types 47,
+48, 51, 62, 63; type 50 did not reach the trace trigger). All
+nonempty reported slots are bound state 3, with the expected
+A-only slot 57 on type 48. Read-only examination of owner-private
+CARS.7z matched all 67 distinct nonzero observed model hashes to
+ASCII asset names using the recurrence h = (33*h + byte) mod
+2^32, seed 0xffffffff, uppercase model names. Identified types:
+
+| Type | Archive geometry directory |
+| --- | --- |
+| 47 | TRAFHA |
+| 48 | TRAFSUVA |
+| 51 | TRAF4DSEDA |
+| 62 | TRAFVANB |
+| 63 | TRAFTAXI |
+
+| Regular slot | Confirmed name suffix (or shared name) |
+| --- | --- |
+| 0 | BASE_A/B/C |
+| 23 | KIT00_BODY_A/B/C |
+| 28 | KIT00_FRONT_WINDOW_A/B/C |
+| 45 | KIT00_DRIVER_C (same hash at all three indices) |
+| 57 | KIT00_ATTACHMENT1_A (type 48 only) |
+| 84,85 | KIT00_FRONT_TIRE_A/B/C |
+| 86 | LICENSE_PLATE_STYLE01_A/B/C (PLATES/GEOMETRY.BIN) |
+
+The two tire slots reference identical hashes within a given car
+and LOD. In TRAFSUVA/GEOMETRY.BIN, the separately bounded
+little-endian 0x80134010 model chunks for front tire A/B/C have
+payload sizes 2504/2308/2020 bytes, respectively; different
+payload sizes are not polygon counts. Slot 86 is not a tire.
+
+Read-only PPC inspection of owner main.dol, exact SHA256
+16a09adcf1987c1f3617d10f3a1cb830f32886afb583f9f8f88e0963ae5fe1f4
+(matches wiikit_boot.py), confirms Render's primary tire selection
+stored at stack +0xac4 is subsequently capped against RideInfo
++0x2c (0x803D5D1C..0x803D5D3C), then used to index the regular
+slot arrays at car +0x4f50 and +0x4f64 (0x803D5D5C..0x803D5D84).
+The model references are consumed by the wheel material and draw
+paths; the rear pair has an additional conditional detail
+adjustment keyed to the range minimum (0x803D6260, 0x803D647C).
+With the widened minimum 0, neither original nearest tire index
+2 nor experimental index 1 equals that minimum. No new generated
+patch anchors or game-code changes are needed. No original data,
+disassembly, or game-derived translation included in the repository.
+
+Add separate, opt-in UC_PC_CAR_TIRE_LOD=pilot-b, only in
+traffic-a-all for type 48 with selected body/tire 0/2, both
+closest buckets and no forced overrides. Require cap 2..4,
+both actual tire slots bound at B and C, exact observed B/C
+hashes, and different B/C solid pointers within each slot.
+Promote only the primary tire index from 2 to 1. Otherwise
+keep 2; retain all other modes, vehicles, distant bands and
+body choices. The existing diagnostic continues to sample before
+the tire promotion. Dedicated bounded UC_CAR_TIRE records log
+selected, cap and status (promoted, cap-rejected, model-rejected),
+once per outcome. These report the early primary selection,
+not actual drawing of each wheel; downstream conditional render
+paths, material correctness, and visual fidelity remain untested.
+
+Validation: exact baseline header matched GitHub. All four C++
+suites (test_pc_car_lod, test_pc_car_lod_all,
+test_pc_car_slot_trace, test_pc_car_tire_pilot) compiled and
+passed under Clang C++17 -Wall -Wextra -Werror -O1 -g
+-fsanitize=address,undefined -fno-sanitize-recover=all.
+New test ran with pilot-b, original, garbage and unset values.
+Checks cap rejection, exact slot/hash requirements, solid
+aliasing, invalid/missing models, excluded type/mode, original
+distant and forced selections, and enabled/disabled promotion.
+Tested header blob 1a0c66c7f4a67c760b317cd8c677bddcea87c610;
+test blob 48c6da569db9d13dc053f7ec59f11d8728b7eb13.
+No generated shard or integrated Windows executable compiled here.
+First runtime experiment is intentionally B only on the SUV; A
+tires and other types remain unchanged. Public pre-alpha untouched.

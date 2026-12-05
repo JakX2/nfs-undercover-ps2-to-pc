@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 
 namespace uc_car_lod {
 enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all };
@@ -122,14 +123,14 @@ template<class Read> void trace_traffic(uint32_t car, uint32_t ride, uint32_t bo
 // Bounded diagnostic only: regular slot identities are not yet wheel identities.
 // Status values in the trace: 0 absent, 1 invalid model, 2 unbound solid,
 // 3 bound solid in RAM, 4 invalid solid address.
-struct SlotModel { uint32_t hash=0; unsigned state=0; };
+struct SlotModel { uint32_t hash=0; unsigned state=0; uint32_t solid=0; };
 template<class Read> SlotModel slot_model(uint32_t addr, Read read) {
     if (!ram(addr,4)) return {0,1};
     const uint32_t model=read(addr)&~3u;
     if (!model) return {};
     if (!ram(model,16)) return {0,1};
     const uint32_t hash=read(model+8), solid=read(model+12);
-    return {hash,solid==0?2u:ram(solid,4)?3u:4u};
+    return {hash,solid==0?2u:ram(solid,4)?3u:4u,solid};
 }
 struct SlotTraceState { std::atomic<bool> seen[64]{}; };
 template<class Read, class Emit> bool sample_regular_slots(SlotTraceState& state,
@@ -198,6 +199,37 @@ template<class Read> Selection traffic_select(uint32_t car, uint32_t body, uint3
     }
     return s;
 }
+// RX9E69 Render uses the primary tire index to address slots 84 and 85.
+// First pilot: only the archive- and Windows-confirmed SUV (type 48).
+inline bool tire_pilot_enabled() {
+    static const bool enabled=[] {
+        const char* s=std::getenv("UC_PC_CAR_TIRE_LOD");
+        return s && std::strcmp(s,"pilot-b")==0;
+    }();
+    return enabled;
+}
+enum class TirePilot : unsigned { cap_rejected, model_rejected, promoted };
+template<class Read> TirePilot tire_b_pilot(uint32_t car, uint32_t ride, Read read) {
+    // The later original wheel path clamps the tire index to RideInfo+0x2c.
+    if (!ram(ride,0x47c) || !ram(car,0x6cd4)) return TirePilot::cap_rejected;
+    const uint32_t cap=read(ride+0x2c);
+    if (cap<2 || cap>4) return TirePilot::cap_rejected;
+    for (unsigned slot : {84u,85u}) {
+        const uint32_t addr=car+0x48c0+20*slot;
+        const auto b=slot_model(addr+4,read), c=slot_model(addr+8,read);
+        if (b.state!=3 || c.state!=3 || b.hash!=0x751e2f6eu ||
+            c.hash!=0x751e2f6fu || b.solid==c.solid) return TirePilot::model_rejected;
+    }
+    return TirePilot::promoted;
+}
+template<class Read> void trace_tire_pilot(TirePilot result, uint32_t ride, Read read) {
+    static std::atomic<unsigned> seen{0};
+    const unsigned bit=1u<<static_cast<unsigned>(result);
+    if (seen.fetch_or(bit,std::memory_order_relaxed)&bit) return;
+    std::fprintf(stderr,"UC_CAR_TIRE type=48 selected=%u cap=%u status=%s\n",
+        result==TirePilot::promoted?1u:2u,unsigned(read(ride+0x2c)),
+        result==TirePilot::promoted?"promoted":result==TirePilot::cap_rejected?"cap-rejected":"model-rejected");
+}
 template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint32_t tire, Read read,
         uint32_t body_bucket=0, uint32_t tire_bucket=0,
         uint32_t force_body=0xffffffffu, uint32_t force_tire=0xffffffffu) {
@@ -212,6 +244,13 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
             if (m==Mode::traffic_a_all && body_bucket==0 && tire_bucket==0 &&
                     force_body==0xffffffffu && force_tire==0xffffffffu && s.body==0 && s.tire==2 && slot_trace_enabled())
                 trace_near_slots(read(ride),car,read);
+            if (m==Mode::traffic_a_all && body_bucket==0 && tire_bucket==0 &&
+                    force_body==0xffffffffu && force_tire==0xffffffffu && s.body==0 && s.tire==2 &&
+                    read(ride)==48 && tire_pilot_enabled()) {
+                const auto result=tire_b_pilot(car,ride,read);
+                if (result==TirePilot::promoted) s.tire=1;
+                trace_tire_pilot(result,ride,read);
+            }
         }
         trace_traffic(car,ride,s.body,s.tire,read);
         return s;
