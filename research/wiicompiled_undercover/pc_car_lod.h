@@ -7,6 +7,7 @@
 #include <cstring>
 #include <initializer_list>
 #include "pc_settings.h"
+#include "pc_police_body.h"
 
 namespace uc_car_lod {
 enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all, ai_b_pilot, ai_b_known, ai_a_pilot, police_b_pilot };
@@ -418,14 +419,29 @@ template<class Read> Selection ai_b_select(uint32_t car,uint32_t type,uint32_t b
         const auto b=slot_model(addr+4,read),c=slot_model(addr+8,read);
         body_distinct |= b.state==3 && c.state==3 && b.hash!=c.hash && b.solid!=c.solid;
     }
+    SlotModel police_b{}, police_c{};
+    uint32_t police_raw_b=0,police_raw_c=0;
+    bool damage_distinct=false;
+    if (type==72) {
+        const uint32_t addr=car+0x48c0+20*police_damage_body_slot;
+        police_raw_b=read(addr+4); police_raw_c=read(addr+8);
+        police_b=slot_model(addr+4,read); police_c=slot_model(addr+8,read);
+        damage_distinct=police_damage_body_distinct(type,police_raw_b,police_raw_c,police_b,police_c);
+        body_distinct |= damage_distinct;
+    }
     bool wheels=true;
     for (unsigned slot:{84u,85u}) wheels &= slot_model(car+0x48c8+20*slot,read).state==3;
     if (models.valid && models.b && !models.missing && body_distinct && wheels) s.body=1;
     static std::atomic<unsigned> seen[73]{};
     const unsigned bit=1u<<s.body;
-    if (log && !(seen[type].fetch_or(bit,std::memory_order_relaxed)&bit))
+    if (log && !(seen[type].fetch_or(bit,std::memory_order_relaxed)&bit)) {
+        if (type==72)
+            std::fprintf(stderr,"UC_CAR_POLICE_BODY type=72 slot=2 state=%u/%u hash=%08X/%08X flags=%u/%u damage_distinct=%u\n",
+                police_b.state,police_c.state,unsigned(police_b.hash),unsigned(police_c.hash),
+                unsigned(police_raw_b&3u),unsigned(police_raw_c&3u),unsigned(damage_distinct));
         std::fprintf(stderr,"UC_CAR_AI_B type=%u body=%u tire=%u bound_B=%u bound_C=%u missing=%u valid=%u body_distinct=%u wheels_C=%u\n",
             unsigned(type),unsigned(s.body),unsigned(s.tire),models.a,models.b,models.missing,unsigned(models.valid),unsigned(body_distinct),unsigned(wheels));
+    }
     return s;
 }
 // Only promote A after B has passed the established body/coverage guards.

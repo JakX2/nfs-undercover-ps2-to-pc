@@ -1231,3 +1231,94 @@ Additional usage-2 initializer IDs 20 and 14, original
 No GX unknown opcode appears in supplied log.
 No changes to executable or presets; no proof of visual
 fidelity, memory headroom or race/pursuit completion.
+
+## Original police archive and damage-body slot correction (2026-12-05)
+
+The owner-private CARS.7z contains the latter alphabetical
+portion of the original CARS directory, including PLR_COP*
+but not COP* AI geometry. Retrieved complementary CARS.zip
+from the project Drive, SHA256
+2405881d831cb531266f477f1bca8dfc7377ed7e1cc193bb72935deff2e88c0c.
+Its ten COP* geometry containers contain 1069 model records.
+All 1069 were reconstructed locally and decoded name hashes
+matched their original index keys. The earlier failed hash
+scan was therefore incomplete, not evidence that the assets
+were unavailable.
+
+Container audit: little-endian 80134000 root, 80134001
+metadata, 00134003 eight-byte hash entries and 00134004
+24-byte records (hash, offset, packed length, decoded length,
+two trailing words). Index key sets and uniqueness matched.
+Each 55441122 record wrapper contains decoded size, packed
+size, decoded destination offset and relative source offset.
+Large models have multiple wrappers and may store decoded
+ranges out of order. Local original-free Python experiment
+ported existing V10 JDLZ/V11 HUFF decode algorithms, checked
+bounds and exact reconstructed decoded coverage, 80134010
+model magic and uppercase seed-FFFFFFFF multiply-33 name
+hash. Initial single-block assumption left large body
+records unresolved; corrected multi-block reconstruction
+resolved all 1069. No proprietary bytes or translated code
+committed. The local exploratory decoder is not a shipped
+runtime implementation.
+
+Exact runtime C wheel hash -> original named model family,
+with decoded B/C body and wheel sizes (bytes, not polygons):
+
+| Type | Family | C wheel hash | DAMAGE0_BODY B/C | FRONT_TIRE B/C |
+| --- | --- | --- | --- | --- |
+| 72 | COPMIDSIZE | 53AE367A | 40380/27988 | 5588/1912 |
+| 74 | COPGHOST | 6A6BCE4A | 41284/28808 | 5588/1912 |
+| 76 | COPGALLARDO | 6CF6FEEB | 86624/61444 | 17832/6512 |
+| 77 | COPMUSTANGGT | F85EABBF | 58884/42208 | 14404/9016 |
+| 78 | COPVIPER | BDF79F0B | 75744/56044 | 5864/2404 |
+| 79 | COP911GT2 | C1F50F8D | 54924/42540 | 18396/8972 |
+
+Type 72 DAMAGE0_BODY B/C exact 4B103019/4B10301A;
+DAMAGE1_BODY B/C 375204FA/375204FB, decoded 41052/28704.
+Both have independently indexed distinct LOD records.
+DAMAGE0_BODY 80134100 mesh container lengths A/B/C
+81908/38292/25900, and FRONT_TIRE 9584/5308/1648.
+Thus the observed fallback cannot establish absence of
+distinct higher-detail police bodies. Sizes are not vertex
+or triangle counts and do not prove runtime visual fidelity.
+
+Pinned original DOL SHA256
+16a09adcf1987c1f3617d10f3a1cb830f32886afb583f9f8f88e0963ae5fe1f4.
+Part enumeration at file offset 0x5d2e60 has value 2 and
+pointer 805D6748 to DAMAGE_BODY; ordinary BODY is slot 23.
+Original Render 803D4A84..803D4AB4 calculates the regular
+20-byte part stride, selected LOD times four, and
+car+48c0 model table, masks pointer tags and skips bit-0
+tagged model pointers. The previous base/body guard
+checked 0/23, not police DAMAGE_BODY (2).
+
+Add exact type-72 slot-2 B/C guard as an additional
+distinction route, retaining original 0/23 path and
+complete regular coverage and C-wheel checks. Accept
+only same damage-family pair, both bound state 3,
+distinct nonzero solid addresses, and neither raw model
+pointer bit 0 set. No blanket acceptance of different
+hashes, no tire or distance-policy changes. B residency
+guard and fallback to C retained. New bounded
+UC_CAR_POLICE_BODY log gives slot-2 states, actual hashes,
+low pointer flags and damage_distinct alongside existing
+UC_CAR_AI_B outcome. Only in existing type-72 research
+mode. Other police IDs remain unmodified. No launcher,
+CMake hook, public release or preset change.
+
+Standalone new predicate test compiled and actually ran
+under Clang C++17 -Wall -Wextra -Werror -O1 -g
+-fsanitize=address,undefined -fno-sanitize-recover=all:
+40000 combinations, exactly two accepted, plus tagged,
+null and aliased pointer checks. Tested blobs
+pc_police_body.h cd01f0c039b24d839ab6c13f0224a5eb3ae976b3
+and test_pc_police_body.cpp b2512e2662f25e1f9f8143e933310f7c6be1c176.
+Integration change source-reviewed against pinned header,
+not full header regression suite or Windows build in this
+turn. Actual slot-2 model binding still needs confirmation
+in owner gameplay. If guard remains rejected, use the new
+trace rather than forcing B. Type 26 actual car-name mapping
+remains unverified; the police wheel-family mapping cannot
+be generalized to customizable opponents. No need to hunt
+specific vehicles; collect results naturally.
