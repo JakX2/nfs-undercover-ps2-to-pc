@@ -882,3 +882,38 @@ Launcher changes source-checked only; no PowerShell/WinForms
 execution or integrated Windows build here. In-game F1 live
 graphics menu not changed. AI B pilot and GX fault diagnosis
 remain separate research tasks; no audio changes.
+
+## Subsequent High Quality behavior and opponent variation (2026-12-05)
+
+Owner supplied a successful x3 gameplay trace after the vehicle
+detail setting change. All six traffic types 47,48,50,51,62,63
+again report selected=0 cap=3 status=promoted and nearest
+body/tire 0/0, range 0:4/0:4, valid=1. All six also report
+distant 3/3 and 4/4. No GX unknown-command appears. Launch
+profile, UC_LAUNCH_LOD and effective INI are absent from this
+excerpt, so it confirms High Quality behavior, but cannot
+independently distinguish the native INI path from research
+environment overrides. Default preset Windows control pending.
+
+New nontraffic survey (all valid=1, cap=3, wheel states 0/0/3
+in both slots 84 and 85):
+
+| Type | Usage | Class | Ranges | Bound A/B/C | Wheel C hash | Observed body/tire |
+| --- | --- | --- | --- | --- | --- | --- |
+| 18 | 2 | 0 | 2:4/1:4 | 0/0/33 | 4BBC2D6C | 2/2,3/3,4/4 |
+| 22 | 2 | 0 | 2:4/1:4 | 0/0/33 | 72B40F59 | 2/2,3/3,4/4 |
+| 30 | 2 | 0 | 2:4/1:4 | 0/0/42 | 9888469E | 2/2,3/3,4/4 |
+| 72 | 3 | 1 | 2:3/1:3 | 0/0/19 | 53AE367A | 2/2,3/3 |
+
+Type 18 previously had C count 39 and wheel C hash 07D00144.
+Different wheel identities and part counts across sessions prove
+that a type-only static wheel allowlist is insufficient for
+opponents; customization is a plausible explanation, not proven.
+Keep C wheels for initial body-only B pilot and validate actual
+per-instance bound parts. Usage-2 ranges remain consistent.
+No nontraffic geometry expansion was performed. No new asset
+scan, executable change, per-wheel fidelity or performance claim.
+The missing dsp_coef.bin message explicitly reports linear
+resampling fallback; it is separate from LOD behavior and does
+not by itself establish an audio failure. Soundtrack work remains
+in the consolidated soundtrack plan.
