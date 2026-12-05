@@ -3,7 +3,7 @@
 param([string]$WorkerRequest = '')
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$PortRevision = 'ef4593435f778f4eb79cf9e353df2d8057caa78f'
+$PortRevision = '7acd82524c86eb6c621022aab2cc721fb749e2fd'
 $WiiKitRevision = 'a60fb598e1e1482be8e674187b088bc5a81cd4f4'
 $MsysUrl = 'https://github.com/msys2/msys2-installer/releases/download/2026-11-20/msys2-x86_64-20261120.exe'
 $MsysSha = '8b715fa9e2a667f5c21b34a02d75185eead325370b9a7e5851cf56ae09160370'
@@ -16,8 +16,8 @@ function Validate-Request($root,$image,$jobs) {
         throw 'Choose a short local installation path with no spaces or non-ASCII characters, e.g. C:\UC-alpha-gui.'
     }
     if ($jobs -lt 1 -or $jobs -gt 16) { throw 'Choose 1 to 16 build jobs.' }
-    if (-not [IO.File]::Exists($image) -or [IO.Path]::GetExtension($image) -notin @('.iso','.wbfs')) {
-        throw 'Select your own original Wii ISO or WBFS image.'
+    if (-not [IO.File]::Exists($image) -or [IO.Path]::GetExtension($image) -notin @('.iso','.wbfs','.rvz')) {
+        throw 'Select your own original Wii ISO, WBFS or RVZ image.'
     }
     if ($image.StartsWith($root + '\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Keep your original image outside the install folder.' }
     if ([IO.File]::Exists($root)) { throw 'Installation destination is a file.' }
@@ -54,7 +54,7 @@ if ($WorkerRequest) {
         # The GUI has reserved the root by creating only the request file.
         if ($root -notmatch '^[A-Za-z]:\\[A-Za-z0-9._\\-]+$' -or $root.Length -gt 90 -or
             $jobs -lt 1 -or $jobs -gt 16 -or -not [IO.File]::Exists($image) -or
-            [IO.Path]::GetExtension($image) -notin @('.iso','.wbfs') -or
+            [IO.Path]::GetExtension($image) -notin @('.iso','.wbfs','.rvz') -or
             $image.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase) -or
             ((Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Invalid worker request.' }
         if ([IO.Path]::GetFullPath($WorkerRequest) -ne (Join-Path $root 'setup-request.json') -or
@@ -133,7 +133,7 @@ function Add-Label($text,$x,$y,$w,$h) {
 $header = Add-Label 'UNDERCOVER PC' 20 18 600 34
 $header.Font = New-Object Drawing.Font('Segoe UI',20,[Drawing.FontStyle]::Bold)
 [void](Add-Label 'Alpha 0.1 - Native Wii recompilation | Windows x64' 22 58 596 24)
-[void](Add-Label 'Original Wii game image (NTSC-U RX9E69, ISO or WBFS)' 22 96 596 20)
+[void](Add-Label 'Original Wii game image (NTSC-U RX9E69, ISO, WBFS or RVZ)' 22 96 596 20)
 $imageBox = New-Object Windows.Forms.TextBox
 $imageBox.Location = New-Object Drawing.Point(22,120)
 $imageBox.Size = New-Object Drawing.Size(492,24)
@@ -144,7 +144,7 @@ $imageBrowse.Location = New-Object Drawing.Point(522,118)
 $imageBrowse.Size = New-Object Drawing.Size(94,28)
 $imageBrowse.Add_Click({
     $dialog = New-Object Windows.Forms.OpenFileDialog
-    $dialog.Filter = 'Wii game images (*.iso;*.wbfs)|*.iso;*.wbfs'
+    $dialog.Filter = 'Wii game images (*.iso;*.wbfs;*.rvz)|*.iso;*.wbfs;*.rvz'
     if ($dialog.ShowDialog() -eq 'OK') { $imageBox.Text = $dialog.FileName }
     $dialog.Dispose()
 })
