@@ -69,3 +69,43 @@ No bundled user songs or copyrighted music assets.
 Do not claim music replacement is supported until the event/mix
 boundaries and end-to-end playback are verified. No changes to
 the runtime audio path are part of this proposal.
+
+## Original data leads and bounded missing-string diagnostic (2026-12-05)
+
+Inspected the owner-private RX9E69 DOL and extracted GLOBAL files
+already available in the sandbox. Original DOL ASCII strings:
+LicensedMusic at 805855D4, SFXObj_PFEATrax at 80586480,
+EATraxInit at 8058656C, ForcePursuitMusic at 8059A214,
+ForceLicensedMusic at 8059A228, MNotifyRoamStarted at 8059D590.
+These are data addresses, NOT verified function entrypoints.
+GLOBALMEMORYFILE.BIN (3012576 bytes) contains MUSIC_SONG_1
+through MUSIC_SONG_30, eSongPlayability at file offset 0xD087,
+MISSING STRING at 0x2A3FAE, Use All Trax at 0x2A4B39,
+and the song/artist/CD formatting string at 0x2A4BD9.
+These are localization/attribute leads; presence does not prove
+a functioning original all-district mode or 30 playable tracks.
+FRONTENDMEMORYFILE.BIN is only 16 bytes in this extraction.
+Need original ELF symbols or verified DOL cross-references to
+trace actual selection. No music logic changed.
+
+Owner reported stray upper-right MISSING STRING during menu song
+changes while legitimate song metadata renders at bottom.
+Reused the verified RenderString/GetStringToRender hook in
+pc_control_text.cmake, with diagnostic before existing rewrites.
+UC_PC_MISSING_STRING_TRACE=1 opts in. Match exact terminated
+UTF16 ASCII fallback, type-2 FEString, aligned RAM object/output.
+Log GUID +12, object hash +16, language hash +100, and whether
+existing bounded package-control helper finds FeMainMenu.fng.
+The last flag describes current control, not object ownership.
+Deduplicate by all four values; stop after 32 unique tuples.
+No string suppression, guest writes, music or save changes.
+Existing keyboard labels and other frontend hooks remain intact.
+Synthetic test compiled and run Clang C++17 -Wall -Wextra -Werror
+ASan/UBSan; exact text/negative cases, range checks, 100 repeats,
+tuple distinction and saturation passed. CMake splice source-checked,
+not a full Windows build. Owner test: rebuild existing integrated
+target with UC_PC_CONTROL_TEXT=ON, export trace env in CLANG64,
+launch normally, let two menu tracks change, paste only
+UC_MISSING_STRING lines. Compare with screenshot timing. Use the
+observed exact object identity before designing scoped suppression.
+Custom music playback and unified selection remain unimplemented.

@@ -47,6 +47,19 @@ if(UC_PC_CONTROL_TEXT)
     # Original RenderString saves FEString in r28 and passes SP+216 and
     # a capacity of 1024 to GetStringToRender. Its call preserves r28/SP.
     string(REPLACE "${_uc_text_call}" [=[    c.lr = 0x801B3CC4u; f_801B3E4C(c);
+    if (uc_missing_trace_enabled() && uc_pc_control_ram(c.r[1],2320u)) {
+        static UcMissingTrace trace;
+        trace.observe(c.r[28],c.r[1]+216u,
+            [](uint32_t a) { return ld32(a); },
+            [](uint32_t a) { return ld16(a); },
+            [] { return uc_pc_package_in_control([](uint32_t a) { return ld32(a); },
+                [](uint32_t a) { return ld8(a); },"FeMainMenu.fng"); },
+            [](const UcMissingKey& k,bool full) {
+                std::fprintf(stderr,"UC_MISSING_STRING guid=%08X object=%08X language=%08X main_menu_control=%d%s\n",
+                    (unsigned)k.guid,(unsigned)k.object,(unsigned)k.language,int(k.main_menu),
+                    full?" trace_limit":"");
+            });
+    }
     if (uc_pc_control_text_enabled() || uc_pc_frontend_enabled()) {
         const uint32_t sp = c.r[1];
         if (uc_pc_control_ram(sp, 2320u)) {
@@ -84,7 +97,7 @@ if(UC_PC_CONTROL_TEXT)
         }
     }]=] _uc_text_patched "${_uc_text_fn}")
     string(REPLACE "${_uc_text_fn}" "${_uc_text_patched}" _uc_text_source "${_uc_text_source}")
-    string(PREPEND _uc_text_source "#include \"pc_control_text.h\"\n")
+    string(PREPEND _uc_text_source "#include \"pc_control_text.h\"\n#include \"pc_missing_string.h\"\n")
     set(_uc_text_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_pc_control_text.cpp")
     file(CONFIGURE OUTPUT "${_uc_text_generated}" CONTENT "${_uc_text_source}" @ONLY)
     list(REMOVE_ITEM _uc_text_sources "${_uc_text_owner}")
