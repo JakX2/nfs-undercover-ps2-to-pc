@@ -1,8 +1,10 @@
-# Future custom soundtrack support
+# Unified and custom soundtrack development
 
-Status: proposed, not implemented. Requested by project owner on
-2026-12-05 as a later PC-port feature. Keep independent of vehicle
-LOD experiments and preserve the original soundtrack by default.
+Status: planned, not implemented. On 2026-12-05 the owner requested
+combining the previously planned unified district soundtrack and
+custom music support into one development workstream. Preserve the
+original soundtrack by default. Keep vehicle LOD and GX stability
+research separate; do not change the public Alpha 0.1 baseline.
 
 ## Existing foundation
 
@@ -14,11 +16,29 @@ not yet identified. Do not suppress all AEMS banks or the complete
 AX output to replace music: effects, engines, dialogue and pursuit
 audio may share those paths.
 
+## Shared soundtrack workstream
+
+First identify the original EA Trax selection, district filters and
+music transition lifecycle. Unified playback should make licensed
+tracks available across all Tri-City districts, retaining the
+player's enabled-song preferences. Avoid restarting a track solely
+because of a district change when the original event lifecycle allows
+it. Investigate GenNextMusicTrackID, MessageCarClassUpdate,
+GetEATraxClassFilter, StartLicensedMusic, StartPursuitMusic and
+MessageRoamStart as prior research leads; exact symbols, call paths
+and effects require verification against the pinned owner executable.
+Preserve pursuit, Speedbreaker, cutscene and scripted cues. Verify
+whether ordinary race and menu music need independent policies.
+Prefer modifying the original licensed-music selection path over
+replacing the complete audio engine. Custom tracks should reuse the
+verified music event, context, volume and transition integration.
+
 ## Proposed user experience
 
 Optional Custom Music folder in the PC user-data directory (not in
-original game assets). Select Original, Custom, or Mixed playlist
-mode. Initial implementation should target regular menu/free-roam/
+original game assets). Potential soundtrack modes are Original, Unified, Custom and Mixed.
+Mixed combines the unified licensed playlist with user tracks.
+Final UI labels and context-specific controls remain design decisions. Initial implementation should target regular menu/free-roam/
 race music after their original transitions are identified. Keep
 scripted cutscene and adaptive pursuit music original initially.
 Future playlist shuffle, next/previous, track metadata, independent
@@ -30,15 +50,18 @@ No bundled user songs or copyrighted music assets.
 
 1. Trace original music-only start, stop, track IDs, volume, pause,
    transition and context events without modifying playback.
-2. Establish a selective music suppression/replacement point and
+2. Implement opt-in unified licensed-track selection, keeping track
+   preferences and special music intact. Compare district transitions,
+   ordinary races, and pursuit entry/exit against Original mode.
+3. Establish a selective music suppression/replacement point and
    confirm that other audio is unaffected.
-3. Build a host-side decoder/mixer with bounded buffering and
+4. Build a host-side decoder/mixer with bounded buffering and
    nonblocking playback; evaluate dependencies and licensing.
    A separate audio callback must not perform filesystem I/O.
-4. Add a private directory playlist and controls, originally off.
+5. Add a private directory playlist and controls, originally off.
    Missing or corrupt files should be skipped; if no valid tracks
    remain, fall back to original music.
-5. Verify menu, races, free roam, pursuit, pause, cutscenes, audio
+6. Verify menu, races, free roam, pursuit, pause, cutscenes, audio
    device changes, looping, transitions, volume and race completion.
    Use synthetic or freely licensed audio fixtures. Keep existing
    native audio timing and original mode as regression controls.
