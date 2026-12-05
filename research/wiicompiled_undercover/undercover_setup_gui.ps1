@@ -91,9 +91,11 @@ if ($WorkerRequest) {
         if (-not [IO.File]::Exists($play) -or -not [IO.File]::Exists((Join-Path $root 'alpha-install.txt'))) { throw 'Build did not create an installation receipt and launcher.' }
         if ($request.shortcut) {
             $desktop = [Environment]::GetFolderPath('DesktopDirectory')
-            $shortcutPath = Join-Path $desktop 'Undercover PC.lnk'
-            if ($desktop -and -not [IO.File]::Exists($shortcutPath)) {
+            if ($desktop) {
                 try {
+                    $shortcutPath = Join-Path $desktop 'Undercover PC.lnk'
+                    if ([IO.File]::Exists($shortcutPath)) { $shortcutPath = Join-Path $desktop 'Undercover PC Alpha.lnk' }
+                    if ([IO.File]::Exists($shortcutPath)) { throw 'Existing shortcut' }
                     $shell = New-Object -ComObject WScript.Shell
                     $shortcut = $shell.CreateShortcut($shortcutPath)
                     $shortcut.TargetPath = $play
