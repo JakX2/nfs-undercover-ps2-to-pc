@@ -1,5 +1,9 @@
 import struct
 import unittest
+import sys
+import types
+from unittest.mock import patch
+import alpha_extract
 from alpha_extract import EXPECTED, parse_fst, read_exact
 
 
@@ -21,6 +25,15 @@ def fixture():
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_rvz_dispatch(self):
+        compression = types.ModuleType("compression")
+        compression.zstd = object()
+        with patch.dict(sys.modules, {"compression": compression}), patch.object(alpha_extract, "extract") as extract:
+            with patch.object(sys, "argv", ["alpha_extract.py", "--image", "game.RVZ", "--out", "disc"]):
+                self.assertEqual(alpha_extract.main(), 0)
+                extract.assert_called_once()
+                self.assertEqual(extract.call_args.args[0].suffix, ".RVZ")
+
     def test_exact_fst(self):
         fst = fixture()
         self.assertEqual(len(fst), 228)
