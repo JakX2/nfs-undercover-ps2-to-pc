@@ -594,3 +594,46 @@ capture UC_CAR_TIRE_KNOWN records and type 50 slots 84/85.
 Actual per-wheel rendering, material correctness, performance,
 long-duration stability and guest memory pressure remain unverified.
 Custom soundtrack proposal remains separate; no audio changes.
+
+## Owner Windows result and sixth tire identity (2026-12-05)
+
+Owner trace at x3 internal resolution following c612697 confirms
+known-a promotions (selected=0, cap=3) for 47, 48, 51 and 63.
+These include three new runtime targets and the earlier SUV pilot.
+Type 62 was seen at distant 4/4 and 3/3 only, so near tire
+promotion remains unverified. Type 50 retains nearest 0/2 as
+intended and both slots 84/85 report state 3/3/3 with hashes
+6F765077/6F765078/6F765079. No GX unknown-command appears.
+
+Reopened owner-private CARS.7z and scanned traffic GEOMETRY.BIN
+entries with libarchive and the existing uppercase seed-FFFFFFFF
+multiply-33 hash recurrence. All 13 distinct nonshared type-50
+hashes match TRAFFICCOUP/GEOMETRY.BIN (base, body, front window,
+front tire A/B/C and driver C). Exact tire names are
+TRAFFICCOUP_KIT00_FRONT_TIRE_A/B/C. Add 50 to the known-a
+allowlist with A hash 6F765077. Remove the now-obsolete automatic
+type-50 sample; explicit UC_PC_CAR_SLOT_TRACE=1 remains available.
+No changes to guards, body selection, rear-wheel policy or
+original/pilot modes. No additional range expansion.
+
+All six existing C++ suites compiled with Clang C++17 -Wall
+-Wextra -Werror -O1 -g -fsanitize=address,undefined
+-fno-sanitize-recover=all and passed in their supported modes.
+Expanded known suite tests all six exact sets and rejects the
+other 94 IDs from 0..99. Each of six IDs emitted A, B and C
+outcomes in the synthetic known-a fixture. B suite tested with
+pilot-b, original, garbage and unset; A suite with pilot-a,
+pilot-b, original, garbage and unset; known suite with known-a,
+original, garbage and unset. An initial extra B-suite invocation
+under pilot-a failed because its old assertion assumes that
+non-B modes select C; this is a harness mode limitation, not
+evidence of a new runtime regression. The dedicated A suite
+passes that mode. Tested blobs: pc_car_lod.h
+b8b48e424540b0f8cdc371f5053f1a2255ca0735;
+test_pc_car_tire_known.cpp 3dcf74ab32bf383a0ac462687eff3148b5cf1f71.
+No original generated shards or integrated Windows executable
+compiled here. Next Windows known-a test should capture near
+promotions for type 50 and 62, ideally all six in one run.
+Actual individual wheel draws, matched visuals, performance,
+guest memory and extended streaming still need validation.
+No public release or audio changes.

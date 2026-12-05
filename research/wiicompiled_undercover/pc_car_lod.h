@@ -269,6 +269,7 @@ inline uint32_t known_tire_a_hash(uint32_t type) {
     switch (type) {
         case 47: return 0x89eaf957u;
         case 48: return 0x751e2f6du;
+        case 50: return 0x6f765077u;
         case 51: return 0x94e75b43u;
         case 62: return 0x1c089175u;
         case 63: return 0x4b3161a4u;
@@ -330,9 +331,6 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
                 if (known_tire_a_hash(type)) {
                     s.tire=tire_a_known(car,ride,read);
                     trace_known_tire(type,s.tire,ride,read);
-                } else if (type==50) {
-                    // Collect the missing model identity without promoting its tires.
-                    trace_near_slots(type,car,read);
                 }
             }
         }

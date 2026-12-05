@@ -15,15 +15,21 @@ int main() {
         switch(id) {
             case 47:base=0x89eaf957u;break;
             case 48:base=0x751e2f6du;break;
+            case 50:base=0x6f765077u;break;
             case 51:base=0x94e75b43u;break;
             case 62:base=0x1c089175u;break;
             case 63:base=0x4b3161a4u;break;
         }
         assert(known_tire_a_hash(id)==base);
-        if (!base && id!=50) continue;
+        if (!base) {
+            mem.clear();mem[ride]=id;mem[ride+0x478]=4;mem[ride+12]=mem[ride+20]=4;
+            mem[car+0x3f0]=ride;mem[car+0x6cd0]=4;mem[ride+0x2c]=3;
+            assert(tire_a_known(car,ride,rd)==2);
+            continue;
+        }
         mem.clear();mem[ride]=id;mem[ride+0x478]=4;mem[ride+12]=mem[ride+20]=4;
         mem[car+0x3f0]=ride;mem[car+0x6cd0]=4;mem[ride+0x2c]=3;
-        uint32_t fixture=base?base:0x12345678u;
+        uint32_t fixture=base;
         mem[a+8]=fixture;mem[b+8]=fixture+1;mem[c+8]=fixture+2;
         mem[a+12]=sa;mem[b+12]=sb;mem[c+12]=sc;
         for(unsigned slot:{84u,85u}) {
@@ -32,13 +38,12 @@ int main() {
             mem[car+0x48c8+20*slot]=c;
         }
         auto choose=[&](uint32_t bb=0,uint32_t tb=0,uint32_t fb=0xffffffffu,uint32_t ft=0xffffffffu){return select(Mode::traffic_a_all,car,bb,tb,rd,bb,tb,fb,ft);};
-        auto s=choose();assert(s.body==0&&s.tire==(enabled&&base?0u:2u));
-        assert(tire_a_known(car,ride,rd)==(base?0u:2u));
+        auto s=choose();assert(s.body==0&&s.tire==(enabled?0u:2u));
+        assert(tire_a_known(car,ride,rd)==0u);
         s=choose(1,1);assert(s.body==3&&s.tire==3);
         s=choose(2,2);assert(s.body==4&&s.tire==4);
         s=choose(0,0,0xffffffffu,2);assert(s.body==0&&s.tire==2);
         s=select(Mode::traffic_a_all,car,0,1,rd,0,0);assert(s.body==0&&s.tire==2);
-        if (!base) continue;
         mem[a+12]=sb;assert(tire_a_known(car,ride,rd)==1);assert(choose().tire==(enabled?1u:2u));
         mem[a+12]=sa;mem[a+8]=fixture+100;assert(tire_a_known(car,ride,rd)==1);
         mem[a+8]=fixture;mem[b+12]=sc;assert(tire_a_known(car,ride,rd)==2);assert(choose().tire==2);
