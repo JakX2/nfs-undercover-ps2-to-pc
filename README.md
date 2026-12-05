@@ -56,94 +56,32 @@ Working racing and frontend execution do not establish that every game mode, tra
 
 ## Development roadmap
 
-The following milestones describe priorities, not promised release dates or completed features. Features may move between versions according to compatibility and testing results. Keep the public test baseline stable while developing new functionality separately.
+The current roadmap focuses on the next development milestone. Priorities are subject to implementation and testing results, rather than a fixed release date. The public Alpha 0.1 baseline remains separate from experimental development.
 
-### Alpha 0.1.x — Public testing and stabilization
+### Current priorities
 
-**Priority: make the existing game reliable and easy to install.**
-
-- [x] Publish the first playable native Windows test build through GitHub Releases.
-- [x] Provide a graphical installer, local game extraction and automatic toolchain setup.
-- [x] Add ISO/WBFS/RVZ image selection, runtime DLL staging and both keyboard artwork sets.
-- [ ] Verify clean installations on PCs without preinstalled development tools, across NVIDIA, AMD and Intel graphics hardware.
-- [ ] Test career progression, save/load, race rewards, restarts, garage/customization, police pursuits and extended free roam.
-- [ ] Fix startup crashes, missing dependencies, input issues, audio regressions and display bugs reported by testers.
-- [ ] Improve installer diagnostics, disk-space checks, recovery, update and uninstall behavior; investigate unsigned-installer security warnings and code signing.
-- [ ] Establish a reproducible compatibility and performance test matrix.
-
-### Alpha 0.2 — PC enhancements and restored content
-
-**Priority: improve presentation and usability without changing original gameplay.**
-
-| Feature | Status | Priority |
-| --- | --- | --- |
-| Player vehicle LOD_A | Experimental | High |
-| Traffic high-detail bodies and wheels | Partially verified | High |
-| Opponent high-detail bodies and wheels | Partially verified | High |
-| Police high-detail bodies and wheels | Partially verified | High |
-| Unified High Quality preset | Partially implemented | High |
-| Extended world draw distance | Pending | High |
-| Extended vehicle draw distance | Pending | High |
-| Unified soundtrack across districts | Planned | High |
-| Custom soundtrack support | Planned | High |
-| GX rendering stability | Needs improvement | High |
-| Performance optimization | Ongoing | High |
-
-These statuses refer to the active development branch, not features shipped in Alpha 0.1. Owner Windows tests have confirmed LOD_A body selection for eight traffic types, LOD_B body selection for six opponent types and the standard police cruiser in supported configurations. Higher-detail wheel selection is only partially verified; the complete fleet, damage states, visual fidelity, memory use and performance still need validation. The High Quality preset is being developed with original-quality fallbacks.
-
-Soundtrack enhancements will retain original menu, race and pursuit transitions, with optional custom music supplied by the user. Sustained 60 FPS remains a performance target rather than a verified result.
-
-**Additional restored-content research**
-
-| Feature | Planned work |
+| Feature | Status |
 | --- | --- |
-| Photo mode | Investigate surviving original photo-mode camera, pause and frontend code. Check for the corresponding frontend resources; use Carbon PC's photo mode as a reference where needed. Target pause-menu access, car orbit/free camera, FOV, HUD hiding and full-resolution screenshots. |
-| Menu cover car | Investigate restoring the PS2/Rose Largo-style Porsche 911 GT2 livery in the main menu. Preserve the Wii livery as an option and avoid altering unrelated career or customization presets. |
+| Unified High Quality preset | Partially implemented |
+| Extended world draw distance | Pending |
+| Extended vehicle draw distance | Pending |
+| Unified soundtrack across districts | Planned |
+| Custom soundtrack support | Planned |
+| GX rendering stability | Needs improvement |
+| Performance optimization | Ongoing |
+| Widescreen improvements | Partially implemented |
+| Controller improvements | Partially implemented |
 
-The alternate Porsche livery is a reported original-version difference. The photo-mode investigation has identified relevant surviving code references, but a working photo mode, compatible assets and a safe activation path have not been established. None of these enhancements should be presented as shipped until tested.
+The High Quality preset includes ongoing player, traffic, opponent and police vehicle detail restoration. Owner Windows tests have confirmed LOD_A body selection for eight traffic types and LOD_B body selection for six opponent types and the standard police cruiser in supported configurations. Complete fleet coverage, damage and customization compatibility, higher-detail wheels, visual fidelity and performance still need validation.
 
-### Further PC enhancements
+Preserve original-quality settings and original gameplay behavior. Rendering stability and compatibility testing continue alongside new features.
 
-| Feature | Description |
-| --- | --- |
-| Shadow quality | Investigate higher-resolution shadows |
-| Texture filtering | Anisotropic filtering and improved mipmap selection |
-| Anti-aliasing | Optional MSAA or post-process AA |
-| Texture replacement | External HD texture support |
-| Higher-quality reflections | Investigate original environment mapping |
-| Widescreen improvements | Correct remaining stretched interface elements |
-| Controller improvements | Native prompts, vibration and remapping |
-| Unlocked frame rate | Investigate physics and gameplay timing dependencies |
-| Extended graphics settings | Integrate additional options into the launcher |
-| Mod support | External asset overrides without modifying original archives |
-| Installation utility | Simplify original game extraction and port setup |
+### After the current priorities
 
-These are longer-term research and enhancement targets, not promised Alpha 0.2 features. Preserve original gameplay, timing and presentation by default; make optional improvements available only after compatibility and performance testing.
+- **Photo mode and free camera:** investigate the original camera and pause systems, camera controls, HUD hiding and screenshots.
+- **Installation utility:** improve the existing graphical installer, simplify game extraction and local setup, and validate installation on clean PCs.
 
-### Alpha 0.3 — Local and remote multiplayer
-
-**Priority: preserve the original Wii split-screen experience.**
-
-- [ ] Restore and validate original split-screen modes, including up to four local players where supported.
-- [ ] Support independent controllers, player assignment, camera/UI behavior and race results.
-- [ ] Test remote split-screen via third-party streaming tools (such as Parsec). Steam Remote Play Together compatibility is exploratory, not a promised integration.
-- [ ] Investigate native LAN/direct-IP host-client play with separate displays only if technically feasible. The original shared simulation makes this a substantially larger research task than local split-screen.
-
-Dedicated servers, central matchmaking, accounts and a hosted online service are **not planned**.
-
-### Beta — Feature parity and refinement
-
-- [ ] Validate the complete career and original game modes, including save persistence and long-session stability.
-- [ ] Broaden controller, graphics hardware and Windows compatibility.
-- [ ] Investigate world draw distance, streaming, higher-detail geometry and rendering fidelity with original-quality fallbacks.
-- [ ] Improve audio fidelity, accessibility, modding interfaces and user-facing configuration where practical.
-- [ ] Resolve regressions from optional enhancements and document tested hardware, settings and remaining limitations.
-
-### 1.0 — Stable native PC port
-
-A reproducible, maintainable Windows port with verified original gameplay, progression and supported game modes, dependable installation and saves, documented compatibility, and optional PC enhancements that do not compromise the preserved console experience.
-
-This is a release-quality target, not a fixed date or guarantee of every experimental feature.
+These are subsequent development targets, not guaranteed features of the next release.
 
 ## Performance
 
