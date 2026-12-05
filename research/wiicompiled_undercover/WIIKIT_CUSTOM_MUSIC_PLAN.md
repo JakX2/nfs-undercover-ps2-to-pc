@@ -254,3 +254,19 @@ three existing local test programs with Clang C++17 -Wall -Wextra
 plus 8 invalid ranges, and context test (9 names including case
 mismatch, former candidates rejected, malformed pointers/names).
 All passed. Windows test of new whitelist pending.
+
+## Owner EA Trax visual confirmation (2026-12-05)
+
+Owner reports "yup, fixed" after testing a196c39. This confirms
+the EA Trax recurrence is resolved in the tested Windows build.
+Combined with previous main-menu screenshot and trace evidence,
+both affected contexts are now owner-validated.
+
+Enable the existing FEJukebox.fng extension by default in the
+development launcher; explicit UC_PC_SONG_OVERLAY_OPTIONS=0
+retains main-menu-only behavior, and UC_PC_SONG_OVERLAY_FIX=0
+disables suppression. Exact object, GUID, language, text and
+package guards remain unchanged. No C++ changes or new assets.
+Launcher edit source-checked, not independently Windows-tested.
+Other frontend packages, languages and save-indicator regression
+coverage remain outstanding. Unified/custom soundtrack still pending.

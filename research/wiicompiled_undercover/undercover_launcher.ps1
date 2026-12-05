@@ -168,6 +168,10 @@ function Start-Undercover {
     if ($psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_FIX'] -cne '0') {
         $psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_FIX'] = '1'
     }
+    # Owner-validated EA Trax extension; explicit 0 retains main-menu-only behavior.
+    if ($psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_OPTIONS'] -cne '0') {
+        $psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_OPTIONS'] = '1'
+    }
     # Diagnostic launch profiles only. Keep the normal defaults and saved INI unchanged.
     $gxDisabled = switch ($GxProfile) {
         'no-bulk'    { 'UC_GX_FIFO_BULK' }
