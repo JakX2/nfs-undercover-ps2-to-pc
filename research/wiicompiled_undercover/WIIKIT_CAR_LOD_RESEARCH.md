@@ -1446,3 +1446,21 @@ No GX unknown command in supplied excerpt. No visual,
 performance, memory-headroom or completion measurements.
 No executable changes; owner can move to ai-b-expanded
 without hunting type52 or rebuilding.
+
+## Expanded opponent B owner validation (2026-12-05)
+
+Owner ai-b-expanded log at x3 confirms newly targeted type3
+MUSTANGGT usage2/class0 original 2:4/1:4 expanded=1, live
+1:4/1:4; near final body1/tire2, bound B/C 46/44,
+missing=0 valid=1 body_distinct=1 wheels_C=1 drawable_coverage=1.
+Both wheel slots84/85 state0/3/3 hashes AAF92784/AAF92785.
+Distant preselection 3/3 and 4/4 observed. Legacy targets
+18 (42/40), 9 (39/37), 30 (37/35) also selected B/C with
+missing=0. Seven of ten cumulative target IDs now have
+Windows B selection evidence; 13,31,37 remain unverified
+in this mode. New non-target opponent observations type29
+C36 and type11 C33, original ranges 2:4/1:4, no expansion.
+Do not broaden eligibility solely from these observations.
+No GX unknown command in supplied excerpt. No F1 debug
+customization markers, A-pilot evidence, visual fidelity or
+performance measurements. Documentation only.
