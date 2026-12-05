@@ -52,20 +52,20 @@ if(UC_PC_CONTROL_TEXT)
         trace.observe(c.r[28],c.r[1]+216u,
             [](uint32_t a) { return ld32(a); },
             [](uint32_t a) { return ld16(a); },
-            [] { return uc_pc_package_in_control([](uint32_t a) { return ld32(a); },
-                [](uint32_t a) { return ld8(a); },"FeMainMenu.fng"); },
+            [] { return uc_missing_package([](uint32_t a) { return ld32(a); },
+                [](uint32_t a) { return ld8(a); }); },
             [](const UcMissingKey& k,bool full) {
-                std::fprintf(stderr,"UC_MISSING_STRING guid=%08X object=%08X language=%08X main_menu_control=%d%s\n",
-                    (unsigned)k.guid,(unsigned)k.object,(unsigned)k.language,int(k.main_menu),
-                    full?" trace_limit":"");
+                std::fprintf(stderr,"UC_MISSING_STRING guid=%08X object=%08X language=%08X package=%s%s\n",
+                    (unsigned)k.guid,(unsigned)k.object,(unsigned)k.language,
+                    k.package[0]?k.package.data():"unknown",full?" trace_limit":"");
             });
     }
     if (uc_song_overlay_enabled() && uc_pc_control_ram(c.r[1],2320u)) {
         const bool hidden = uc_song_overlay_apply(c.r[28],c.r[1]+216u,
             [](uint32_t a) { return ld32(a); },
             [](uint32_t a) { return ld16(a); },
-            [] { return uc_pc_package_in_control([](uint32_t a) { return ld32(a); },
-                [](uint32_t a) { return ld8(a); },"FeMainMenu.fng"); },
+            [] { return uc_song_overlay_context(uc_missing_package([](uint32_t a) { return ld32(a); },
+                [](uint32_t a) { return ld8(a); }),uc_song_overlay_options_enabled()); },
             [](uint32_t a,uint16_t v) { st16(a,v); });
         if (hidden) {
             static unsigned notices=0;

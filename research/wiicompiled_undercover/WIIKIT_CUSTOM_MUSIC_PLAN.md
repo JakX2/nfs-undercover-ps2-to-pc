@@ -198,3 +198,38 @@ launch without explicit opt-in still needs Windows smoke verification.
 Actual save completion/indicator and other localization regressions
 remain to be checked. Valid saving/loading text is not targeted and
 save state is not modified. Unified/custom soundtrack still pending.
+
+## Options menu recurrence (2026-12-05)
+
+Owner screenshot shows upper-right MISSING STRING while Options
+(EA Trax selection) is active and bottom song metadata is valid.
+Main-menu correction was verified earlier, but only allows
+FeMainMenu.fng control. This may be the same object in a different
+context; a distinct object has not yet been demonstrated.
+Original RX9E69 DOL contains FeMainMenu_Sub.fng and
+FeOptionsScreen.fng strings (also FePauseOptionsMain.fng).
+These are candidate names, not runtime package confirmation.
+
+Extend diagnostic key from main-menu boolean to exact active package
+name. Bounded control-list read: 128 nodes, 96-byte NUL-terminated
+ASCII name (letters/digits/dot/underscore/hyphen); invalid pointer,
+unterminated name, absent control or invalid character => unknown.
+Trace still deduplicates and caps at 32 records. Current package
+control does not establish object ownership. Existing exact tuple
+000F635B/545570C6/018D53CD, UTF16 text and RAM/type guards unchanged.
+Normal launcher retains previous fix. Separate opt-in
+UC_PC_SONG_OVERLAY_OPTIONS=1 extends only the control whitelist to
+FeMainMenu_Sub.fng and FeOptionsScreen.fng. Does not allow pause,
+loading, gameplay or arbitrary packages. No change to save state,
+song selection or valid saving text. Windows experiment pending.
+
+Actual local Clang C++17 -Wall -Wextra -Werror ASan/UBSan:
+updated missing-string test passed; existing 256 combinations + 8
+range tests passed; new context tests passed (7 package names,
+3 malformed names, invalid boundary, cyclic list, absent engine).
+CMake splice source-checked, not integrated Windows-tested.
+Rebuild and launch with trace and options experiment enabled; observe
+song changes in main and Options menus. Paste UC_MISSING_STRING
+and UC_SONG_OVERLAY lines. If another package or tuple is responsible,
+do not broaden suppression without evidence. Overall frontend
+artifact coverage remains incomplete.

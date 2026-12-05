@@ -13,8 +13,8 @@ int main() {
         switch(a-obj) {case 12:return guid;case 16:return hash;case 24:return type;case 100:return lang;default:assert(false);return 0u;}
     };
     auto r16=[&](uint32_t a) {++reads;assert(a>=out && (a-out)%2==0);return uint16_t(rendered.c_str()[(a-out)/2]);};
-    auto context=[&]{return menu;};
-    auto report=[&](UcMissingKey k,bool full){++reports;assert(k.guid==guid && k.object==hash && k.language==lang && k.main_menu==menu);assert(full==(reports==32));};
+    auto context=[&]{UcMissingPackage p{};std::strcpy(p.data(),menu?"FeMainMenu.fng":"FeMainMenu_Sub.fng");return p;};
+    auto report=[&](UcMissingKey k,bool full){++reports;assert(k.guid==guid && k.object==hash && k.language==lang && k.package==context());assert(full==(reports==32));};
     auto run=[&]{trace.observe(obj,out,r32,r16,context,report);};
     for (auto bad:{"","MISSING STRING!","Missing String","MISSING STRIN","Song: valid"}) {rendered=bad;run();assert(!reports);}
     rendered="MISSING STRING";type=1;run();assert(!reports);type=2;
