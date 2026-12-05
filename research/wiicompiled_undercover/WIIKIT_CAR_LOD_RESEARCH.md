@@ -43,12 +43,12 @@ Runtime modes (set before opening the existing PowerShell launcher):
   alternate ranges to A..B before original loading; retain original
   distance-based body selection, and keep B tire selection. If A is absent,
   aliases B throughout, or has invalid model/solid pointers, retain B.
-  Logs include up to 128 initialization records and 32 A selection records.
+  Logs include up to 32 initialization records per usage and 32 A selection records.
 
 This is a research probe, not a confirmed visual enhancement. Do not enable
 it in the public alpha or assume a change to the menu car: NIS and other
 usage classes are intentionally excluded. Traffic stays on the original
-path; the trace captures initialization ranges including traffic. The
+path; the trace captures initialization ranges and original traffic render choices. The
 render-time validation scans regular parts on A selections; its cost and
 coverage of special parts remain unmeasured.
 
@@ -71,3 +71,47 @@ inspect named traffic mesh chunks for genuine detail differences, then
 test a separately gated higher-detail traffic range and safe fallback.
 Keep physics, AI and streaming budgets intact; measure memory and
 frame timing before enabling higher detail by default.
+
+## Follow-up: confirmed traffic body chunks and read-only diagnostics
+
+Parsed the original 0x80134000 geometry container and its bounded
+0x80134010 model chunks for all 20 available traffic geometry files.
+19 have individually named A/B/C/D/E body chunks. Examples (payload
+bytes, not polygon counts):
+
+| Vehicle | A | B | C | A/C |
+| --- | ---: | ---: | ---: | ---: |
+| Taxi | 52472 | 31384 | 24552 | 2.14 |
+| Camper | 23908 | 14816 | 7908 | 3.02 |
+| Sedan B | 57980 | 39444 | 22880 | 2.53 |
+| SUV A | 64340 | 39260 | 26204 | 2.46 |
+| Minivan | 55540 | 40524 | 25256 | 2.20 |
+
+Across those 19 body sets A/C is 1.21–3.02. TRAFPRIS was not
+identified with the same body-name pattern. No proprietary geometry
+is published. Chunk sizes establish distinct stored records, not
+triangle counts or exact Carbon equivalence.
+
+The trace now records traffic usage 4 at the original final renderer
+selection. It reports original body/tire indices, permitted ranges,
+and regular part slots with bound A/B/C model solid pointers, at most
+64 distinct type/body combinations per process. Init log limits are
+per usage, preventing the frontend from consuming traffic's budget.
+No traffic range, render choice, streaming, or gameplay state is
+modified. Sample output fields: UC_CAR_LOD traffic type=... body=...
+tire=... range=... bound_A=... bound_B=... bound_C=... valid=...
+The scan is deliberately conservative; the first occurrence of a
+type/body combination is not proof of later residency or model validity.
+
+The new helper test passed locally under ASan/UBSan, including the
+traffic no-write invariant, pointer rejection, bound-slot counts and
+duplicate-log suppression. Both actual patched translation shards
+recompiled successfully in the isolated CMake object target.
+New exact tested blobs: pc_car_lod.h 8fc0382a81a3281ccb5119c0bf157a5b31e757ec;
+test_pc_car_lod.cpp 32d4c8868e5d8019648d41c20040d0d1c547043d.
+Integrated Windows runtime verification remains pending.
+
+Run trace mode in free roam near several traffic types before attempting
+a separate traffic-specific A/B range expansion. If the high-detail
+models are not resident, the loader and memory budgets need investigation
+before selecting them. Do not force A on all traffic.

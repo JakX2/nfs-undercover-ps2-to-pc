@@ -33,7 +33,17 @@ int main() {
     mem[car+0x48c0+20]=0xfffffffc; assert(choose(0,1).body==1);
     mem[car+0x48c0+20]=model_a; assert(choose(0,1).body==0);
     mem[model_b+12]=0; assert(choose(0,1).body==1); mem[model_b+12]=solid;
-    mem[ride+0x478]=4; s=choose(0,0); assert(s.body==0&&s.tire==0);
+    mem[ride+0x478]=4;
+    constexpr uint32_t model_c=0x80042000;
+    mem[car+0x48c8]=model_c; mem[model_c+12]=solid;
+    auto traffic=traffic_models(car,rd);
+    assert(traffic.valid && traffic.bound[0]==2 && traffic.bound[1]==2 && traffic.bound[2]==1);
+    s=select(Mode::trace,car,2,3,rd); assert(s.body==2&&s.tire==3);
+    const unsigned before=reads;
+    s=select(Mode::trace,car,2,3,rd); assert(s.body==2&&s.tire==3&&reads-before<10);
+    s=choose(0,0); assert(s.body==0&&s.tire==0);
+    mem[car+0x48c8]=0xfffffffc;
+    traffic=traffic_models(car,rd); assert(!traffic.valid && !traffic.bound[2]);
     s=select(Mode::original,0xffffffff,0,0,rd); assert(s.body==0&&s.tire==0);
     assert(writes==2);
 }
