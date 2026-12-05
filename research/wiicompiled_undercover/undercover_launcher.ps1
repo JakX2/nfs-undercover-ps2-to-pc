@@ -164,6 +164,10 @@ function Start-Undercover {
     }
     $psi.Arguments = ('"{0}" --config "{1}" --nand "{2}" --symbols "{3}" --keys "{4}"' -f $disc,$config,$nand,$symbols,$keys)
     foreach ($key in @('UC_CLASSIC_CONTROLLER','UC_PC_FRONTEND','UC_PC_CONTROL_TEXT','UC_PC_AUTOSAVE_NOTICE','UC_GX_SNAPSHOTS','UC_EFB_GATHER','UC_GL_STATE_CACHE','UC_GX_PARSER_CACHE','UC_GX_RECORDS','UC_GX_FIFO_BULK')) { $psi.EnvironmentVariables[$key] = '1' }
+    # Owner-validated missing-string visual fix; explicit 0 retains original for comparisons.
+    if ($psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_FIX'] -cne '0') {
+        $psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_FIX'] = '1'
+    }
     # Diagnostic launch profiles only. Keep the normal defaults and saved INI unchanged.
     $gxDisabled = switch ($GxProfile) {
         'no-bulk'    { 'UC_GX_FIFO_BULK' }

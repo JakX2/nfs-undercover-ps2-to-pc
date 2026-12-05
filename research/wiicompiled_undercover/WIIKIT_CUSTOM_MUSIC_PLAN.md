@@ -179,3 +179,22 @@ screen result pending. Test same launch arguments, look for
 UC_SONG_OVERLAY suppressed fallback object=545570C6, confirm
 upper-right artifact and bottom track metadata, check save
 notification remains usable. No soundtrack changes.
+
+## Owner visual confirmation and launcher default (2026-12-05)
+
+Owner confirmed "fixed" with a native Windows main-menu screenshot
+showing Burning Fence song/artist/album at the bottom and no stray
+upper-right missing-string text. Log from 0be425d contains all three
+observed tuples and two successful suppression messages for 545570C6.
+This validates the targeted visual correction in the tested context.
+No suppression of A6D27C83 is required.
+
+Enable the existing exact-match fix by default in the development
+launcher. Explicit inherited UC_PC_SONG_OVERLAY_FIX=0 remains an
+original-behavior comparison switch. Direct executable launches retain
+the existing opt-in behavior. No C++ changes, no rebuild required for
+owners already running 0be425d. Launcher edit source-checked; normal
+launch without explicit opt-in still needs Windows smoke verification.
+Actual save completion/indicator and other localization regressions
+remain to be checked. Valid saving/loading text is not targeted and
+save state is not modified. Unified/custom soundtrack still pending.
