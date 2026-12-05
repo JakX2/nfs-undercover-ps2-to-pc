@@ -100,3 +100,53 @@ textures, binaries or derived game code.
 No runtime edits, no build required. Current evidence is
 offline structural inspection and owner screenshots; not
 a confirmed PS2 ported livery or a completed launcher selector.
+
+## Cross-platform archive comparison (2026-12-05)
+
+Owner supplied PS2_Porsche_Livery.zip, inspected directly in
+the local sandbox. PS2 GLOBALB.BUN: 1671980 bytes, SHA256
+70e4f433ab920ef07956ea3f73af556a75febc5593b7d10e759155da87e9a85f.
+Wii GLOBALB.BUN: 5002204 bytes, SHA256 as above.
+Walked top-level little-endian chunks with size bounds checks.
+
+| Chunk | PS2 header offset | Wii header offset | Payload bytes | Comparison |
+| --- | --- | --- | ---: | --- |
+| 0x30220 (presets) | 0x127720 | 0x44DD20 | 379392 | byte-identical |
+| 0x80034602 (part data) | 0xD5B38 | 0x3FC138 | 259076 | byte-identical |
+| 0x30250 (additional customization data) | 0x184128 | 0x4AA728 | 10192 | byte-identical |
+
+All 494 preset records (stride 0x300), not merely TOMPKO,
+match exactly. Seven Porsche records in both, TOMPKO index478,
+all 768 bytes identical. HEROCAR name and all seven raw LE
+0x610B85C3 occurrences occur in matching relative locations
+in these three chunks. Do not attempt to restore the PS2 look
+by switching to the same HEROCAR part or copying TOMPKO.
+Neither platform has a nonempty 911GT2/VINYLS.BIN.
+PS2 car TEXTURES.BIN 115648 bytes, Wii 116864; both use
+CARTEMPLATETEXTURES_911GT2 and ten indexed texture entries.
+Different platform formats prevent inferring content equality
+from byte comparisons. Geometry also differs, expected for
+different platforms; UV compatibility not established.
+
+Wii CARS.7z contains the shared banks, now privately extracted:
+- CARS/PRECOMPVINYLS/PRECOMPVINYLS.BIN: 9910784 bytes,
+  SHA256 2370aa1487220e58ad983ea039642b7301df2f950cb8ee15b264c5e5d2abec7f.
+  One TPK root 0xB3300000, named PRECOMP, 87 distinct keys in
+  0x33310002 (8-byte entries) with 87 24-byte index entries
+  in 0x33310003. Simple candidate hashes HEROCAR, TOMPKO,
+  911GT2 and tested name combinations do not match these keys.
+- CARS/VINYLS/VINYLS.BIN: 5369856 bytes,
+  SHA256 f1aff4155377ceaa6bb98323461e7746b81855958fc522b41667a6f7bee7755a.
+  817 bounded top-level 0x8003CE00 chunks with 817 type-zero
+  padding chunks. No raw HEROCAR name or LE hash in either bank.
+  Mapping and payload semantics remain unresolved.
+- PRECOMPVINYLSLOWREZ.BIN is empty in this Wii archive.
+
+Next needed: owner PS2 equivalents of the two shared banks
+(and nonempty low-resolution bank if present). Compare keys
+and matching resources; investigate original precomputed-vinyl
+lookup and platform-specific palette/UV/texture handling.
+The PS2 GLOBALB.BUN also contains a PSX2VINYLPALETTEFIXUP
+texture name; that is a lead, not proof of cause.
+No source art decoded or livery override implemented yet.
+No runtime edits, rebuild, or Windows test needed for this audit.
