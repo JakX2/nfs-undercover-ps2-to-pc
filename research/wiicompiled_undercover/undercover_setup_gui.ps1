@@ -192,6 +192,7 @@ $finish.Text = 'Close'
 $finish.Location = New-Object Drawing.Point(508,400)
 $finish.Size = New-Object Drawing.Size(108,34)
 $form.Controls.Add($finish)
+$script:setupScript = $PSCommandPath
 $script:worker = $null
 $script:installedRoot = $null
 $script:completed = $false
@@ -232,7 +233,7 @@ $install.Add_Click({
         $stream = [IO.File]::Open($req,[IO.FileMode]::CreateNew)
         try { $stream.Write($bytes,0,$bytes.Length) } finally { $stream.Dispose() }
         $powershell = Join-Path $PSHOME 'powershell.exe'
-        $script:worker = Start-Process -FilePath $powershell -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -WorkerRequest "' + $req + '"') -WindowStyle Hidden -PassThru
+        $script:worker = Start-Process -FilePath $powershell -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "' + $script:setupScript + '" -WorkerRequest "' + $req + '"') -WindowStyle Hidden -PassThru
         foreach ($control in @($imageBox,$imageBrowse,$rootBox,$rootBrowse,$jobsBox,$desktopBox,$install,$finish)) { $control.Enabled = $false }
         $status.Text = 'Preparing installation...'
         $bar.Style = 'Marquee'
