@@ -75,16 +75,50 @@ The following milestones describe priorities, not promised release dates or comp
 
 **Priority: improve presentation and usability without changing original gameplay.**
 
+| Feature | Status | Priority |
+| --- | --- | --- |
+| Player vehicle LOD_A | Experimental | High |
+| Traffic high-detail bodies and wheels | Partially verified | High |
+| Opponent high-detail bodies and wheels | Partially verified | High |
+| Police high-detail bodies and wheels | Partially verified | High |
+| Unified High Quality preset | Partially implemented | High |
+| Extended world draw distance | Pending | High |
+| Extended vehicle draw distance | Pending | High |
+| Unified soundtrack across districts | Planned | High |
+| Custom soundtrack support | Planned | High |
+| GX rendering stability | Needs improvement | High |
+| Performance optimization | Ongoing | High |
+
+These statuses refer to the active development branch, not features shipped in Alpha 0.1. Owner Windows tests have confirmed LOD_A body selection for eight traffic types, LOD_B body selection for six opponent types and the standard police cruiser in supported configurations. Higher-detail wheel selection is only partially verified; the complete fleet, damage states, visual fidelity, memory use and performance still need validation. The High Quality preset is being developed with original-quality fallbacks.
+
+Soundtrack enhancements will retain original menu, race and pursuit transitions, with optional custom music supplied by the user. Sustained 60 FPS remains a performance target rather than a verified result.
+
+**Additional restored-content research**
+
 | Feature | Planned work |
 | --- | --- |
-| Vehicle detail / unused LOD_A | Verify the reported higher-detail Wii vehicle meshes, including traffic. Investigate loading, LOD selection, damage and customization compatibility; add an optional high-detail preset with distance-based switching. |
 | Photo mode | Investigate surviving original photo-mode camera, pause and frontend code. Check for the corresponding frontend resources; use Carbon PC's photo mode as a reference where needed. Target pause-menu access, car orbit/free camera, FOV, HUD hiding and full-resolution screenshots. |
-| Unified soundtrack | Investigate district-dependent music selection; offer an optional unified rotation of licensed tracks already present in the user's game, preserving race/pursuit/menu transitions and original mode. |
 | Menu cover car | Investigate restoring the PS2/Rose Largo-style Porsche 911 GT2 livery in the main menu. Preserve the Wii livery as an option and avoid altering unrelated career or customization presets. |
-| Performance | Continue profiling texture validation, GX parsing, vertex processing, framebuffer readback, synchronization and CPU overhead. Benchmark heavier races and pursuits, with sustained 60 FPS as a target. |
-| PC controls and interface | Improve gamepad support, configurable mappings, prompts, widescreen projection and remaining console-specific interface elements. |
 
-The unused LODs and alternate Porsche livery are reported original-version differences. The photo-mode investigation has identified relevant surviving code references, but a working photo mode, compatible assets and a safe activation path have not been established. None of these enhancements should be presented as shipped until tested.
+The alternate Porsche livery is a reported original-version difference. The photo-mode investigation has identified relevant surviving code references, but a working photo mode, compatible assets and a safe activation path have not been established. None of these enhancements should be presented as shipped until tested.
+
+### Further PC enhancements
+
+| Feature | Description |
+| --- | --- |
+| Shadow quality | Investigate higher-resolution shadows |
+| Texture filtering | Anisotropic filtering and improved mipmap selection |
+| Anti-aliasing | Optional MSAA or post-process AA |
+| Texture replacement | External HD texture support |
+| Higher-quality reflections | Investigate original environment mapping |
+| Widescreen improvements | Correct remaining stretched interface elements |
+| Controller improvements | Native prompts, vibration and remapping |
+| Unlocked frame rate | Investigate physics and gameplay timing dependencies |
+| Extended graphics settings | Integrate additional options into the launcher |
+| Mod support | External asset overrides without modifying original archives |
+| Installation utility | Simplify original game extraction and port setup |
+
+These are longer-term research and enhancement targets, not promised Alpha 0.2 features. Preserve original gameplay, timing and presentation by default; make optional improvements available only after compatibility and performance testing.
 
 ### Alpha 0.3 — Local and remote multiplayer
 
