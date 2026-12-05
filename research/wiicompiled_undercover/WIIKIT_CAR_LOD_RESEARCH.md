@@ -234,3 +234,41 @@ memory pressure and frame timing are unverified. A failed runtime
 loader cannot be rescued by render-time fallback; revert to traffic-b
 or original if loading fails. Do not enable by default or distribute
 with the public pre-alpha.
+
+## Owner Windows result: type 48 A pilot (2026-12-05)
+
+Owner runtime logs following 1d654c1bf2427553a3174730e8737dbc02de4e93
+confirm the pilot reaches gameplay at x3 internal resolution on the
+RTX 4060 Laptop GPU. Initial A launch had a black screen and
+"gx: unknown command 66: the stream is lost from here" before any
+eligible traffic initialization. The next B-mode run reached gameplay,
+and a subsequent A-mode run reached gameplay without that error.
+The startup FIFO failure remains unresolved; these results neither
+prove it is caused by A nor establish its independence from A.
+
+The successful A trace reports:
+
+| Type | Range | Bound A/B/C regular slots | Observed body/tire indices |
+| --- | --- | --- | --- |
+| 47 | 1:4/1:4 | 0/6/6 | 4/4, 3/3, 1/2 |
+| 48 | 0:4/0:4 | 8/7/7 | 4/4, 3/3, 0/2 |
+| 50 | 1:4/1:4 | 0/7/7 | 4/4, 3/3, 1/2 |
+| 51 | 1:4/1:4 | 0/7/7 | 4/4, 3/3, 1/2 |
+| 62 | 1:4/1:4 | 0/7/7 | 4/4, 3/3, 1/2 |
+| 63 | 1:4/1:4 | 0/6/6 | 4/4, 3/3, 1/2 |
+
+All 18 sampled records report valid=1. Type 48 passes the primary
+nearest-body promotion guard and binds one more regular slot for A
+than for B or C. The extra slot's identity and visual contribution
+are unknown. All five B controls reach their nearest B selection;
+earlier B-only runs establish B for type 48 as well. Type 72
+(usage 3/class 1) is still excluded.
+
+This is Windows runtime validation of the A binding and selection
+path for one ID, not confirmation of visual fidelity, a full race,
+long-term streaming stability, or memory/performance headroom.
+Keep the single-type pilot and B fallback while comparing matched
+views and stress-testing dense traffic/streaming. Next expansion
+should be separately opt-in, limited to the six known IDs, and
+retain the proven single-type control. Do not change the public
+pre-alpha or force higher tire detail during this comparison.
