@@ -165,3 +165,40 @@ test_pc_car_lod.cpp 08eeb0eb4903ad055037367fcad54c084d759488.
 No integrated Windows boot, visual comparison or memory/performance
 benchmark for traffic-b has been performed yet. The public pre-alpha
 is unchanged.
+
+## Owner Windows runtime result: traffic-b (2026-12-05)
+
+Owner-provided Windows startup and gameplay trace following commit
+1139665a82d0008668d45702f2a82925df88997e: NVIDIA RTX 4060 Laptop GPU,
+OpenGL 4.5, x3 internal resolution (1920x1584). All six eligible
+traffic IDs logged expanded=1 at initialization, with the original
+2:4/2:4 values printed because the initializer snapshots the ranges
+before writing the new minimum. Later render logs show 1:4/1:4.
+
+| Type | Expanded | Bound A/B/C regular slots | Observed body/tire indices |
+| --- | --- | --- | --- |
+| 47 | yes | 0/6/6 | 4/4, 3/3, 1/2 |
+| 48 | yes | 0/7/7 | 4/4, 3/3, 1/2 |
+| 50 | yes | 0/7/7 | 4/4, 3/3, 1/2 |
+| 51 | yes | not sampled | not sampled |
+| 62 | yes | not sampled | not sampled |
+| 63 | yes | 0/6/6 | 4/4, 3/3, 1/2 |
+
+All twelve supplied traffic render records report valid=1. The four
+observed render types select B bodies in the closest band, with C tires
+and original D/E selections farther away. The code only promotes the
+nearest body after checking regular B slot coverage and at least one
+distinct model hash relative to C. This confirms Windows execution of
+the B loading/binding and primary selection path for these four types,
+not visual fidelity, global memory residency, full race completion, or
+long-term stability. Type 72 (usage 3/class 1) remains unexpanded.
+
+Next: compare original and traffic-b visually at the same camera and
+internal resolution, including headlights, wheels, shadows and damage;
+compare frame timing and guest pool pressure in dense traffic and
+during streaming. Once those checks are satisfactory, test a separately
+gated A..E experiment on one confirmed traffic type first, requiring
+regular A coverage and distinct hashes, with B then C fallback and
+original tire and distant bands. Do not equate bound slot counts with
+polygon counts or treat host RAM capacity as proof of guest pool
+headroom. Keep the public pre-alpha and original default unchanged.
