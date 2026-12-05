@@ -119,6 +119,44 @@ template<class Read> void trace_traffic(uint32_t car, uint32_t ride, uint32_t bo
         if (previous==key) return;
     }
 }
+// Bounded diagnostic only: regular slot identities are not yet wheel identities.
+// Status values in the trace: 0 absent, 1 invalid model, 2 unbound solid,
+// 3 bound solid in RAM, 4 invalid solid address.
+struct SlotModel { uint32_t hash=0; unsigned state=0; };
+template<class Read> SlotModel slot_model(uint32_t addr, Read read) {
+    if (!ram(addr,4)) return {0,1};
+    const uint32_t model=read(addr)&~3u;
+    if (!model) return {};
+    if (!ram(model,16)) return {0,1};
+    const uint32_t hash=read(model+8), solid=read(model+12);
+    return {hash,solid==0?2u:ram(solid,4)?3u:4u};
+}
+struct SlotTraceState { std::atomic<bool> seen[64]{}; };
+template<class Read, class Emit> bool sample_regular_slots(SlotTraceState& state,
+        uint32_t type, uint32_t car, Read read, Emit emit) {
+    if (!traffic_type(type) || !ram(car,0x6cd4)) return false;
+    if (state.seen[type].exchange(true,std::memory_order_relaxed)) return false;
+    for (unsigned slot=0;slot<90;++slot) {
+        const uint32_t addr=car+0x48c0+20*slot;
+        const auto a=slot_model(addr,read), b=slot_model(addr+4,read), c=slot_model(addr+8,read);
+        if (a.state || b.state || c.state) emit(slot,a,b,c);
+    }
+    return true;
+}
+inline bool slot_trace_enabled() {
+    static const bool enabled=[] {
+        const char* s=std::getenv("UC_PC_CAR_SLOT_TRACE");
+        return s && std::strcmp(s,"1")==0;
+    }();
+    return enabled;
+}
+template<class Read> void trace_near_slots(uint32_t type, uint32_t car, Read read) {
+    static SlotTraceState state;
+    sample_regular_slots(state,type,car,read,[type](unsigned slot,SlotModel a,SlotModel b,SlotModel c) {
+        std::fprintf(stderr,"UC_CAR_SLOT type=%u slot=%u state=%u/%u/%u hash=%08X/%08X/%08X\n",
+            unsigned(type),slot,a.state,b.state,c.state,unsigned(a.hash),unsigned(b.hash),unsigned(c.hash));
+    });
+}
 // Exact runtime guard for a widened traffic range. Keep the original table
 // selection at 803D4430 (the original branch tests min==2).
 template<class Read> bool widened_traffic(Mode m, uint32_t car, Read read) {
@@ -169,8 +207,12 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
     if (!ram(ride,0x47c)) return s;
     const uint32_t usage=read(ride+0x478);
     if (usage==4) {
-        if (widened_traffic(m,car,read))
+        if (widened_traffic(m,car,read)) {
             s=traffic_select(car,body,tire,body_bucket,tire_bucket,force_body,force_tire,read,traffic_min(m,read(ride)));
+            if (m==Mode::traffic_a_all && body_bucket==0 && tire_bucket==0 &&
+                    force_body==0xffffffffu && force_tire==0xffffffffu && s.body==0 && s.tire==2 && slot_trace_enabled())
+                trace_near_slots(read(ride),car,read);
+        }
         trace_traffic(car,ride,s.body,s.tire,read);
         return s;
     }

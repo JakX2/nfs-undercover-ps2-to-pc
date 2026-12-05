@@ -341,3 +341,43 @@ body promotion guard alone does not establish that a higher wheel
 tier is valid. Keep original primary tire detail and distant bands
 until a separately gated, verified wheel experiment is available.
 Preserve existing modes and public pre-alpha.
+
+## Wheel investigation: regular part identity trace
+
+The existing fingerprinted Render hook identifies the primary tire
+selection at guest stack offset 0xAC4, independently of the primary
+body index. The checked-in research does not establish which
+regular slots (if any) or auxiliary model arrays are consumed by
+the wheel render path. Do not equate bound body parts with wheels.
+
+Add UC_PC_CAR_SLOT_TRACE=1, independent of the existing LOD mode.
+Only with traffic-a-all, an exact widened traffic guard, closest
+unforced body and tire bands and selected body/tire 0/2, sample
+the 90 known regular slots once per eligible type per process.
+Each nonempty slot prints A/B/C model hashes and state:
+0 absent, 1 invalid model pointer, 2 unbound solid, 3 solid address
+in guest RAM, 4 invalid nonzero solid pointer. No game memory
+writes or changes to the previous selection result are introduced
+by this diagnostic. At most 540 records from a single helper
+instantiation; the actual count is expected to be far smaller.
+The flag is off by default. These samples do not establish wheel
+identity, solid validity, or persistent residency.
+
+Validation: both existing LOD suites and new
+test_pc_car_slot_trace.cpp compiled locally with Clang C++17
+-Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined
+-fno-sanitize-recover=all and passed. Synthetic all-six run with
+UC_PC_CAR_LOD=traffic-a-all and UC_PC_CAR_SLOT_TRACE=1 emitted six
+slot records (one populated slot per type); with the trace flag
+unset it emitted none. Focused test covers tagged model pointers,
+all five status codes, invalid addresses/IDs, suppression of
+duplicate scans and flag values 1, 0, unset and garbage.
+Tested blobs: pc_car_lod.h 008784603a8c26b7f6bd932b95790ee1482d088c;
+test_pc_car_slot_trace.cpp f51fabe7e31db2f652cb3439848e81b4a6737bbd.
+No original generated shards or integrated Windows build were
+compiled here. No proprietary executable or translated source was
+accessed in this session; Drive folder listings did not expose the
+needed symbol-bearing ELF. The slot trace must be correlated with
+the private original model names/hashes and actual tire-index
+consumers before implementing higher-detail wheel selection.
+Keep all existing modes, tire choices and public release unchanged.
