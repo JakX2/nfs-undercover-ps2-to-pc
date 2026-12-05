@@ -127,13 +127,14 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
             if (levels >= 1 && levels <= uc_control_levels(w,h) &&
                 (size_t)(end - p) >= (size_t)w*h*4)
                 art = uc_control_select(p,w,h);
+            const bool control_art = art != nullptr;
             if (!art && p <= end) {
                 art = uc_hero_probe_select(p,(size_t)(end-p),w,h,levels);
                 if (art) rt_log("UC_HERO_PROBE matched texture id=%08X levels=%d", id, levels);
             }
             const bool replace = art != nullptr;
             size_t art_offset = 0;
-            if (replace) rt_log("UC_CONTROL_ART matched texture id=%08X levels=%d", id, levels);
+            if (control_art) rt_log("UC_CONTROL_ART matched texture id=%08X levels=%d", id, levels);
             for (int l = 0; l < levels; ++l) {]=] _uc_video "${_uc_video}")
     set(_uc_override_pixels [=[                glTextureSubImage2D(t.name, l, 0, 0, lw, lh, GL_RGBA, GL_UNSIGNED_BYTE, p);
                 p += (size_t)lw * lh * 4;]=])

@@ -10,6 +10,7 @@
 inline constexpr size_t uc_hero_bytes = 512u * 512u * 4u;
 inline constexpr uint64_t uc_hero_original = 0xe43bdc28271ddfa8ULL;
 inline constexpr uint64_t uc_hero_black = 0x5e64d122ad81ca8dULL;
+inline constexpr uint64_t uc_hero_inverse = 0x59cd8ca4b6ff108dULL;
 inline uint64_t uc_hero_hash(const uint8_t* p, size_t n) {
     uint64_t hash = 0xcbf29ce484222325ULL;
     for (size_t i=0; i<n; ++i) { hash ^= p[i]; hash *= 0x100000001b3ULL; }
@@ -24,10 +25,12 @@ inline std::vector<uint8_t> uc_hero_load(const char* path) {
     const int extra = std::fgetc(f);
     const bool ok = n == bytes.size() && extra == EOF && !std::ferror(f);
     std::fclose(f);
-    if (!ok || uc_hero_hash(bytes.data(),bytes.size()) != uc_hero_black) {
+    const uint64_t hash = ok ? uc_hero_hash(bytes.data(),bytes.size()) : 0;
+    if (!ok || (hash != uc_hero_black && hash != uc_hero_inverse)) {
         std::fprintf(stderr,"UC_HERO_PROBE invalid override; original retained\n");
         return {};
     }
+    std::fprintf(stderr,"UC_HERO_PROBE variant=%s\n",hash == uc_hero_inverse ? "inverse" : "black");
     return bytes;
 }
 inline const uint8_t* uc_hero_probe_select(const uint8_t* pixels, size_t available,

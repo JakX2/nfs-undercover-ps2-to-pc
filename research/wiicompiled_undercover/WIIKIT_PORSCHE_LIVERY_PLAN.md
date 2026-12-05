@@ -305,3 +305,28 @@ The shared replacement is NOT scoped to menu Porsche yet.
 Menu-only visual experiment with disposable save; restart
 without -HeroProbe to restore original. Black-mask colors
 and actual upload match not yet verified.
+
+## Windows upload confirmation and inverse-alpha probe (2026-12-05)
+
+Owner screenshot and log confirm native main-menu replacement at x3:
+UC_HERO_PROBE matched texture id=00000040 levels=1.
+The original red/blue Wii pattern changes to red with black hood
+and side inserts. The supplied PS2 reference instead has red hood
+center and black front bumper. This proves renderer upload replacement,
+not PS2 visual fidelity. The current mask polarity is a candidate
+explanation; material and UV differences remain possible.
+
+The inverse probe preserves zero RGB and replaces each alpha with
+255-alpha, using the previously verified 1048576-byte black plane.
+FNV-1a64 59cd8ca4b6ff108d,
+SHA256 167924a82a3de3ed86176750b8603c11f9e0332c0d23f1fddb991258ae7c9ea1.
+Both exact replacement hashes now accepted; mode logged once on load.
+All original source guards retained. Correct misleading duplicate
+UC_CONTROL_ART match log when only HERO replacement selected.
+No launcher argument changes. Inverse plane supplied owner-private.
+Clang C++17 ASan/UBSan with -Wall -Wextra -Werror: 192 cases per
+process, seven processes (disabled, black, inverse, missing, wrong
+contents, truncated, oversized), 1344 cases plus changed/null
+source checks passed. CMake log edit source-checked only.
+Windows rebuild and visual comparison pending. Still shared texture,
+not final menu-scoped selector. No proprietary assets committed.
