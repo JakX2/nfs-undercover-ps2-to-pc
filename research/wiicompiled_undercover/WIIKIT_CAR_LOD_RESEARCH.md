@@ -1170,3 +1170,32 @@ remain open. Test police-b-pilot first during an ordinary
 pursuit, then ai-a-pilot during ordinary races as convenient.
 Use -LodResearch, original tire mode, AI trace, no-bulk.
 No new audio work in this change.
+
+## All six targeted opponent B selections verified (2026-12-05)
+
+Owner's final ai-b-known race log confirms previously missing
+type 26 usage 2/class 0, expanded=1, live range 1:4/1:4,
+preselection 2/2 cap=3 bound A/B/C 0/36/34 valid=1.
+Both wheel slots 84/85 state 0/3/3, B/C hashes
+C8513477/C8513478. Exact promotion:
+UC_CAR_AI_B type=26 body=1 tire=2 bound_B=36 bound_C=34 missing=0 valid=1 body_distinct=1 wheels_C=1
+
+Together with previous evidence this completes 6/6 targeted
+usage-2 IDs (4,9,18,22,26,30) for B residency and near
+selection across sessions. Type 30 repeats successful 37/35
+B/C counts with another wheel pair 3AD98280/3AD98281.
+No missing parts in sampled promotions. No GX unknown opcode
+in supplied excerpt. This does not establish full fleet support,
+matched visual fidelity, memory headroom or race completion.
+
+Additional usage-2 class-0 original 2:4/1:4 IDs:
+37 (previously observed initializer, now near 2/2, 37 C models,
+wheel C F61A7533); 3 (44 C, D072AB70); 13 (35 C, 890EE2BD);
+31 (42 C, 9A999C11); 12 (initializer only). All expanded=0.
+For 3/13/31 distant 3/3 also observed; near cap=3, valid=1,
+A/B absent and both wheel C slots bound. At least eleven
+usage-2 IDs observed overall. No expansion of new IDs yet.
+No confirmed car-name mapping for ID 26; wheel hashes identify
+configured wheels rather than car names. Continue police B
+pilot with existing executable; no rebuild for this evidence
+update. No code, preset or release changes.
