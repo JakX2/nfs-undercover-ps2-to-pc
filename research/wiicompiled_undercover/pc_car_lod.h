@@ -8,9 +8,10 @@
 #include <initializer_list>
 #include "pc_settings.h"
 #include "pc_police_body.h"
+#include "pc_fleet_expansion.h"
 
 namespace uc_car_lod {
-enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all, ai_b_pilot, ai_b_known, ai_a_pilot, police_b_pilot };
+enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all, ai_b_pilot, ai_b_known, ai_a_pilot, police_b_pilot, traffic_a_extra, ai_b_expanded };
 inline Mode mode() {
     static const Mode value = [] {
         const char* s = std::getenv("UC_PC_CAR_LOD");
@@ -23,6 +24,8 @@ inline Mode mode() {
         if (s && std::strcmp(s, "ai-b-known") == 0) return Mode::ai_b_known;
         if (s && std::strcmp(s, "ai-a-pilot") == 0) return Mode::ai_a_pilot;
         if (s && std::strcmp(s, "police-b-pilot") == 0) return Mode::police_b_pilot;
+        if (s && std::strcmp(s, "traffic-a-extra") == 0) return Mode::traffic_a_extra;
+        if (s && std::strcmp(s, "ai-b-expanded") == 0) return Mode::ai_b_expanded;
         if (s && std::strcmp(s, "trace") == 0) return Mode::trace;
         return Mode::original;
     }();
@@ -46,21 +49,26 @@ inline bool traffic_type(uint32_t type) {
     // Initial Windows trace: all six used the original C..E range.
     switch (type) { case 47: case 48: case 50: case 51: case 62: case 63: return true; default: return false; }
 }
-inline bool traffic_enabled(Mode m) { return m==Mode::traffic_b || m==Mode::traffic_a || m==Mode::traffic_a_all; }
+inline bool traffic_enabled(Mode m) { return m==Mode::traffic_b || m==Mode::traffic_a || m==Mode::traffic_a_all || m==Mode::traffic_a_extra; }
+inline bool traffic_target(Mode m,uint32_t type) {
+    return traffic_enabled(m) && (m==Mode::traffic_a_extra ? extra_traffic_body_hash(type)!=0 : traffic_type(type));
+}
 // Preserve the single-type A pilot; all-six A remains separately opt-in.
 inline uint32_t traffic_min(Mode m, uint32_t type) {
-    return (m==Mode::traffic_a_all && traffic_type(type)) || (m==Mode::traffic_a && type==48) ? 0u : 1u;
+    return (m==Mode::traffic_a_all && traffic_type(type)) || (m==Mode::traffic_a && type==48) ||
+        (m==Mode::traffic_a_extra && extra_traffic_body_hash(type)) ? 0u : 1u;
 }
 template<class Read> Ranges ranges(uint32_t ride, Read read) {
     return {read(ride+8),read(ride+12),read(ride+16),read(ride+20)};
 }
 // Six observed usage-2 configurations. Keep the original one-type pilot.
-inline bool ai_b_enabled(Mode m) { return m==Mode::ai_b_pilot || m==Mode::ai_b_known; }
+inline bool ai_b_enabled(Mode m) { return m==Mode::ai_b_pilot || m==Mode::ai_b_known || m==Mode::ai_b_expanded; }
 inline bool ai_b_known_type(uint32_t type) {
     switch (type) { case 4: case 9: case 18: case 22: case 26: case 30: return true; default: return false; }
 }
 inline bool ai_b_target(Mode m,uint32_t type,uint32_t usage) {
-    return usage==2 && ((m==Mode::ai_b_pilot && type==18) || (m==Mode::ai_b_known && ai_b_known_type(type)));
+    return usage==2 && ((m==Mode::ai_b_pilot && type==18) || (m==Mode::ai_b_known && ai_b_known_type(type)) ||
+        (m==Mode::ai_b_expanded && (ai_b_known_type(type) || extra_ai_b_type(type))));
 }
 inline bool ai_b_range(Ranges r, uint32_t min) {
     return r.primary_min==min && r.primary_max==4 && r.alt_min==1 && r.alt_max==4;
@@ -83,7 +91,7 @@ bool expand(Mode m, uint32_t ride, uint32_t info, Read read, Write write) {
     const uint32_t category=ram(info,0x98)?read(info+0x94):0xffffffffu;
     const auto r=ranges(ride,read);
     const bool player=m==Mode::player_a && usage==0 && type!=0xffffffffu && category==0 && b_only(r);
-    const bool traffic=traffic_enabled(m) && usage==4 && category==2 && traffic_type(type) && traffic_range(r,2);
+    const bool traffic=traffic_target(m,type) && usage==4 && category==2 && traffic_range(r,2);
     const bool ai=ai_b_target(m,type,usage) && category==0 && ai_b_range(r,2);
     const bool police=police_b_target(m,type,usage) && category==1 && police_b_range(r,2);
     const bool ai_a=ai_a_target(m,type,usage) && category==0 && ai_b_range(r,2);
@@ -251,7 +259,7 @@ template<class Read> bool widened_traffic(Mode m, uint32_t car, Read read) {
     const uint32_t ride=read(car+0x3f0);
     if (!ram(ride,0x47c) || read(ride+0x478)!=4) return false;
     const uint32_t type=read(ride), min=traffic_min(m,type);
-    return traffic_type(type) && read(car+0x6ccc)==min && traffic_range(ranges(ride,read),min);
+    return traffic_target(m,type) && read(car+0x6ccc)==min && traffic_range(ranges(ride,read),min);
 }
 // Keep the original effective C minimum inside Render for the B-residency pilot.
 template<class Read> bool widened_ai_b(Mode m,uint32_t car,Read read) {
@@ -270,7 +278,8 @@ template<class Read> bool widened_ai_a(Mode m,uint32_t car,Read read) {
     return ram(ride,0x47c) && ai_a_target(m,read(ride),read(ride+0x478)) && ai_b_range(ranges(ride,read),0);
 }
 template<class Read> uint32_t render_min(Mode m,uint32_t car,Read read) {
-    return (widened_ai_b(m,car,read) || widened_police_b(m,car,read) || widened_ai_a(m,car,read))?2u:read(car+0x6ccc);
+    return ((m==Mode::traffic_a_extra && widened_traffic(m,car,read)) || widened_ai_b(m,car,read) ||
+        widened_police_b(m,car,read) || widened_ai_a(m,car,read))?2u:read(car+0x6ccc);
 }
 // Render uses min + projected-size bucket, so expanding min alone shifts
 // every distance band. Reconstruct the original C..E choice, then improve
@@ -410,14 +419,15 @@ template<class Read> void trace_known_tire(uint32_t type, uint32_t selected, uin
 template<class Read> Selection ai_b_select(uint32_t car,uint32_t type,uint32_t body,uint32_t tire,
         uint32_t body_bucket,uint32_t force_body,uint32_t force_tire,Read read,bool log=true) {
     Selection s{body,tire};
-    if ((!ai_b_known_type(type) && type!=72) || !ram(car,0x6cd4) || body!=2 || body_bucket!=0 || tire<2 || tire>(type==72?3u:4u) ||
+    if ((!ai_b_known_type(type) && !extra_ai_b_type(type) && type!=72) || !ram(car,0x6cd4) || body!=2 || body_bucket!=0 || tire<2 || tire>(type==72?3u:4u) ||
             force_body!=0xffffffffu || force_tire!=0xffffffffu) return s;
     const auto models=inspect(car,read,1,2);
     bool body_distinct=false;
     for (unsigned slot:{0u,23u}) {
         const uint32_t addr=car+0x48c0+20*slot;
         const auto b=slot_model(addr+4,read),c=slot_model(addr+8,read);
-        body_distinct |= b.state==3 && c.state==3 && b.hash!=c.hash && b.solid!=c.solid;
+        body_distinct |= b.state==3 && c.state==3 && b.hash!=c.hash && b.solid!=c.solid &&
+            (!extra_ai_b_type(type) || !((read(addr+4)|read(addr+8))&1u));
     }
     SlotModel police_b{}, police_c{};
     uint32_t police_raw_b=0,police_raw_c=0;
@@ -431,7 +441,10 @@ template<class Read> Selection ai_b_select(uint32_t car,uint32_t type,uint32_t b
     }
     bool wheels=true;
     for (unsigned slot:{84u,85u}) wheels &= slot_model(car+0x48c8+20*slot,read).state==3;
-    if (models.valid && models.b && !models.missing && body_distinct && wheels) s.body=1;
+    const bool drawable_coverage=!extra_ai_b_type(type) || extra_traffic_covers(1,2,
+        [&](unsigned i,unsigned l){return slot_model(car+0x48c0+20*i+4*l,read);},
+        [&](unsigned i,unsigned l){return read(car+0x48c0+20*i+4*l)&3u;});
+    if (models.valid && models.b && !models.missing && body_distinct && wheels && drawable_coverage) s.body=1;
     static std::atomic<unsigned> seen[73]{};
     const unsigned bit=1u<<s.body;
     if (log && !(seen[type].fetch_or(bit,std::memory_order_relaxed)&bit)) {
@@ -439,8 +452,8 @@ template<class Read> Selection ai_b_select(uint32_t car,uint32_t type,uint32_t b
             std::fprintf(stderr,"UC_CAR_POLICE_BODY type=72 slot=2 state=%u/%u hash=%08X/%08X flags=%u/%u damage_distinct=%u\n",
                 police_b.state,police_c.state,unsigned(police_b.hash),unsigned(police_c.hash),
                 unsigned(police_raw_b&3u),unsigned(police_raw_c&3u),unsigned(damage_distinct));
-        std::fprintf(stderr,"UC_CAR_AI_B type=%u body=%u tire=%u bound_B=%u bound_C=%u missing=%u valid=%u body_distinct=%u wheels_C=%u\n",
-            unsigned(type),unsigned(s.body),unsigned(s.tire),models.a,models.b,models.missing,unsigned(models.valid),unsigned(body_distinct),unsigned(wheels));
+        std::fprintf(stderr,"UC_CAR_AI_B type=%u body=%u tire=%u bound_B=%u bound_C=%u missing=%u valid=%u body_distinct=%u wheels_C=%u drawable_coverage=%u\n",
+            unsigned(type),unsigned(s.body),unsigned(s.tire),models.a,models.b,models.missing,unsigned(models.valid),unsigned(body_distinct),unsigned(wheels),unsigned(drawable_coverage));
     }
     return s;
 }
@@ -478,6 +491,26 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
     const uint32_t usage=read(ride+0x478);
     if (usage==4) {
         if (widened_traffic(m,car,read)) {
+            if (m==Mode::traffic_a_extra) {
+                const uint32_t type=read(ride);
+                auto slot=[&](unsigned i,unsigned l){return slot_model(car+0x48c0+20*i+4*l,read);};
+                auto flags=[&](unsigned i,unsigned l){return read(car+0x48c0+20*i+4*l)&3u;};
+                s.body=extra_traffic_body(type,body,tire,body_bucket,force_body,force_tire,slot,flags);
+                if (body==2 && body_bucket==0 && tire>=2 && tire<=4 &&
+                        force_body==0xffffffffu && force_tire==0xffffffffu) {
+                    static std::atomic<unsigned> seen[61]{};
+                    if (!(seen[type].fetch_or(1u<<s.body,std::memory_order_relaxed)&(1u<<s.body))) {
+                        for (unsigned i:{23u,84u,85u}) {
+                            const auto a=slot(i,0),b=slot(i,1),c=slot(i,2);
+                            std::fprintf(stderr,"UC_CAR_TRAFFIC_EXTRA type=%u body=%u tire=%u slot=%u state=%u/%u/%u hash=%08X/%08X/%08X flags=%u/%u/%u\n",
+                                unsigned(type),unsigned(s.body),unsigned(s.tire),i,a.state,b.state,c.state,
+                                unsigned(a.hash),unsigned(b.hash),unsigned(c.hash),unsigned(flags(i,0)),unsigned(flags(i,1)),unsigned(flags(i,2)));
+                        }
+                    }
+                }
+                trace_traffic(car,ride,s.body,s.tire,read);
+                return s;
+            }
             s=traffic_select(car,body,tire,body_bucket,tire_bucket,force_body,force_tire,read,traffic_min(m,read(ride)));
             if (m==Mode::traffic_a_all && body_bucket==0 && tire_bucket==0 &&
                     force_body==0xffffffffu && force_tire==0xffffffffu && s.body==0 && s.tire==2 && slot_trace_enabled())

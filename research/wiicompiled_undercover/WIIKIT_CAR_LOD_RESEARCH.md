@@ -1322,3 +1322,75 @@ trace rather than forcing B. Type 26 actual car-name mapping
 remains unverified; the police wheel-family mapping cannot
 be generalized to customizable opponents. No need to hunt
 specific vehicles; collect results naturally.
+
+## Additional traffic A and expanded opponent B research modes (2026-12-05)
+
+Based on WIIKIT_VEHICLE_FLEET_AUDIT.md and actual prior
+render samples, not all stock inventory IDs. Rechecked
+private fleet JSON model hashes and provenance. Two separate
+opt-in modes, old modes and preset mapping retained:
+
+* traffic-a-extra: only 49 TRAF4DSEDB, 52 TRAF4DSEDC,
+  60 TRAFPICKUPA, usage4/class2 and exact initial 2:4/2:4
+  -> 0:4/0:4. Existing six traffic types remain original in
+  this isolation mode. SEMI and TRAILERA excluded. The eight
+  existing fingerprinted Render minimum reads now return
+  effective original C for the exact widened extra traffic
+  range, including the original rear-wheel path. Do not apply
+  old traffic_select reconstruction to these already-original
+  indices. Preserve incoming tires, forced choices and distant
+  bands. Near body A only after B succeeds; verify actual slot23
+  B/C and A/B/C hashes, distinct nonzero bound solids, untagged
+  drawable bodies, all 90 regular slots with no lost coverage
+  or drawable lower-tier part (bit0 flag), and both bound C wheels.
+  A->B->C fallback. Exact raw-name-verified body A hashes
+  3650D6D6,71911077,CB19F94D (B=A+1,C=A+2). No wheel promotion.
+  UC_CAR_TRAFFIC_EXTRA records final body/tire, state/hash/flags
+  at slots23/84/85 once per type/outcome (at most 27 records).
+* ai-b-expanded: prior six verified IDs plus 3 MUSTANGGT,
+  13 CLK500,31 MAZDASPEED3,37 MUSTANGSHLBYO. Only usage2/class0
+  with exact 2:4/1:4 -> 1:4/1:4. Preserve primary-only
+  residency write, original effective C minimum and tire indices.
+  New four IDs additionally require drawable B coverage of
+  drawable C parts and a drawable distinct base/body pair.
+  Prior six retain original guard. Do not claim stock hash-only
+  candidates prove runtime availability. UC_CAR_AI_B now includes
+  drawable_coverage (1 for legacy types without new flag check).
+  IDs 12,14,20 only initialization evidence and excluded.
+  ai-b-known remains six, ai-b-pilot remains type18.
+Both new modes scan actual models at selection, no caching or
+new CMake/generated hooks. Bound model pointers are not proof
+of geometry draw or actual visual quality. As before, fallback
+does not undo extra loaded models; changes outside fingerprinted
+Render reads remain unverified.
+
+Actual local tests using exact reconstructed baseline header
+f561854f06f81d95ab3609d7286377c139bbe050, exact settings and
+police headers. Clang C++17 -Wall -Wextra -Werror -O1 -g
+-fsanitize=address,undefined -fno-sanitize-recover=all:
+standalone helper 1728 index/bucket/force cases across three
+traffic types plus missing/invalid/aliased models, flag rejection,
+100-ID target checks. Integration test includes complete
+pc_car_lod.h and exercises 24000 eligibility combinations
+(25 eligible across five modes), 200 type/mode render
+configurations, exact writes/idempotence, no selection writes,
+fallback, force, distance, range and usage guards. Four actual
+runs passed: traffic-a-extra, ai-b-expanded, unset/Default,
+unset/High Quality (UC_TEST_HIGH=1). Prior standalone police
+predicate 40000 cases rerun and passed. Full earlier regression
+suite and integrated Windows build not run this turn.
+Exact tested blobs:
+pc_car_lod.h e44408d7d63f0e3a345f7bd43848e19ad062905d
+pc_fleet_expansion.h 9712142d7cc70f61bce78f76cb1ef8ef2414957e
+test_pc_fleet_expansion.cpp 3c49d8bc76a9178b26e94d30dd0bec744629833e
+test_pc_fleet_expansion_integration.cpp a1dd511ce4815353966d865737d35e209dd86914
+
+For owner Windows validation, rebuild once, -LodResearch,
+-GxProfile no-bulk, UC_PC_CAR_TIRE_LOD=original,
+UC_PC_CAR_AI_TRACE=1, UC_GX_DESYNC_TRACE=1.
+Use traffic-a-extra in ordinary free roam; capture
+UC_CAR_TRAFFIC_EXTRA and UC_CAR_LOD traffic lines.
+Use ai-b-expanded in normal races; no deliberate target
+hunting needed. Corrected police-b-pilot and ai-a-pilot
+still pending earlier Windows evidence. No public release,
+preset, police policy or audio change in this commit.
