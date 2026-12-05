@@ -1,5 +1,6 @@
 # Windows PowerShell 5.1 / WinForms. Owner-local development launcher.
-param([string]$Root = 'C:\UC-private', [string]$RuntimeBin = '')
+param([string]$Root = 'C:\UC-private', [string]$RuntimeBin = '',
+    [ValidateSet('default','no-bulk','no-parser','no-records','reference')][string]$GxProfile = 'default')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -111,6 +112,18 @@ function Start-Undercover {
     $psi.UseShellExecute = $false
     $psi.Arguments = ('"{0}" --config "{1}" --nand "{2}" --symbols "{3}" --keys "{4}"' -f $disc,$config,$nand,$symbols,$keys)
     foreach ($key in @('UC_CLASSIC_CONTROLLER','UC_PC_FRONTEND','UC_PC_CONTROL_TEXT','UC_PC_AUTOSAVE_NOTICE','UC_GX_SNAPSHOTS','UC_EFB_GATHER','UC_GL_STATE_CACHE','UC_GX_PARSER_CACHE','UC_GX_RECORDS','UC_GX_FIFO_BULK')) { $psi.EnvironmentVariables[$key] = '1' }
+    # Diagnostic launch profiles only. Keep the normal defaults and saved INI unchanged.
+    $gxDisabled = switch ($GxProfile) {
+        'no-bulk'    { 'UC_GX_FIFO_BULK' }
+        'no-parser'  { 'UC_GX_PARSER_CACHE' }
+        'no-records' { 'UC_GX_RECORDS' }
+        'reference'  { 'UC_GX_FIFO_BULK'; 'UC_GX_PARSER_CACHE'; 'UC_GX_RECORDS' }
+    }
+    foreach ($key in $gxDisabled) { $psi.EnvironmentVariables[$key] = '0' }
+    Write-Host ("UC_LAUNCH_GX profile={0} bulk={1} parser={2} records={3} car_lod={4} tire_lod={5}" -f
+        $GxProfile,$psi.EnvironmentVariables['UC_GX_FIFO_BULK'],$psi.EnvironmentVariables['UC_GX_PARSER_CACHE'],
+        $psi.EnvironmentVariables['UC_GX_RECORDS'],$psi.EnvironmentVariables['UC_PC_CAR_LOD'],
+        $psi.EnvironmentVariables['UC_PC_CAR_TIRE_LOD'])
     foreach ($key in @('UC_PC_CONTROL_ART','UC_PC_BACKSPACE_ART','UC_PC_PROMPT_ART','UC_PC_AUTOSAVE_ART')) { $psi.EnvironmentVariables.Remove($key) }
     if ($preset -ceq 'wasd') {
         $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $wasdArt

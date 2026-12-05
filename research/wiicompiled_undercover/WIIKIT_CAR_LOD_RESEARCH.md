@@ -637,3 +637,42 @@ promotions for type 50 and 62, ideally all six in one run.
 Actual individual wheel draws, matched visuals, performance,
 guest memory and extended streaming still need validation.
 No public release or audio changes.
+
+## Recurrent startup GX stream loss (2026-12-05)
+
+Owner trace following 7a7fe3e reports "gx: unknown command 66:
+the stream is lost from here" immediately after the shader-list
+message and before the HID/Logitech or any traffic initialization.
+Every subsequent logged initializer has expanded=0; no eligible
+traffic render or tire promotion is present. This matches the earlier
+intermittent failure before the all-six tire change. This chronology
+argues against the new type-50 selection being directly executed
+before the failure, but does not prove a specific cause or rule out
+timing effects. Do not mark types 50 or 62 validated by this run.
+
+The development launcher previously forced UC_GX_FIFO_BULK,
+UC_GX_PARSER_CACHE and UC_GX_RECORDS to 1 after inheriting the
+environment. Shell overrides were therefore ineffective. Add
+optional launcher -GxProfile default/no-bulk/no-parser/no-records/
+reference. Default retains all prior flags; individual profiles
+set only the named flag to 0; reference sets these three flags to
+0, retaining snapshots, EFB gather, GL cache and all frontend
+settings. Checked the actual gx_records.cmake and gx_parser.cmake:
+each of these three runtime gates requires its value to equal "1".
+UC_LAUNCH_GX prints the actual child-process switches and inherited
+LOD modes before process start. No config, guest translation,
+runtime executable, or public release changes. Reference is a
+three-switch control, not a fully unmodified upstream renderer.
+
+Source-checked the launcher change against exact baseline and
+verified the three individual mappings and placement after the
+default assignments. PowerShell/WinForms is unavailable in this
+Linux environment, so actual Windows parsing/launch is untested.
+Test the same built 7a7fe3e executable and same x3 settings with
+-GxProfile no-bulk first, compare default across repeated cold
+launches; if still failing test reference, then isolate parser and
+records separately. Repeat with original body/tire modes as a
+negative control if needed. No one successful launch establishes
+a fix for an intermittent error. Record profile, first GX error,
+whether frontend appears, and attempt counts. Do not delete NAND
+or shader cache, and do not force unknown GX opcodes to be skipped.
