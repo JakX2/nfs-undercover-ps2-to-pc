@@ -158,6 +158,60 @@ template<class Read> void trace_near_slots(uint32_t type, uint32_t car, Read rea
             unsigned(type),slot,a.state,b.state,c.state,unsigned(a.hash),unsigned(b.hash),unsigned(c.hash));
     });
 }
+// Read-only survey of non-traffic usages. Usage values are not role labels.
+inline bool ai_trace_enabled() {
+    static const bool enabled=[] {
+        const char* s=std::getenv("UC_PC_CAR_AI_TRACE");
+        return s && std::strcmp(s,"1")==0;
+    }();
+    return enabled;
+}
+struct AiTraceState { std::atomic<uint32_t> seen[128]{}; };
+struct AiSample {
+    uint32_t type,usage,body,tire,cap;
+    Ranges range;
+    TrafficModels models;
+    SlotModel wheels[2][3];
+};
+template<class Read, class Emit> bool sample_ai(AiTraceState& state,uint32_t car,
+        uint32_t body,uint32_t tire,Read read,Emit emit) {
+    if (!ram(car,0x6cd4) || body>4 || tire>4) return false;
+    const uint32_t ride=read(car+0x3f0);
+    if (!ram(ride,0x47c)) return false;
+    const uint32_t type=read(ride), usage=read(ride+0x478);
+    if (type>=0xffffu || usage<1 || usage>3) return false;
+    const uint32_t key=((type+1)<<8)|(usage<<6)|(body<<3)|tire;
+    unsigned slot=(key^(key>>7))&127u;
+    for (unsigned probe=0;probe<128;++probe,slot=(slot+1)&127u) {
+        uint32_t previous=0;
+        if (state.seen[slot].compare_exchange_strong(previous,key,std::memory_order_relaxed)) {
+            AiSample s{type,usage,body,tire,read(ride+0x2c),ranges(ride,read),traffic_models(car,read),{}};
+            for(unsigned wheel=0;wheel<2;++wheel)
+                for(unsigned lod=0;lod<3;++lod)
+                    s.wheels[wheel][lod]=slot_model(car+0x48c0+20*(84+wheel)+4*lod,read);
+            emit(s);
+            return true;
+        }
+        if (previous==key) return false;
+    }
+    return false;
+}
+template<class Read> void trace_ai(uint32_t car,uint32_t body,uint32_t tire,Read read) {
+    static AiTraceState state;
+    sample_ai(state,car,body,tire,read,[](const AiSample& s) {
+        const auto& r=s.range;
+        std::fprintf(stderr,"UC_CAR_AI type=%u usage=%u body=%u tire=%u cap=%u range=%u:%u/%u:%u bound_A=%u bound_B=%u bound_C=%u valid=%u\n",
+            unsigned(s.type),unsigned(s.usage),unsigned(s.body),unsigned(s.tire),unsigned(s.cap),
+            unsigned(r.primary_min),unsigned(r.primary_max),unsigned(r.alt_min),unsigned(r.alt_max),
+            s.models.bound[0],s.models.bound[1],s.models.bound[2],unsigned(s.models.valid));
+        for(unsigned wheel=0;wheel<2;++wheel) {
+            const auto* w=s.wheels[wheel];
+            std::fprintf(stderr,"UC_CAR_AI_WHEEL type=%u usage=%u slot=%u state=%u/%u/%u hash=%08X/%08X/%08X\n",
+                unsigned(s.type),unsigned(s.usage),84+wheel,w[0].state,w[1].state,w[2].state,
+                unsigned(w[0].hash),unsigned(w[1].hash),unsigned(w[2].hash));
+        }
+    });
+}
 // Exact runtime guard for a widened traffic range. Keep the original table
 // selection at 803D4430 (the original branch tests min==2).
 template<class Read> bool widened_traffic(Mode m, uint32_t car, Read read) {

@@ -703,3 +703,65 @@ collect the missing type-62 promotion. Include UC_LAUNCH_GX
 in the log to confirm the actual profile. Preserve the normal
 launcher defaults until a controlled comparison justifies a
 change. No executable changes in this documentation update.
+
+## Independent GX failure context and nontraffic vehicle survey
+
+Reopened owner Drive WiiKit ZIP (revision comment a60fb598e1e1482be8e674187b088bc5a81cd4f4).
+Original gx.cpp SHA256 matches gx_fastpath.cmake:
+41ab3aaa4414cb10b79f7cc9e5c9e12f3ed61d16ce3e095269e3d7216eac588a.
+The original parser sets desync on an unknown opcode and later feed
+returns immediately. The first log alone cannot locate a malformed
+FIFO or display-list boundary. No cause established. New optional
+CMake UC_GX_DESYNC_TRACE=ON (inside existing GX_FASTPATH) and runtime
+UC_GX_DESYNC_TRACE=1 report source, logical FIFO offset or display-list
+address and offset, previous completed parsed opcode and length,
+remaining bytes, FIFO registers, CP control, held bursts, frame,
+guest LR and VCD registers on first failure. Parser-cache padding
+skips may omit zero runs from previous-command context. FIFO offset
+counts consumed bytes, not a physical FIFO address; LR is the active
+guest caller, not proof of the offending producer. No raw bytes or
+game assets dumped. No recovery, unknown-opcode skipping, or changes
+to FIFO semantics. Defaults unchanged.
+
+The actual diagnostic-patched pinned GX source was generated with
+an isolated CMake target and compiled with Clang 17 C++20. Linked
+test_gx_desync.cpp against the actual translation unit and upstream
+gxtex.cpp with -O1 -g -fsanitize=address,undefined
+-fno-sanitize-recover=all -ffunction-sections -fdata-sections
+-Wl,--gc-sections. Tested runtime trace 1 and 0: a CP command split
+across two inputs, invalid FIFO opcode, no repeated logging after
+desync, and a synthetic display list with a valid BP write followed
+by invalid opcode. Both passed. The isolated test has no renderer,
+does not exercise the complete combined optimization build, and
+does not reproduce the real intermittent failure.
+
+Add UC_PC_CAR_AI_TRACE=1 to the existing vehicle research hook,
+independent of the LOD mode (including original). Before any
+selection change, sample usages 1..3, valid IDs and body/tire
+indices 0..4, deduplicated by type/usage/body/tire, at most 128
+samples per process. Report UC_CAR_AI with original selections,
+ranges, cap and regular-slot counts, plus UC_CAR_AI_WHEEL for
+slots 84/85. Usage values are not verified role labels. No
+opponent/police promotions or guest writes added by the survey.
+Keep the existing fingerprint and unique anchor checks. Existing
+traffic policies and normal default unchanged. Seven helper suites
+compiled and passed with Clang C++17 -Wall -Wextra -Werror -O1 -g
+-fsanitize=address,undefined -fno-sanitize-recover=all. Six existing
+suites ran in their intended modes; new test checks eligibility,
+deduplication, separate body/tire keys, bounds, 128-sample limit,
+no writes, and runtime flag 1/0/unset. Tested blob IDs:
+pc_car_lod.h c622bb4b08a91ffc300dd01119c2ac6a0c095cd6;
+test_pc_car_ai_trace.cpp 06395ca2f886f65cb8d48157762f94fc2cc211e1;
+gx_desync.cmake 19316880c91c51320a459df00891ee41290c0a43;
+test_gx_desync.cpp 1733c4d6b7b35540373222c515eae047393ace7e.
+No integrated Windows link, original generated car shard compile,
+or actual opponent/police draw validation here.
+
+Owner retest: configure existing private integrated build with
+-DUC_GX_DESYNC_TRACE=ON (retain all existing cache options), build
+wiiboot, set UC_GX_DESYNC_TRACE=1 and UC_PC_CAR_AI_TRACE=1, launch
+with the previously successful no-bulk profile. Capture race and
+pursuit samples and any UC_GX_DESYNC lines if failure recurs.
+Type 62 near promotion remains pending. Repeat default/no-bulk
+cold launches for a controlled comparison separately. No audio
+changes or public release changes.

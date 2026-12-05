@@ -67,6 +67,7 @@ uint64_t uc_hash_mem(const uint8_t* p, size_t n, UcHashKind kind) {
     include("${CMAKE_CURRENT_LIST_DIR}/gx_snapshots.cmake")
     include("${CMAKE_CURRENT_LIST_DIR}/gx_parser.cmake")
     include("${CMAKE_CURRENT_LIST_DIR}/gx_records.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/gx_desync.cmake")
     set(_uc_gx_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_gx_fastpath.cpp")
     file(CONFIGURE OUTPUT "${_uc_gx_generated}" CONTENT "${_uc_gx}" @ONLY)
     get_target_property(_uc_gx_sources wiikit_hw SOURCES)

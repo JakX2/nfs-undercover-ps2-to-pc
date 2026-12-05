@@ -78,13 +78,20 @@ function(uc_lod_patch addr digest label injection)
 endfunction()
 uc_lod_patch(803E33E0 1a2f53698c411dec78122aee3a876932a9b418ded18ca4ad8c74f48e7169cd3d L_803E364C [=[    uc_car_lod::expand(uc_car_lod::mode(),c.r[3],c.r[31],
         [](uint32_t a){return ld32(a);},[](uint32_t a,uint32_t v){st32(a,v);});]=])
-uc_lod_patch(803D3F14 13574da4a4080b2ea000b69642112c85311ba1d98b867c705f18f00dc4fb5926 L_803D4570 [=[    if (uc_car_lod::mode()!=uc_car_lod::Mode::original) {
+uc_lod_patch(803D3F14 13574da4a4080b2ea000b69642112c85311ba1d98b867c705f18f00dc4fb5926 L_803D4570 [=[    {
+    const auto uc_lod_mode=uc_car_lod::mode();
+    if (uc_lod_mode!=uc_car_lod::Mode::original || uc_car_lod::ai_trace_enabled()) {
         const uint32_t tire=ld32(c.r[1]+0xAC4u);
-        const auto sel=uc_car_lod::select(uc_car_lod::mode(),c.r[29],c.r[22],tire,
-            [](uint32_t a){return ld32(a);},c.r[5],c.r[6],
-            ld32(c.r[13]+0xFFFFB3F4u),ld32(c.r[13]+0xFFFFB3F8u));
-        c.r[22]=sel.body;
-        if (sel.tire!=tire) st32(c.r[1]+0xAC4u,sel.tire);
+        if (uc_car_lod::ai_trace_enabled())
+            uc_car_lod::trace_ai(c.r[29],c.r[22],tire,[](uint32_t a){return ld32(a);});
+        if (uc_lod_mode!=uc_car_lod::Mode::original) {
+            const auto sel=uc_car_lod::select(uc_lod_mode,c.r[29],c.r[22],tire,
+                [](uint32_t a){return ld32(a);},c.r[5],c.r[6],
+                ld32(c.r[13]+0xFFFFB3F4u),ld32(c.r[13]+0xFFFFB3F8u));
+            c.r[22]=sel.body;
+            if (sel.tire!=tire) st32(c.r[1]+0xAC4u,sel.tire);
+        }
+    }
     }]=])
 target_include_directories(recomp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_LIST_DIR}")
 message(STATUS "UC_PC_CAR_LOD_RESEARCH: player/traffic range probe, original by default")
