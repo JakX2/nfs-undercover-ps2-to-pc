@@ -1,0 +1,55 @@
+name: Alpha setup wizard (original-free)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release/alpha-0.1
+    paths:
+      - '.github/workflows/alpha-setup-wizard.yml'
+      - 'research/wiicompiled_undercover/undercover_setup_gui.ps1'
+      - 'research/wiicompiled_undercover/UndercoverSetup.cs'
+      - 'research/wiicompiled_undercover/build_setup_exe.ps1'
+      - 'research/wiicompiled_undercover/alpha_extract.py'
+      - 'research/wiicompiled_undercover/test_alpha_extract.py'
+      - 'research/wiicompiled_undercover/alpha_setup.py'
+      - 'research/wiicompiled_undercover/test_alpha_setup.py'
+      - 'research/wiicompiled_undercover/portable_runtime.py'
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: research/wiicompiled_undercover
+    steps:
+      - uses: actions/checkout@v4
+      - name: Synthetic installer tests (no game inputs)
+        shell: powershell
+        run: |
+          python -m unittest -v test_alpha_extract test_alpha_setup
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Parse PowerShell and compile setup EXE
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($script in @('undercover_setup_gui.ps1','build_setup_exe.ps1')) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path (Get-Location).Path $script),[ref]$tokens,[ref]$errors)
+            if ($errors.Count) { throw ($errors | Out-String) }
+          }
+          .\build_setup_exe.ps1
+          $exe = Join-Path (Get-Location).Path 'dist\Undercover-PC-Setup.exe'
+          $assembly = [Reflection.Assembly]::ReflectionOnlyLoadFrom($exe)
+          if ($assembly.GetManifestResourceNames() -notcontains 'UndercoverSetup.ps1') { throw 'Missing embedded GUI' }
+          (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant() + '  Undercover-PC-Setup.exe' | Set-Content -Encoding ascii 'dist\SHA256SUMS.txt'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: undercover-pc-alpha-setup-candidate
+          path: |
+            research/wiicompiled_undercover/dist/Undercover-PC-Setup.exe
+            research/wiicompiled_undercover/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
