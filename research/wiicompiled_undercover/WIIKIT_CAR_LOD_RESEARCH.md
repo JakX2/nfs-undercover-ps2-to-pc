@@ -476,3 +476,46 @@ separately before selecting A tires, since index 0 equals the
 widened minimum. Keep the B pilot as a control. No FPS, memory
 pressure, matched visuals or prolonged streaming data supplied.
 No executable changes in this documentation update.
+
+## Type 48 A tire pilot, original rear policy retained
+
+Re-examined the pinned owner DOL (SHA256 confirmed again) at the
+rear-wheel branches 803D625C..803D62AC and 803D6478..803D64C8.
+When additional original conditions pass, the primary tire index
+equals the range minimum, a distance helper/threshold test passes
+and min+1 is within the range, the original code substitutes a
+pointer to slot 85 at min+1 for that wheel. The primary index is
+not changed by this substitution; the wheel pointer is restored
+from the primary index before the next rear wheel. With min=0,
+the substitute tier is B. Preserve these original branches rather
+than force all wheels to A. Their actual per-wheel outcomes remain
+unmeasured. Material setup and auxiliary paths are not proven safe
+merely by a bound solid address.
+
+New opt-in UC_PC_CAR_TIRE_LOD=pilot-a, limited to type 48 under
+traffic-a-all, both nearest unforced buckets, original incoming
+indices 0/0, and reconstructed body/tire 0/2. Keep the existing B
+pilot intact. First require the verified B pilot's cap and exact
+B/C guards; then require both slots 84 and 85 to have exact A/B/C
+hashes, bound solids and pairwise distinct solid addresses. Select
+A if all pass, otherwise B if valid, otherwise C. Do not patch
+the original rear-wheel downgrade, distance thresholds or any
+additional game code. Log the early decision once per outcome as
+UC_CAR_TIRE_A type=48 selected=0 cap=3 rear_policy=original
+status=promoted (cap is an observed value, not required to be 3).
+Fallbacks log selected=1 or 2 and fallback-b or fallback-c.
+This does not prove that all four actual draw calls use A.
+
+Validation: all five C++ suites compiled with Clang C++17
+-Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined
+-fno-sanitize-recover=all and passed. New A suite ran with pilot-a,
+pilot-b, original, garbage and unset. Tests cover cap/range,
+hash and solid alias rejection, missing A and B fallback,
+original distance bands, override and non-target handling.
+Exact tested blobs: pc_car_lod.h
+60de20342d785e801a1b09f1eb47fefc96336d80;
+test_pc_car_tire_a.cpp bdf8f0e184cd8535424199449d236a8751994a1c.
+No full integrated build or actual A tire rendering tested here.
+Use pilot-b as the Windows control. Compare front and rear wheels
+visually at rest and speed, during steering and streaming, before
+any wider rollout. No changes to public release.

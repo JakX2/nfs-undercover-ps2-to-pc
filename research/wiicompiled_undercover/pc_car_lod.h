@@ -230,6 +230,40 @@ template<class Read> void trace_tire_pilot(TirePilot result, uint32_t ride, Read
         result==TirePilot::promoted?1u:2u,unsigned(read(ride+0x2c)),
         result==TirePilot::promoted?"promoted":result==TirePilot::cap_rejected?"cap-rejected":"model-rejected");
 }
+// A may cause the original rear-wheel distance check to substitute B.
+// Keep that native path and require both A and its B fallback to be bound.
+inline bool tire_a_pilot_enabled() {
+    static const bool enabled=[] {
+        const char* s=std::getenv("UC_PC_CAR_TIRE_LOD");
+        return s && std::strcmp(s,"pilot-a")==0;
+    }();
+    return enabled;
+}
+template<class Read> bool tire_a_models(uint32_t car, Read read) {
+    if (!ram(car,0x6cd4)) return false;
+    for (unsigned slot : {84u,85u}) {
+        const uint32_t addr=car+0x48c0+20*slot;
+        const auto a=slot_model(addr,read), b=slot_model(addr+4,read), c=slot_model(addr+8,read);
+        if (a.state!=3 || b.state!=3 || c.state!=3 || a.hash!=0x751e2f6du ||
+            b.hash!=0x751e2f6eu || c.hash!=0x751e2f6fu ||
+            a.solid==b.solid || a.solid==c.solid || b.solid==c.solid) return false;
+    }
+    return true;
+}
+template<class Read> uint32_t tire_a_pilot(uint32_t car, uint32_t ride, Read read) {
+    if (!ram(ride,0x47c) || read(ride)!=48 || read(ride+0x478)!=4 ||
+        !widened_traffic(Mode::traffic_a_all,car,read) || read(car+0x3f0)!=ride ||
+        tire_b_pilot(car,ride,read)!=TirePilot::promoted) return 2;
+    return tire_a_models(car,read)?0u:1u;
+}
+template<class Read> void trace_tire_a(uint32_t selected, uint32_t ride, Read read) {
+    static std::atomic<unsigned> seen{0};
+    const unsigned bit=1u<<selected;
+    if (seen.fetch_or(bit,std::memory_order_relaxed)&bit) return;
+    std::fprintf(stderr,"UC_CAR_TIRE_A type=48 selected=%u cap=%u rear_policy=original status=%s\n",
+        unsigned(selected),unsigned(read(ride+0x2c)),
+        selected==0?"promoted":selected==1?"fallback-b":"fallback-c");
+}
 template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint32_t tire, Read read,
         uint32_t body_bucket=0, uint32_t tire_bucket=0,
         uint32_t force_body=0xffffffffu, uint32_t force_tire=0xffffffffu) {
@@ -250,6 +284,11 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
                 const auto result=tire_b_pilot(car,ride,read);
                 if (result==TirePilot::promoted) s.tire=1;
                 trace_tire_pilot(result,ride,read);
+            } else if (m==Mode::traffic_a_all && body_bucket==0 && tire_bucket==0 &&
+                    force_body==0xffffffffu && force_tire==0xffffffffu && body==0 && tire==0 &&
+                    s.body==0 && s.tire==2 && read(ride)==48 && tire_a_pilot_enabled()) {
+                s.tire=tire_a_pilot(car,ride,read);
+                trace_tire_a(s.tire,ride,read);
             }
         }
         trace_traffic(car,ride,s.body,s.tire,read);
