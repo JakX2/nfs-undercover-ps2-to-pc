@@ -330,3 +330,16 @@ contents, truncated, oversized), 1344 cases plus changed/null
 source checks passed. CMake log edit source-checked only.
 Windows rebuild and visual comparison pending. Still shared texture,
 not final menu-scoped selector. No proprietary assets committed.
+
+## Owner inverse-mask visual validation (2026-12-05)
+
+Owner supplied main-menu screenshot after the inverse-alpha test.
+Red hood center and door panels, dark fenders and front bumper
+are visible; the polarity is consistent with the earlier PS2
+reference description. This is a successful visual probe, not
+pixel-exact PS2 material/lighting equivalence. No accompanying
+inverse-specific log was supplied. Keep inverse as the preferred
+candidate. Remaining acceptance work: isolate menu Porsche from
+shared HERO users, verify repeated frontend transitions and
+original fallback, then expose the persistent launcher choice.
+No runtime code or private artwork changed in this validation.
