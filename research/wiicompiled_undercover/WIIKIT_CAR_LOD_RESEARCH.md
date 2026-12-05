@@ -917,3 +917,66 @@ The missing dsp_coef.bin message explicitly reports linear
 resampling fallback; it is separate from LOD behavior and does
 not by itself establish an audio failure. Soundtrack work remains
 in the consolidated soundtrack plan.
+
+## Single-type usage-2 B body pilot (2026-12-05)
+
+Experimental UC_PC_CAR_LOD=ai-b-pilot, separate from both
+user presets and traffic modes. Target type 18, usage 2, class
+0 and exact original 2:4/1:4. Only primary minimum changes to
+1 before loading, retaining the already-B alternate minimum
+and both maxima. No tire hash tied to vehicle ID. Type 18
+was observed with two distinct configured part/wheel sets.
+
+Rechecked local original DOL SHA256
+16a09adcf1987c1f3617d10f3a1cb830f32886afb583f9f8f88e0963ae5fe1f4
+and the existing Render disassembly. Eight direct reads of
+car+0x6ccc occur at 803D4448, 803D44F0, 803D58EC, 803D625C,
+803D6284, 803D6478, 803D64A0 and 803D657C. In addition to
+threshold/selection, these govern wheel setup, rear-wheel
+minimum comparisons and substitutions, and an auxiliary
+base model lookup. Simply lowering the minimum would alter
+these paths. For exact widened usage-2 type-18 configuration
+with runtime min/max 1/4, substitute effective minimum C
+at all eight direct reads in the fingerprinted Render.
+Check exact generated anchor counts (r0 twice, r3 five
+times, r4 once); fail configure rather than bypass mismatch.
+Other modes retain their existing minimum behavior, including
+the preexisting traffic threshold-only substitution.
+
+At existing selection hook, require original body C, nearest
+body bucket, no forced indices and original tire C..E.
+Require B coverage of every bound regular C model, valid
+solids, distinct base/body hash AND solid pointer at slot 0
+or 23, and original C wheels bound in slots 84/85. Only
+promote body to B, otherwise retain C. Never change primary
+tire selection; original effective min inside Render preserves
+the rear-wheel branch's original C/D selection. No claim that
+other functions reading the stored minimum are unchanged.
+UC_CAR_AI_B reports promoted/fallback body, original tire,
+coverage, validity, body distinction and C wheel presence.
+The preselection UC_CAR_AI survey still reports original
+indices (including new resident B counts).
+
+Local Clang C++17 ASan/UBSan tests with -Wall -Wextra -Werror
+-O1 -g -fno-sanitize-recover=all: new pilot suite passed with
+flag enabled and unset, 2400 type/usage/class combinations,
+exact write/idempotence, no render writes, missing/aliased
+geometry, invalid pointers, range mismatch, preserved wheels,
+distant choices and debug overrides. Seven earlier vehicle
+suites passed in intended modes; config/policy test passed
+default and high. An initial all-traffic suite invocation
+omitted its required traffic-a-all environment flag and
+failed that assertion; rerun with the flag passed.
+Tested blobs pc_car_lod.h 7d1fb6091fa40185a8ae147e520dbcba30789d5f
+and test_pc_car_ai_b.cpp 653fb70c09c641a1f6abe3ef5a47addfaf95eebd.
+CMake integration source-reviewed, not generated/compiled
+against original translated shards here. Full Windows build
+and actual asset residency, loader behavior, auxiliary paths,
+individual wheel rendering, visual quality and guest memory
+pressure remain unverified. Fail closed on fingerprint/anchor
+mismatch. Start a race with type 18, use -LodResearch, set
+UC_PC_CAR_LOD=ai-b-pilot, UC_PC_CAR_TIRE_LOD=original,
+UC_PC_CAR_AI_TRACE=1, launch no-bulk. Other traffic/opponents
+and police remain original in this isolation run. Do not
+enable in High Quality until verified. No public release,
+audio or config changes.
