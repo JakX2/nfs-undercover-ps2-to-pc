@@ -414,3 +414,44 @@ Windows build, actual playlist snapshot or unified behavior
 validated yet. Next compare all-enabled EA Trax and chosen
 preferences, same car across districts without reloading save
 if possible. Only independent diagnostics committed.
+
+## All-enabled owner trace and Jukebox key correction (2026-12-05)
+
+Owner log of 6c37d4b after requested all-enabled EA Trax test:
+eight initializations, six mask pairs 3FFFFFFF and two 12628AA0.
+After last full-mask initialization, bank 1 selects ID 1,
+remaining 3FFFFFFD, record key EA98206A, licensed event 016F6D00
+(song 2, original group 2); then ID 27, remaining 37FFFFFD,
+key C521B2C9, licensed event 015EA255 (song 28, original group 1).
+No mask reinitialization between these two selections. Bank 0
+earlier selected ID 4, key F3E25827, event 01A7B7E7 (song 5,
+group 2), remaining 3FFFFFEF. All three are automatic requests,
+project slot 0. No class update messages; three distinct
+chyron lines only. All three ID/suffix relationships agree
+with suffix minus one, but do not assume all 30 without audit.
+
+Original automatic selector already draws from a full 30-bit
+working pool in the observed gameplay sequence, removing selected
+bits and retaining unselected bits; this contradicts an unconditional
+10-song restriction in the tested context. No geographic/district
+marker in trace, so cannot prove all districts or boundary continuity.
+No need to force all songs on, patch group values or change saved
+class setting based on current evidence. Owner can use all-enabled
+EA Trax for the observed common playlist; verify in other districts
+before calling unified soundtrack complete. Original gameplay
+music and preference behavior unchanged.
+
+No playlist snapshot emitted: previous diagnostic incorrectly
+required JukeboxEntry +4 to have event high byte 1. Rechecked
+private original 8014D670 and 8014B444: former returns attribute
+record key (not event); latter resolves key via attribute lookup
+and reads actual event at record +0x18. Jukebox::Default also
+stores key at entry +4. Correct snapshot field to nonzero key
+and rename selector output record_key, snapshot mode to dal_result.
+Keep count/ID/state/bounds/report limits. No change to original
+guest code or hook sites. Actual local Clang C++17 -Wall -Wextra
+-Werror ASan/UBSan playlist fixture with non-event key high byte
+passed; eight-thread trace test off/on produced 0/385 lines;
+private reconstructed original function CMake fixture rebuilt
+successfully. Full Windows snapshot validation pending.
+No proprietary input or generated code committed.

@@ -3,9 +3,9 @@
 #include <algorithm>
 int main() {
     constexpr uint32_t profile=0x81000000u,list=0x81001000u;
-    std::array<uint32_t,30> ids{},events{};
+    std::array<uint32_t,30> ids{},keys{};
     std::array<uint8_t,30> states{};
-    for(unsigned i=0;i<30;++i) {ids[i]=29-i;events[i]=0x1000000u+ids[i];states[i]=ids[i]%4;}
+    for(unsigned i=0;i<30;++i) {ids[i]=29-i;keys[i]=0xEA982069u+ids[i];states[i]=ids[i]%4;}
     uint32_t ptr=list,size=30;
     unsigned reads=0;
     auto r32=[&](uint32_t a) {
@@ -15,17 +15,17 @@ int main() {
         assert(a>=list && a<list+360);
         const unsigned off=a-list;
         assert(off%12==0 || off%12==4);
-        return off%12==0?ids.at(off/12):events.at(off/12);
+        return off%12==0?ids.at(off/12):keys.at(off/12);
     };
     auto r8=[&](uint32_t a) {assert(a>=list && a<list+360 && (a-list)%12==8);return states.at((a-list)/12);};
     UcEATraxPlaylist p;
     auto run=[&]{return uc_eatrax_read_playlist(profile,30,r32,r8,p);};
     assert(run());
-    for(unsigned i=0;i<30;++i)assert(p.events[i]==0x1000000u+i && p.states[i]==i%4);
+    for(unsigned i=0;i<30;++i)assert(p.keys[i]==0xEA982069u+i && p.states[i]==i%4);
     const auto original=p;
     auto bad=[&]{assert(!run() && p==original);};
     ids[0]=30;bad();ids[0]=28;bad();ids[0]=29;
-    events[0]=0;bad();events[0]=0x100001du;
+    keys[0]=0;bad();keys[0]=0xEA982069u+29;
     states[0]=4;bad();states[0]=1;
     ptr=list+1;bad();ptr=0x817fff00u;bad();ptr=list;
     size=29;bad();size=30;
