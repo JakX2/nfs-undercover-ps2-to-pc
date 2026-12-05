@@ -7,13 +7,14 @@
 #include <cstring>
 
 namespace uc_car_lod {
-enum class Mode { original, trace, player_a, traffic_b, traffic_a };
+enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all };
 inline Mode mode() {
     static const Mode value = [] {
         const char* s = std::getenv("UC_PC_CAR_LOD");
         if (s && std::strcmp(s, "player-a") == 0) return Mode::player_a;
         if (s && std::strcmp(s, "traffic-b") == 0) return Mode::traffic_b;
         if (s && std::strcmp(s, "traffic-a") == 0) return Mode::traffic_a;
+        if (s && std::strcmp(s, "traffic-a-all") == 0) return Mode::traffic_a_all;
         if (s && std::strcmp(s, "trace") == 0) return Mode::trace;
         return Mode::original;
     }();
@@ -37,11 +38,10 @@ inline bool traffic_type(uint32_t type) {
     // Initial Windows trace: all six used the original C..E range.
     switch (type) { case 47: case 48: case 50: case 51: case 62: case 63: return true; default: return false; }
 }
-inline bool traffic_enabled(Mode m) { return m==Mode::traffic_b || m==Mode::traffic_a; }
-// Limit the first A experiment to one Windows-confirmed type; other eligible
-// traffic retains the B policy as a control.
+inline bool traffic_enabled(Mode m) { return m==Mode::traffic_b || m==Mode::traffic_a || m==Mode::traffic_a_all; }
+// Preserve the single-type A pilot; all-six A remains separately opt-in.
 inline uint32_t traffic_min(Mode m, uint32_t type) {
-    return m==Mode::traffic_a && type==48 ? 0u : 1u;
+    return (m==Mode::traffic_a_all && traffic_type(type)) || (m==Mode::traffic_a && type==48) ? 0u : 1u;
 }
 template<class Read> Ranges ranges(uint32_t ride, Read read) {
     return {read(ride+8),read(ride+12),read(ride+16),read(ride+20)};

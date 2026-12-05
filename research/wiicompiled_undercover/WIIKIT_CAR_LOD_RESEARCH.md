@@ -272,3 +272,39 @@ views and stress-testing dense traffic/streaming. Next expansion
 should be separately opt-in, limited to the six known IDs, and
 retain the proven single-type control. Do not change the public
 pre-alpha or force higher tire detail during this comparison.
+
+## All-six A expansion (opt-in)
+
+UC_PC_CAR_LOD=traffic-a-all expands A..E for the six confirmed IDs
+47, 48, 50, 51, 62, 63 only, with the original usage/class and C..E
+range guards. Existing traffic-a remains the type-48 pilot with B
+controls, traffic-b remains B-only, and original remains the default.
+No changes to the threshold hooks, selection/fallback implementation,
+primary tires, distant bands, other vehicle usages or renderer.
+
+Focused test test_pc_car_lod_all.cpp passed locally on Linux with
+Clang C++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined
+-fno-sanitize-recover=all and UC_PC_CAR_LOD=traffic-a-all. It covers
+7200 combinations of ID, mode, usage and category, exact range writes,
+idempotence, all-six nearest A selection, alias/missing A fallback to
+B, invalid B fallback to C, D/E and original tire choices, forced
+override, and rejection of mismatched ranges. Exact tested blobs:
+pc_car_lod.h 6153ea65a2d1d3c140699cffb35a58616b8037fe;
+test_pc_car_lod_all.cpp 46585cee12a677e87232f754e7945b7c762093ad.
+Reproduce from this directory:
+```bash
+clang++ -std=c++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all test_pc_car_lod_all.cpp -o /tmp/test_pc_car_lod_all
+UC_PC_CAR_LOD=traffic-a-all /tmp/test_pc_car_lod_all
+```
+The older regression suite was not rerun in this session; the new
+test exercises the unchanged modes' traffic eligibility. Original
+generated shards and integrated Windows executable not compiled here.
+
+Owner test: rebuild with UC_PC_CAR_LOD_RESEARCH=ON, launch with
+traffic-a-all, record all six IDs at close range. Expect 0:4/0:4,
+bound_A>0 and body=0 tire=2 when the guards pass. B/C fallback does
+not prove A is unavailable in the archive and cannot prevent a
+loader failure. Compare against traffic-a and traffic-b under the
+same workload; guest pool pressure, streaming, frame timing, visual
+fidelity and intermittent startup GX desynchronization remain
+unresolved. No public release changes.
