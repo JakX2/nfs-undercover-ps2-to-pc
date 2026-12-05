@@ -839,3 +839,46 @@ and resource loading first; preserve primary/alternate maxima
 and original thresholds. Nontraffic part counts are materially
 larger, making guest pool pressure a priority. No new executable
 code or public release changes in this evidence update.
+
+## User-facing vehicle detail preset (2026-12-05)
+
+Owner requested two settings only: Default and High Quality.
+Add startup INI vehicle_detail=default/high, missing key defaults
+to original. Native mode reads the loaded host settings on first
+use: high maps to traffic-a-all plus known-a for the six validated
+traffic types. No player, usage-2 or usage-3 expansion is enabled
+by this preset yet. Original distance thresholds, existing A/B/C
+fallbacks and rear policy are preserved. Explicit environment
+variables take precedence for direct development launches; unknown
+values retain the existing original/off behavior. The preset is
+startup-only (no live model reallocation).
+
+The development launcher shows exactly Default and High Quality,
+saves the mapped INI values through the existing atomic save,
+and removes inherited body/tire research switches from its child
+environment in normal launches. -LodResearch preserves explicit
+research values; missing switches default to original in that
+mode. UC_LAUNCH_LOD reports the saved choice and research flag.
+Diagnostic GX profiles and AI trace flags are independent.
+Existing INI files without the setting are supported. Rebuild
+the executable before launching the new launcher: the old parser
+rejects this new key. For reverting to an old executable remove
+only the vehicle_detail line from the private INI (or use its
+pre-change launcher backup). No public release change.
+
+Validation: exact baseline headers matched repository blob IDs.
+New two-translation-unit config/policy test under Clang C++17
+-Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined
+-fno-sanitize-recover=all passed 90 combinations (default/high/
+missing config x five body overrides x six tire overrides),
+including malformed/duplicate key rejection and old config
+compatibility. All seven existing vehicle regression suites
+compiled and passed in their intended modes. Tested blobs:
+pc_settings.h beb8e8406a07b650607ee42db95449c0bba323c2;
+pc_car_lod.h 91d4ef8a4125439c56ac09be54df417908fe7b01;
+test_pc_vehicle_detail.cpp accea7a08dda2352b9196962f74accff380e3469;
+test_pc_vehicle_detail_policy.cpp de68a392a12cf8a2cd328e036956093cc879ddcf.
+Launcher changes source-checked only; no PowerShell/WinForms
+execution or integrated Windows build here. In-game F1 live
+graphics menu not changed. AI B pilot and GX fault diagnosis
+remain separate research tasks; no audio changes.

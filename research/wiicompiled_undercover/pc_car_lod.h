@@ -6,12 +6,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include "pc_settings.h"
 
 namespace uc_car_lod {
 enum class Mode { original, trace, player_a, traffic_b, traffic_a, traffic_a_all };
 inline Mode mode() {
     static const Mode value = [] {
         const char* s = std::getenv("UC_PC_CAR_LOD");
+        if (!s && uc_pc_settings.vehicle_detail_high) return Mode::traffic_a_all;
         if (s && std::strcmp(s, "player-a") == 0) return Mode::player_a;
         if (s && std::strcmp(s, "traffic-b") == 0) return Mode::traffic_b;
         if (s && std::strcmp(s, "traffic-a") == 0) return Mode::traffic_a;
@@ -333,7 +335,7 @@ inline uint32_t known_tire_a_hash(uint32_t type) {
 inline bool known_tire_a_enabled() {
     static const bool enabled=[] {
         const char* s=std::getenv("UC_PC_CAR_TIRE_LOD");
-        return s && std::strcmp(s,"known-a")==0;
+        return s ? std::strcmp(s,"known-a")==0 : uc_pc_settings.vehicle_detail_high;
     }();
     return enabled;
 }

@@ -1,6 +1,7 @@
 # Windows PowerShell 5.1 / WinForms. Owner-local development launcher.
 param([string]$Root = 'C:\UC-private', [string]$RuntimeBin = '',
-    [ValidateSet('default','no-bulk','no-parser','no-records','reference')][string]$GxProfile = 'default')
+    [ValidateSet('default','no-bulk','no-parser','no-records','reference')][string]$GxProfile = 'default',
+    [switch]$LodResearch)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -23,7 +24,7 @@ foreach ($line in $lines) {
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Need for Speed Undercover - PC launcher'
-$form.ClientSize = New-Object Drawing.Size(520,508)
+$form.ClientSize = New-Object Drawing.Size(520,545)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
@@ -40,6 +41,13 @@ function Add-Choice($key,$label,$choices,$fallback,$y) {
     $c.DropDownStyle = 'DropDownList'
     foreach ($v in $choices) { [void]$c.Items.Add($v) }
     $current = if ($values.ContainsKey($key)) { [string]$values[$key] } else { $fallback }
+    if ($key -ceq 'vehicle_detail') {
+        $current = switch -CaseSensitive ($current) {
+            'default' { 'Default' }
+            'high' { 'High Quality' }
+            default { throw 'Invalid vehicle_detail setting: expected default or high.' }
+        }
+    }
     if (-not $c.Items.Contains($current)) { [void]$c.Items.Add($current) }
     $c.SelectedItem = $current
     $form.Controls.Add($c)
@@ -55,18 +63,24 @@ Add-Choice 'motion_blur' 'Motion blur (experimental)' @('on','off') 'on' 240
 Add-Choice 'speedbreaker_tint' 'Speedbreaker tint (experimental)' @('on','off') 'on' 277
 Add-Choice 'hud_position' 'HUD position (16:9 only)' @('original','wide','edge') 'original' 314
 Add-Choice 'keyboard_preset' 'Keyboard controls (for switch)' @('arrows','wasd') 'arrows' 351
+Add-Choice 'vehicle_detail' 'Vehicle detail (restart required)' @('Default','High Quality') 'default' 388
 $note = New-Object Windows.Forms.Label
-$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale, HUD, keyboard preset and aspect require restart. Effect toggles are experimental."
-$note.Location = New-Object Drawing.Point(18,392)
+$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale, HUD, keyboard preset, vehicle detail and aspect require restart. Effect toggles are experimental."
+$note.Location = New-Object Drawing.Point(18,429)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
     $changes = @{}
     foreach ($key in $controls.Keys) { $changes[$key] = [string]$controls[$key].SelectedItem }
+    $changes.vehicle_detail = switch -CaseSensitive ($changes.vehicle_detail) {
+        'Default' { 'default' }
+        'High Quality' { 'high' }
+        default { throw 'Invalid vehicle detail selection' }
+    }
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
@@ -81,7 +95,7 @@ function Save-Config {
         }
         $output.Add($line)
     }
-    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead','motion_blur','speedbreaker_tint','hud_position','keyboard_preset')) {
+    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead','motion_blur','speedbreaker_tint','hud_position','keyboard_preset','vehicle_detail')) {
         if (-not $seen.ContainsKey($key)) { $output.Add("$key = $($changes[$key])") }
     }
     $tmp = "$config.$([Guid]::NewGuid().ToString('N')).tmp"
@@ -120,6 +134,14 @@ function Start-Undercover {
         'reference'  { 'UC_GX_FIFO_BULK'; 'UC_GX_PARSER_CACHE'; 'UC_GX_RECORDS' }
     }
     foreach ($key in $gxDisabled) { $psi.EnvironmentVariables[$key] = '0' }
+    # Normal launches obey the saved INI, not stale inherited research switches.
+    # Research launches retain explicit switches; absent switches mean original.
+    foreach ($key in @('UC_PC_CAR_LOD','UC_PC_CAR_TIRE_LOD')) {
+        if (-not $LodResearch) { $psi.EnvironmentVariables.Remove($key) }
+        elseif ([string]::IsNullOrEmpty($psi.EnvironmentVariables[$key])) { $psi.EnvironmentVariables[$key] = 'original' }
+    }
+    $detail = [string]$controls['vehicle_detail'].SelectedItem
+    Write-Host ("UC_LAUNCH_LOD detail={0} research={1}" -f $detail,[bool]$LodResearch)
     Write-Host ("UC_LAUNCH_GX profile={0} bulk={1} parser={2} records={3} car_lod={4} tire_lod={5}" -f
         $GxProfile,$psi.EnvironmentVariables['UC_GX_FIFO_BULK'],$psi.EnvironmentVariables['UC_GX_PARSER_CACHE'],
         $psi.EnvironmentVariables['UC_GX_RECORDS'],$psi.EnvironmentVariables['UC_PC_CAR_LOD'],
@@ -146,13 +168,13 @@ function Start-Undercover {
 }
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,458)
+$save.Location = New-Object Drawing.Point(235,495)
 $save.Size = New-Object Drawing.Size(125,34)
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,458)
+$play.Location = New-Object Drawing.Point(372,495)
 $play.Size = New-Object Drawing.Size(125,34)
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)
