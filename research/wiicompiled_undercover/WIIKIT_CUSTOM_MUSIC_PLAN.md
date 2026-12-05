@@ -147,3 +147,35 @@ two track changes, confirm upper-right text gone, bottom song
 notification intact, and report UC_SONG_OVERLAY lines. If no
 match or text persists, disable experiment and continue tracing.
 Do not globally suppress missing strings or autosave indicators.
+
+## First suppression rejected; second candidate experiment (2026-12-05)
+
+Owner Windows test of af51d45 emitted
+UC_SONG_OVERLAY suppressed fallback object=A6D27C83.
+Nevertheless screenshot shows the upper-right MISSING STRING
+still present; normal song metadata remains visible at bottom.
+A loading overlay was also visible during that screenshot.
+All three earlier missing-string tuples were observed again.
+This rejects the first suppression as a sufficient visual fix;
+it does not rule out additional rendering of the same object.
+
+For the next controlled experiment, replace rather than broaden
+the exact tuple in pc_song_overlay.h. Same explicit opt-in
+UC_PC_SONG_OVERLAY_FIX=1 now selects 000F635B/545570C6/018D53CD,
+the autosave-overlay-associated candidate. Main-menu control,
+type 2, valid aligned RAM and exact terminated MISSING STRING
+checks are unchanged. Legitimate saving/loading text remains
+untouched; suppression of the first chyron tuple is removed.
+If the missing fallback actually represents an important
+save-status element, the visual probe is not a suitable final
+fix; determine its original visibility/localization instead.
+No state or global language edits, no default behavior change.
+
+Actual local Clang C++17 -Wall -Wextra -Werror ASan/UBSan:
+256 combinations + 8 invalid ranges and a separate event-handler
+negative case passed. Existing diagnostic test rerun and passed.
+CMake log change source-reviewed only. Windows integration and
+screen result pending. Test same launch arguments, look for
+UC_SONG_OVERLAY suppressed fallback object=545570C6, confirm
+upper-right artifact and bottom track metadata, check save
+notification remains usable. No soundtrack changes.
