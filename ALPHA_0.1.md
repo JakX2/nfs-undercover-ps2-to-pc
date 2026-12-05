@@ -218,14 +218,14 @@ original-free Alpha setup wizard workflow parses the two PowerShell
 scripts, runs synthetic tests, compiles the EXE and uploads the EXE
 and its SHA-256 manifest as a candidate artifact if successful.
 
-Select your own matching RX9E69 .iso or .wbfs, a new empty local
+Select your own matching RX9E69 .iso, .wbfs or .rvz, a new empty local
 folder with a short ASCII path without spaces, and 1–16 compiler jobs
 (default 4). Keep the original image outside the install directory.
 Close other MSYS2 sessions first: upstream core-package updates can
 close MSYS2 processes. The wizard downloads the official 2026-11-20
 MSYS2 installer (pinned SHA-256), installs an isolated toolchain in
 the selected folder, updates through signed pacman repositories,
-fetches the exact port commit ef4593435f778f4eb79cf9e353df2d8057caa78f
+fetches the exact port commit 7acd82524c86eb6c621022aab2cc721fb749e2fd
 and pinned WiiKit, extracts the original image, verifies its DOL and
 ELF and builds the game using the existing alpha installer. Its
 separate worker reports stages and keeps output in setup-logs and
@@ -240,8 +240,9 @@ https://www.msys2.org/docs/updating/. The package set is rolling,
 not a pinned toolchain snapshot; only the initial MSYS2 installer,
 port commit and WiiKit revision are pinned. The first core update
 may close its shell; a new shell is used for the second full update.
-ISO/WBFS only; RVZ/WIA, alternate revisions and languages have not
-been qualified. A valid extracted FST, DOL and ELF identity do not
+ISO/WBFS/RVZ accepted; WIA, alternate revisions and languages have not
+been qualified. RVZ requires Python 3.14 with compression.zstd (provided
+by the current CLANG64 Python package). A valid extracted FST, DOL and ELF identity do not
 authenticate every resource byte. The GUI has stage-level progress
 (not an estimated percentage), no cancellation/resume of an active
 build, no signed setup EXE or uninstall wizard. The toolchain remains
@@ -255,3 +256,13 @@ import stubbed in that isolated test only). No actual disc extraction,
 PowerShell worker execution, package installation, EXE compilation
 or complete clean Windows GUI install has been verified locally.
 Check the workflow result before distributing the candidate EXE.
+
+### RVZ installer candidate
+
+The GUI picker and worker accept .rvz alongside .iso and .wbfs. The
+extraction backend uses the existing pinned WiiKit reader and requires
+Python 3.14 compression.zstd for RVZ. Existing DOL/ELF, filesystem and
+extent checks remain unchanged. The GUI pins the updated extraction
+commit. Added a mocked RVZ CLI dispatch test; this does not verify
+actual RVZ decoding or a complete owner-image extraction. Test the
+owner's original RVZ locally before declaring format support verified.
