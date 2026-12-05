@@ -676,3 +676,30 @@ negative control if needed. No one successful launch establishes
 a fix for an intermittent error. Record profile, first GX error,
 whether frontend appears, and attempt counts. Do not delete NAND
 or shader cache, and do not force unknown GX opcodes to be skipped.
+
+## Subsequent successful startup and coupe A tires (2026-12-05)
+
+Owner supplied a successful Windows gameplay trace after the
+d552c58 diagnostic-launcher update, following the no-bulk test
+instructions. The excerpt omits UC_LAUNCH_GX, so the actual
+child-process profile is not independently confirmed. No GX
+unknown-command appears in the supplied startup and gameplay
+excerpt. This is one successful run, not evidence that disabling
+bulk FIFO definitively fixes the intermittent desynchronization.
+
+Five near-band promotions (47,48,50,51,63) report selected=0,
+cap=3, rear_policy=original, status=promoted, and body=0 tire=0
+with valid=1 and range=0:4/0:4. Type 50 now passes its exact
+model and solid-pointer guards in Windows gameplay. Type 62
+initialized with expanded=1 but no near tire sample is present.
+All six types have previously validated body A selection;
+cumulative Windows primary tire A coverage is now 5/6.
+The other five sampled types retain distant 4/4 and 3/3 choices.
+Type 72 remains excluded. No matched visuals, per-wheel draw
+verification, frame timings or extended streaming data supplied.
+
+Repeat the same launch profile across several cold starts and
+collect the missing type-62 promotion. Include UC_LAUNCH_GX
+in the log to confirm the actual profile. Preserve the normal
+launcher defaults until a controlled comparison justifies a
+change. No executable changes in this documentation update.
