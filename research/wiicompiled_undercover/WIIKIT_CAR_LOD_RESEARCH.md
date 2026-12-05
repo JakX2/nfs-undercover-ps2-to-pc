@@ -1422,3 +1422,27 @@ Type74 remains original. Traffic remains original.
 No GX unknown command in supplied excerpt. No visual,
 performance, memory or pursuit-completion proof.
 No executable changes; next owner test traffic-a-extra.
+
+## Extra traffic A Windows validation: Sedan B and pickup (2026-12-05)
+
+Owner traffic-a-extra log at internal x3 confirms final near
+body0/tire2 and live ranges 0:4/0:4 for types49 and60.
+Type49 TRAF4DSEDB bound A/B/C 7/7/7, slot23 hashes
+3650D6D6/3650D6D7/3650D6D8; slots84/85 both
+610E89A4/610E89A5/610E89A6.
+Type60 TRAFPICKUPA bound A/B/C 6/6/6, slot23 hashes
+CB19F94D/CB19F94E/CB19F94F; slots84/85 both
+ACFB695B/ACFB695C/ACFB695D.
+All three sampled slots per type state3/3/3 flags0/0/0.
+Exact archive name/hash candidates match live bindings.
+Both types also observed final distant 3/3 and 4/4.
+Eight cumulative traffic IDs with Windows A-body selection
+evidence; two of three new targets confirmed. Type52 not
+observed, neither pass nor failure. Wheels remain selected C
+near; residency is not wheel A selection proof.
+Original six traffic types and police72/74 retain original
+ranges and observed original selection in this isolated mode.
+No GX unknown command in supplied excerpt. No visual,
+performance, memory-headroom or completion measurements.
+No executable changes; owner can move to ai-b-expanded
+without hunting type52 or rebuilding.
