@@ -2,6 +2,7 @@
 #include <SDL3/SDL.h>
 #include <cstdio>
 #include "pc_effects.h"
+#include "pc_debug_customize.h"
 
 // Use the original host quit path only after explicit confirmation.
 // This is not a guest save/quit routine. Cancel is the default.
@@ -29,23 +30,30 @@ inline bool uc_pc_graphics_menu(SDL_Window* window, int scale) {
         const bool swap_known=SDL_GL_GetSwapInterval(&swap);
         const bool blur=uc_pc_motion_blur.load(std::memory_order_relaxed);
         const bool tint=uc_pc_speedbreaker_tint.load(std::memory_order_relaxed);
-        char message[512];
+        const bool debug_customize=uc_pc_debug_customize_requested.load(std::memory_order_relaxed);
+        char message[768];
         std::snprintf(message,sizeof message,
-            "Window: %d x %d (%s)\nInternal framebuffer: %dx (%d x %d; restart to change)\nVSync: %s\nMotion blur: %s\nSpeedbreaker tint: %s\n\nF10: exit game. F11: fullscreen. Live changes are session-only.",
+            "Window: %d x %d (%s)\nInternal framebuffer: %dx (%d x %d; restart to change)\nVSync: %s\nMotion blur: %s\nSpeedbreaker tint: %s\nDebug car customization: %s (re-enter frontend to apply)\n\nF10: exit game. F11: fullscreen. Live changes are session-only.",
             w,h,fullscreen?"fullscreen":"windowed",scale,640*scale,528*scale,
-            !swap_known?"unknown":swap==0?"off":swap==-1?"adaptive":"on",blur?"on":"off",tint?"on":"off");
+            !swap_known?"unknown":swap==0?"off":swap==-1?"adaptive":"on",blur?"on":"off",tint?"on":"off",debug_customize?"requested":"original");
         const SDL_MessageBoxButtonData buttons[]={
             {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT|SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT,0,"Resume"},
             {0,1,tint?"Disable Speedbreaker tint":"Enable Speedbreaker tint"},
             {0,2,"Window size"},
             {0,3,"VSync"},
-            {0,4,"Exit game"}
+            {0,4,"Exit game"},
+            {0,5,debug_customize?"Disable debug customization":"Enable debug customization"}
         };
-        SDL_MessageBoxData box={SDL_MESSAGEBOX_INFORMATION,window,"Undercover - PC graphics",message,5,buttons,nullptr};
+        SDL_MessageBoxData box={SDL_MESSAGEBOX_INFORMATION,window,"Undercover - PC graphics",message,6,buttons,nullptr};
         int choice=-1;
-        if(!SDL_ShowMessageBox(&box,&choice)||choice<=0||choice>4) return false;
+        if(!SDL_ShowMessageBox(&box,&choice)||choice<=0||choice>5) return false;
         if(choice==4) {
             if(uc_pc_confirm_quit(window)) return true;
+            continue;
+        }
+        if(choice==5) {
+            uc_pc_debug_customize_requested.store(!debug_customize,std::memory_order_relaxed);
+            std::fprintf(stderr,"UC_PC_DEBUG_CUSTOMIZE requested=%u applies_on=frontend_rebuild\n",unsigned(!debug_customize));
             continue;
         }
         bool ok=true;
