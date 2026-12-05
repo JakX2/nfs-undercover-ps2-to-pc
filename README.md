@@ -73,7 +73,7 @@ The current roadmap focuses on the next development milestone. Priorities are su
 | Fix stray `MISSING STRING` text during main-menu song changes | Reported; frontend text/visibility investigation pending |
 | Controller improvements | Partially implemented |
 | Porsche 911 GT2 livery selector in the launcher (original Wii / PS2-style) | Implemented; owner Windows test passed on development branch |
-| Debug car customization menu (F1 toggle) | Planned; native activation and input handling to verify |
+| Debug car customization menu (F1 toggle) | Implemented; owner Windows test passed on development branch |
 
 The High Quality preset includes ongoing player, traffic, opponent and police vehicle detail restoration. Owner Windows tests have confirmed LOD_A body selection for eight traffic types and LOD_B body selection for six opponent types and the standard police cruiser in supported configurations. Complete fleet coverage, damage and customization compatibility, higher-detail wheels, visual fidelity and performance still need validation.
 
