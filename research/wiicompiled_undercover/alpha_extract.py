@@ -14,6 +14,7 @@ ELF_SHA = "fd9681f2b06e961667bcad2eea6aaf6c762e0f30d666376d1ebb5f2946455ab0"
 EXPECTED = {"NfsMWRelease.elf", "NfsMWRelease.dol", "opening.bnr",
             "NFS/ZDIR.BIN", *("NFS/ZZDATA%d.BIN" % i for i in range(4))}
 CHUNK = 0x3e0000
+IMAGE_SUFFIXES = (".iso", ".wbfs", ".rvz")
 
 
 def require(ok, message):
@@ -132,7 +133,12 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     try:
-        require(args.image.suffix.lower() in (".iso", ".wbfs"), "Select an ISO or WBFS image")
+        require(args.image.suffix.lower() in IMAGE_SUFFIXES, "Select an ISO, WBFS or RVZ image")
+        if args.image.suffix.lower() == ".rvz":
+            try:
+                from compression import zstd  # noqa: F401
+            except ImportError as exc:
+                raise ValueError("RVZ support requires Python 3.14 with compression.zstd; update the CLANG64 toolchain") from exc
         extract(args.image.resolve(), args.out.resolve())
         return 0
     except (OSError, ValueError, UnicodeError, struct.error, IndexError) as exc:
