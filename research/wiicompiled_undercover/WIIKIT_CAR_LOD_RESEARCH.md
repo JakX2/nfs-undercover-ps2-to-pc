@@ -1199,3 +1199,35 @@ No confirmed car-name mapping for ID 26; wheel hashes identify
 configured wheels rather than car names. Continue police B
 pilot with existing executable; no rebuild for this evidence
 update. No code, preset or release changes.
+
+## Police B pilot Windows residency and guarded fallback (2026-12-05)
+
+Owner pursuit log confirms type 72 usage 3/class 1 initial
+2:3/1:3 expanded=1, live 1:3/1:3, cap=3, bound A/B/C
+0/19/19, valid=1, near 2/2 and distant 3/3 preselection.
+Both wheel slots 84/85 state 0/3/3 with B/C hashes
+53AE3679/53AE367A. Exact selection:
+UC_CAR_AI_B type=72 body=2 tire=2 bound_B=19 bound_C=19 missing=0 valid=1 body_distinct=0 wheels_C=1
+
+Residency and coverage succeeded; actual body B promotion
+did NOT occur. The base/body distinction guard rejected it.
+Cannot infer whether all B/C geometry aliases or distinct
+geometry exists outside slots 0/23. Inspect per-slot hashes
+and solid equality, excluding wheel-only differences when
+assessing body quality, and match private original geometry
+before changing the guard. Do not blindly force B.
+
+New usage-3 baseline IDs, original 2:3/1:3, cap=3,
+bound A/B zero, valid=1, both C wheels state 3:
+74 C count 18 hash 6A6BCE4A; 76 C count 21 hash 6CF6FEEB;
+77 C count 17 hash F85EABBF; 78 C count 15 hash BDF79F0B;
+79 C count 19 hash C1F50F8D. All have observed near 2/2,
+74/76/78/79 also distant 3/3. Type 71 usage 5/class 1
+initialized original 2:3/1:3 expanded=0; role unverified,
+exclude from usage-3 expansion. New traffic ID 60 usage 4
+class 2, original 2:4/2:4, 6 C models, observed 2/2,3/3,4/4.
+Additional usage-2 initializer IDs 20 and 14, original
+2:4/1:4 expanded=0, no render samples for either.
+No GX unknown opcode appears in supplied log.
+No changes to executable or presets; no proof of visual
+fidelity, memory headroom or race/pursuit completion.
