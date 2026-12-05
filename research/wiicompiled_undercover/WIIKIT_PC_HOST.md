@@ -143,3 +143,12 @@ The screen shows MISSING STRING and an L2 Help prompt. This confirms
 entry and rendering, not yet part editing, preset selection, save
 behavior or the off/reconstruction test. Model identifier semantics
 remain to be checked. No runtime changes in this documentation update.
+
+### Owner F1 toggle confirmation (2026-12-05)
+
+Owner reports that the F1 debug car customization toggle works on
+Windows. Together with the earlier menu-entry and part-inspection
+screenshots, this closes the initial implementation milestone.
+Part-editing, save effects, full asset compatibility and explicit
+on/off reconstruction regression evidence remain outstanding.
+No runtime code changes in this documentation update.
