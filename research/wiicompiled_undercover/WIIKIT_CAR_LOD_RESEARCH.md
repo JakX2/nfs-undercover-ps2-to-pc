@@ -458,3 +458,21 @@ test blob 48c6da569db9d13dc053f7ec59f11d8728b7eb13.
 No generated shard or integrated Windows executable compiled here.
 First runtime experiment is intentionally B only on the SUV; A
 tires and other types remain unchanged. Public pre-alpha untouched.
+
+## Owner Windows result: type 48 B tire pilot (2026-12-05)
+
+Owner runtime trace following 4603a61ccba50cbd4604ee7721cb2b5bd89b62a5
+at x3 internal resolution confirms UC_CAR_TIRE type=48 selected=1
+cap=3 status=promoted, followed by type=48 body=0 tire=1,
+range=0:4/0:4, bound_A=8 bound_B=7 bound_C=7 valid=1.
+Both exact tire hash/solid guards and the cap check passed. The
+same type retains 4/4 and 3/3 distant body/tire choices. Types
+47, 50, 51 and 63 retain nearest body/tire 0/2; type 62 is
+observed at 4/4 only in this supplied trace. Type 72 stays excluded.
+No GX unknown-command error appears. This confirms early primary
+selection, not the actual per-wheel draw outcome or visual fidelity.
+The later rear-wheel minimum-index special case must be considered
+separately before selecting A tires, since index 0 equals the
+widened minimum. Keep the B pilot as a control. No FPS, memory
+pressure, matched visuals or prolonged streaming data supplied.
+No executable changes in this documentation update.
