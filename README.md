@@ -70,6 +70,7 @@ The current roadmap focuses on the next development milestone. Priorities are su
 | GX rendering stability | Needs improvement |
 | Performance optimization | Ongoing |
 | Widescreen improvements | Partially implemented |
+| Fix stray `MISSING STRING` text during main-menu song changes | Reported; frontend text/visibility investigation pending |
 | Controller improvements | Partially implemented |
 | Porsche 911 GT2 livery selector in the launcher (original Wii / PS2-style) | Planned; preset and asset compatibility to verify |
 | Debug car customization menu (F1 toggle) | Planned; native activation and input handling to verify |
