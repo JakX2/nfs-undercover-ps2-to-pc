@@ -1,5 +1,5 @@
 #pragma once
-// Experimental RX9E69 player detail policy. All guest accesses are bounded.
+// Experimental RX9E69 vehicle detail policy. All guest accesses are bounded.
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -7,11 +7,12 @@
 #include <cstring>
 
 namespace uc_car_lod {
-enum class Mode { original, trace, player_a };
+enum class Mode { original, trace, player_a, traffic_b };
 inline Mode mode() {
     static const Mode value = [] {
         const char* s = std::getenv("UC_PC_CAR_LOD");
         if (s && std::strcmp(s, "player-a") == 0) return Mode::player_a;
+        if (s && std::strcmp(s, "traffic-b") == 0) return Mode::traffic_b;
         if (s && std::strcmp(s, "trace") == 0) return Mode::trace;
         return Mode::original;
     }();
@@ -28,19 +29,28 @@ inline bool b_only(Ranges r) {
 inline bool ab(Ranges r) {
     return r.primary_min==0 && r.primary_max==1 && r.alt_min==0 && r.alt_max==1;
 }
+inline bool traffic_range(Ranges r, uint32_t min) {
+    return r.primary_min==min && r.primary_max==4 && r.alt_min==min && r.alt_max==4;
+}
+inline bool traffic_type(uint32_t type) {
+    // Initial Windows trace: all six used the original C..E range.
+    switch (type) { case 47: case 48: case 50: case 51: case 62: case 63: return true; default: return false; }
+}
 template<class Read> Ranges ranges(uint32_t ride, Read read) {
     return {read(ride+8),read(ride+12),read(ride+16),read(ride+20)};
 }
-// Preserve all non-player usages, split-screen/range overrides, special car classes
-// and the maximum LOD. Apply before the original loader collects model hashes.
+// Preserve unrelated usages, special car classes and the maximum LOD.
+// Apply before the original loader collects model hashes.
 template<class Read, class Write>
 bool expand(Mode m, uint32_t ride, uint32_t info, Read read, Write write) {
     if (m == Mode::original || !ram(ride,0x47c)) return false;
     const uint32_t usage=read(ride+0x478), type=read(ride);
     const uint32_t category=ram(info,0x98)?read(info+0x94):0xffffffffu;
     const auto r=ranges(ride,read);
-    const bool change=m==Mode::player_a && usage==0 && type!=0xffffffffu && category==0 && b_only(r);
-    if (change) { write(ride+8,0); write(ride+16,0); }
+    const bool player=m==Mode::player_a && usage==0 && type!=0xffffffffu && category==0 && b_only(r);
+    const bool traffic=m==Mode::traffic_b && usage==4 && category==2 && traffic_type(type) && traffic_range(r,2);
+    const bool change=player || traffic;
+    if (change) { const uint32_t min=traffic?1u:0u; write(ride+8,min); write(ride+16,min); }
     // A busy frontend must not exhaust the traffic initialization log budget.
     static std::atomic<unsigned> logs[9]{};
     auto& count=logs[usage<8?usage:8];
@@ -53,15 +63,15 @@ bool expand(Mode m, uint32_t ride, uint32_t info, Read read, Write write) {
 struct Models { unsigned a=0,b=0,missing=0,different=0; bool valid=true; };
 // RefreshParts populates 90 regular part slots, with five model pointers per slot.
 // A non-null model is not sufficient: its original eModel must have a bound solid.
-template<class Read> Models inspect(uint32_t car, Read read) {
+template<class Read> Models inspect(uint32_t car, Read read, unsigned higher=0, unsigned lower=1) {
     Models m;
-    if (!ram(car,0x6cd4)) { m.valid=false; return m; }
+    if (!ram(car,0x6cd4) || higher>=5 || lower>=5) { m.valid=false; return m; }
     for (unsigned slot=0; slot<90; ++slot) {
         const uint32_t addr=car+0x48c0+20*slot;
-        const uint32_t a=read(addr)&~3u, b=read(addr+4)&~3u;
+        const uint32_t a=read(addr+4*higher)&~3u, b=read(addr+4*lower)&~3u;
         if ((a && !ram(a,16)) || (b && !ram(b,16))) { m.valid=false; return m; }
         const bool has_a=a && ram(read(a+12),4), has_b=b && ram(read(b+12),4);
-        if (b && !has_b) { m.valid=false; return m; }
+        if ((a && !has_a) || (b && !has_b)) { m.valid=false; return m; }
         m.a+=has_a; m.b+=has_b; m.missing+=has_b&&!has_a;
         if (has_a && has_b && read(a+8)!=read(b+8)) ++m.different;
     }
@@ -102,15 +112,46 @@ template<class Read> void trace_traffic(uint32_t car, uint32_t ride, uint32_t bo
         if (previous==key) return;
     }
 }
+// Exact runtime guard for a widened traffic range. Keep the original table
+// selection at 803D4430 (the original branch tests min==2).
+template<class Read> bool widened_traffic(Mode m, uint32_t car, Read read) {
+    if (m!=Mode::traffic_b || !ram(car,0x6cd4) || read(car+0x6ccc)!=1 || read(car+0x6cd0)!=4) return false;
+    const uint32_t ride=read(car+0x3f0);
+    return ram(ride,0x47c) && read(ride+0x478)==4 && traffic_type(read(ride)) && traffic_range(ranges(ride,read),1);
+}
+// Render uses min + projected-size bucket, so expanding min alone shifts
+// every distance band. Reconstruct the original C..E choice, then improve
+// only the nearest body band. Tires and explicit debug overrides stay original.
+inline uint32_t original_traffic_lod(uint32_t bucket, uint32_t forced) {
+    if (forced!=0xffffffffu) {
+        const int32_t n=static_cast<int32_t>(forced);
+        return n<2?2u:n>4?4u:forced;
+    }
+    return bucket>=2?4u:2u+bucket;
+}
 struct Selection { uint32_t body,tire; };
-template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint32_t tire, Read read) {
+template<class Read> Selection traffic_select(uint32_t car, uint32_t body, uint32_t tire,
+        uint32_t body_bucket, uint32_t tire_bucket, uint32_t force_body, uint32_t force_tire, Read read) {
+    // Leave unexpected/sentinel choices untouched; do not turn an early-out into a draw.
+    if (body<1 || body>4 || tire<1 || tire>4) return {body,tire};
+    Selection s{original_traffic_lod(body_bucket,force_body),original_traffic_lod(tire_bucket,force_tire)};
+    if (body_bucket!=0 || force_body!=0xffffffffu || body!=1) return s;
+    const auto models=inspect(car,read,1,2);
+    if (models.valid && models.b && !models.missing && models.different) s.body=1;
+    return s;
+}
+template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint32_t tire, Read read,
+        uint32_t body_bucket=0, uint32_t tire_bucket=0,
+        uint32_t force_body=0xffffffffu, uint32_t force_tire=0xffffffffu) {
     Selection s{body,tire};
     if (m==Mode::original || !ram(car,0x6cd4)) return s;
     const uint32_t ride=read(car+0x3f0);
     if (!ram(ride,0x47c)) return s;
     const uint32_t usage=read(ride+0x478);
     if (usage==4) {
-        trace_traffic(car,ride,body,tire,read);
+        if (widened_traffic(m,car,read))
+            s=traffic_select(car,body,tire,body_bucket,tire_bucket,force_body,force_tire,read);
+        trace_traffic(car,ride,s.body,s.tire,read);
         return s;
     }
     if (usage!=0) return s;

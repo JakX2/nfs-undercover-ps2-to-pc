@@ -115,3 +115,53 @@ Run trace mode in free roam near several traffic types before attempting
 a separate traffic-specific A/B range expansion. If the high-detail
 models are not resident, the loader and memory budgets need investigation
 before selecting them. Do not force A on all traffic.
+
+## Windows trace confirmation and traffic-b experiment
+
+Owner Windows trace in free roam at internal scale x3 (EFB 1920x1584)
+confirmed types 47, 48, 50, 51, 62 and 63, all usage 4/class 2 with
+primary and alternate ranges 2..4. Original body selections 2,3,4
+were observed. Every recorded type had zero bound A and B regular
+model slots and six or seven bound C slots, with valid=1. The trace
+establishes no bound A/B models in these render objects; it does not
+prove that the corresponding resource bytes are absent from all RAM.
+
+New opt-in mode UC_PC_CAR_LOD=traffic-b widens the two RideInfo ranges
+from C..E to B..E only for those six observed IDs, exact usage 4 and
+class 2. Original model loading/refresh proceeds normally. A remains
+excluded to limit the first experiment's memory pressure. At the
+original projected-size threshold branch, preserve the traffic-table
+choice for the widened range. At final primary body/tire selection,
+reconstruct the original C..E choices from the existing size buckets
+and explicit overrides, replacing C with B only in the closest body
+band when the regular B part pointers/solids are valid and cover C,
+with at least one distinct model hash. Otherwise retain C. D/E and
+the primary tire selection are restored to the original indices.
+All other usage/type combinations remain unmodified. Later auxiliary
+render paths also read the range; their equivalence is not proven.
+Bounds, special parts, pool sizes, streaming budgets and resource
+residency remain to be verified; pointer checks are not complete
+asset validation. No intentional physics or AI changes.
+
+Keep UC_PC_CAR_LOD_RESEARCH=ON for the private build and export
+UC_PC_CAR_LOD=traffic-b before opening the launcher. New init traces
+should show expanded=1, render ranges 1:4/1:4, and bound_B>0; body=1
+confirms the final primary body choice. If the range expands but
+bound_B stays zero or body never selects 1, trace the loader and
+refresh rather than forcing indices. If rendering or loading fails,
+exit and relaunch with UC_PC_CAR_LOD=trace or original. Do not mix
+player-a and traffic-b; they are mutually exclusive experiments.
+
+Validation: extended synthetic helper assertions passed under
+Clang ASan/UBSan, including exact type/class/range eligibility,
+sentinel handling, nearest-band selection, original far bands and
+tire/debug override selection, missing or aliased geometry, and
+invalid model pointers. Both actual generated RX9E69 object shards
+compiled in the existing isolated CMake target with fingerprint and
+threshold-anchor checks. Exact tested blob IDs:
+pc_car_lod.h 3cf7a8405a614c7a452e3e4f0183d7dd94b0526f;
+pc_car_lod.cmake 4df4af84cdc7fe6090bc079256f72bc3a1799f13;
+test_pc_car_lod.cpp 08eeb0eb4903ad055037367fcad54c084d759488.
+No integrated Windows boot, visual comparison or memory/performance
+benchmark for traffic-b has been performed yet. The public pre-alpha
+is unchanged.

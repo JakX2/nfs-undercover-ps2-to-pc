@@ -46,4 +46,42 @@ int main() {
     traffic=traffic_models(car,rd); assert(!traffic.valid && !traffic.bound[2]);
     s=select(Mode::original,0xffffffff,0,0,rd); assert(s.body==0&&s.tire==0);
     assert(writes==2);
+    // Traffic experiment: six observed IDs only, exact original class/range.
+    mem.clear(); mem[ride]=48; mem[ride+0x478]=4; mem[info+0x94]=2;
+    mem[ride+8]=mem[ride+16]=2; mem[ride+12]=mem[ride+20]=4;
+    assert(!expand(Mode::trace,ride,info,rd,wr));
+    assert(!expand(Mode::player_a,ride,info,rd,wr));
+    mem[ride]=49; assert(!expand(Mode::traffic_b,ride,info,rd,wr));
+    mem[ride]=48; mem[info+0x94]=1; assert(!expand(Mode::traffic_b,ride,info,rd,wr));
+    mem[info+0x94]=2; mem[ride+16]=1; assert(!expand(Mode::traffic_b,ride,info,rd,wr));
+    mem[ride+16]=2; assert(writes==2);
+    assert(expand(Mode::traffic_b,ride,info,rd,wr));
+    assert(writes==4 && traffic_range(ranges(ride,rd),1));
+    assert(!expand(Mode::traffic_b,ride,info,rd,wr));
+    mem[car+0x3f0]=ride; mem[car+0x6ccc]=1; mem[car+0x6cd0]=4;
+    assert(widened_traffic(Mode::traffic_b,car,rd));
+    assert(!widened_traffic(Mode::trace,car,rd));
+    mem[car+0x48c4]=model_b|1; mem[car+0x48c8]=model_c;
+    mem[model_b+8]=11; mem[model_c+8]=12;
+    mem[model_b+12]=mem[model_c+12]=solid;
+    auto choose_b=[&](uint32_t body,uint32_t tire,uint32_t bucket,uint32_t tb,
+                      uint32_t fb=0xffffffffu,uint32_t ft=0xffffffffu){
+        return select(Mode::traffic_b,car,body,tire,rd,bucket,tb,fb,ft);
+    };
+    s=choose_b(1,1,0,0); assert(s.body==1&&s.tire==2);
+    s=choose_b(2,2,1,1); assert(s.body==3&&s.tire==3);
+    s=choose_b(3,3,2,2); assert(s.body==4&&s.tire==4);
+    s=choose_b(4,4,50,50); assert(s.body==4&&s.tire==4);
+    s=choose_b(1,1,0,0,1,1); assert(s.body==2&&s.tire==2);
+    s=choose_b(4,4,0,0,4,4); assert(s.body==4&&s.tire==4);
+    s=choose_b(0xffffffffu,0xffffffffu,0,0); assert(s.body==0xffffffffu&&s.tire==0xffffffffu);
+    mem[model_b+12]=0; s=choose_b(1,1,0,0); assert(s.body==2&&s.tire==2);
+    mem[model_b+12]=solid; mem[model_b+8]=12; assert(choose_b(1,1,0,0).body==2);
+    mem[model_b+8]=11; mem[car+0x48c8+20]=model_c; assert(choose_b(1,1,0,0).body==2);
+    mem[car+0x48c4+20]=model_b; assert(choose_b(1,1,0,0).body==1);
+    mem[car+0x48c4+40]=0xfffffffc; assert(choose_b(1,1,0,0).body==2);
+    mem[car+0x48c4+40]=0; mem[ride]=49;
+    assert(!widened_traffic(Mode::traffic_b,car,rd));
+    s=choose_b(2,2,1,1); assert(s.body==2&&s.tire==2);
+    assert(writes==4);
 }
