@@ -150,3 +150,69 @@ The PS2 GLOBALB.BUN also contains a PSX2VINYLPALETTEFIXUP
 texture name; that is a lead, not proof of cause.
 No source art decoded or livery override implemented yet.
 No runtime edits, rebuild, or Windows test needed for this audit.
+
+## Shared vinyl banks: exact HERO resource found (2026-12-05)
+
+Owner supplied the requested PS2 shared archives. Local byte inspection:
+PS2 VINYLS.BIN 5369856 bytes, SHA256
+a1f70acd2abb0357252208082cf07c854f3dc6d14d975ae907a2dbdbbe0ff8be.
+PS2 PRECOMPVINYLS.BIN 2438400 bytes, SHA256
+39cc19661ff35d0a8afce87f0aa0c51e12ab43cb58ab5cc92a8612f29e1e335e.
+PS2 PRECOMPVINYLSLOWREZ.BIN 974144 bytes, SHA256
+c0589faee6650e37fd2826aa21e17750989fc42674c53112fd84476198914635.
+
+Generic VINYLS.BIN has the same size as Wii and differs at only
+91 byte positions, in leaf chunks 0x3CE0A (32 bytes) and
+0x3CE0C (59 bytes). The exact semantics of these differences
+are unknown. Do not copy the shared bank globally.
+
+Both high-resolution PRECOMP TPKs have 87 matching keys and
+matching decoded names. Low-resolution PS2 has 87 additional
+entries, with some names truncated. The metadata is at the
+END of the decoded block sequence, not the beginning. All
+261 indexed entries were checked for contiguous destination
+coverage; first and last blocks were decompressed using an
+exploratory Python port of the existing HUFF/JDLZ decoders.
+The stored hash in the metadata matches the index key.
+All blocks of the three HERO resources were decompressed.
+
+| Bank | Name | Key | Offset | Stored bytes | Decoded bytes |
+| --- | --- | --- | --- | ---: | ---: |
+| Wii high | GENERIC_HEROCAR | 0xEA79421F | 0x55B700 | 208756 | 1048804 |
+| PS2 high | GENERIC_HEROCAR | 0xEA79421F | 0x15EDC0 | 13212 | 263376 |
+| PS2 low | GENERIC_HEROCAR_LOWREZ | 0x251F0F81 | 0x87F80 | 18416 | 66768 |
+
+Wii high: 512x512 x4 bytes, then 228 bytes metadata.
+PS2 high: 512x512 x1 bytes, 1024-byte palette, 208 bytes metadata.
+PS2 low: 256x256 x1 bytes, 1024-byte palette, 208 bytes metadata.
+Wii pixel plane visually reconstructs with GX 4x4 RGBA8 AR/GB
+planes. PS2 indexed planes visually reconstruct with the tested
+8-bit unswizzle and CLUT bit3/4 permutation. Alpha conversion
+candidate is min(255,2*a). PS2 high palette is entirely grayscale,
+alpha 0..128; PS2 low has 205 non-grayscale entries and a visibly
+different layout from high. Wii high displays the blue BMW-style
+artwork. PS2 high shows a different monochrome mask. The PS2
+screen's red/black appearance is NOT reproduced simply by
+compositing the decoded grayscale image. Need original PS2
+palette/material semantics and a verified menu-specific selection
+path before declaring faithful conversion. Low and high must
+not be treated as interchangeable.
+
+New original-free vinyl_layout.py implements these byte-layout
+helpers on already decompressed planes. test_vinyl_layout.py:
+four unittest methods passed locally, including random round
+trips (4x4,8x12,16x16,256x256,512x512), known AR/GB planes,
+palette permutation/alpha, invalid lengths and dimensions.
+Additional local checks: address bijection at 16x16,32x16,
+32x48,256x256,512x512; both actual PS2 decoded resources
+matched independent NumPy candidate conversion byte-for-byte;
+Wii source tiled plane round-tripped exactly. These checks do
+not establish PS2 renderer material equivalence, or a supported
+runtime texture override. No source artwork or decoded planes
+committed. No launcher or runtime changes.
+
+Next: validate PS2 high/low selection and palette/material
+combination (including PSX2VINYLPALETTEFIXUP), then isolate
+the menu Porsche override rather than replacing shared HERO
+for BMW and career presets. All requested banks now available;
+no further owner uploads needed for the bank comparison.
