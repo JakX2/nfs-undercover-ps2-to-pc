@@ -343,3 +343,36 @@ candidate. Remaining acceptance work: isolate menu Porsche from
 shared HERO users, verify repeated frontend transitions and
 original fallback, then expose the persistent launcher choice.
 No runtime code or private artwork changed in this validation.
+
+## Persistent platform artwork selector (2026-12-05)
+
+Owner approved treating the PS2 artwork as a shared platform variant,
+rather than adding unproven menu-Porsche-specific hooks. Retain Wii as
+the compatibility default. The shared HEROCAR effect on any other
+consumer remains an explicit tradeoff; unused BMW preset entries
+alone do not establish active gameplay consumers.
+
+Launcher adds Porsche 911 GT2 livery (restart), Original Wii (red/blue)
+and Original PS2 (red/black), mapped to strict startup INI
+porsche_livery=wii|ps2. Missing key defaults to Wii. Save uses existing
+atomic INI update. Normal launch clears inherited UC_PC_HERO_PROBE;
+explicit -HeroProbe remains a research override, taking priority.
+PC runtime uses saved setting and owner-local
+porsche_hero_inverse_probe.rgba in working directory (launcher root).
+Only the verified inverse hash is accepted in persistent mode.
+Absent, short, oversized, wrong or old black-mask data falls back to
+original. Launcher warns for missing/invalid SHA256 and preserves the
+requested setting; runtime independently checks size and FNV.
+Original upload identity and single-level guards unchanged.
+Requires existing UC_PC_HOST and UC_PC_CONTROL_OVERRIDE build options.
+No changes to ZZDATA or saves; private texture stays outside git.
+
+Helper and test compiled/run locally with Clang C++17 ASan/UBSan,
+-Wall -Wextra -Werror. Ten process runs, 192 cases each plus changed/null
+checks: disabled with/without file, persistent valid, missing, short,
+oversized, original pixels, old black file, both explicit research
+variants. All passed. Updated settings parser tests included;
+settings/launcher/CMake changes source-reviewed only at commit time.
+Windows rebuild, INI save/reopen, both visual choices, missing-file
+fallback and career smoke test still required. No claim of full
+release validation or pixel-exact PS2 lighting.

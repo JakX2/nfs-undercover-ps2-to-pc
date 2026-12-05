@@ -13,6 +13,7 @@ struct UcPcSettings {
     int aspect = -1, frames_ahead = 0, input = -1;
     int vsync = 0; // original default: VI paces presentation
     int hud_margin = 0; // original, wide (24), edge (64 outward, 32 down)
+    bool porsche_livery_ps2 = false; // startup only, shared platform artwork
     bool vehicle_detail_high = false; // startup only, original by default
     bool keyboard_wasd = false; // launcher chooses matching explicit --keys file
     bool motion_blur = true;
@@ -72,6 +73,9 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
             } else if(k=="vehicle_detail") {
                 if(v=="default") c.vehicle_detail_high=false; else if(v=="high") c.vehicle_detail_high=true;
                 else throw std::runtime_error("expected default or high");
+            } else if(k=="porsche_livery") {
+                if(v=="wii") c.porsche_livery_ps2=false; else if(v=="ps2") c.porsche_livery_ps2=true;
+                else throw std::runtime_error("expected wii or ps2");
             } else if(k=="keyboard_preset") {
                 if(v=="arrows") c.keyboard_wasd=false; else if(v=="wasd") c.keyboard_wasd=true;
                 else throw std::runtime_error("expected arrows or wasd");

@@ -24,7 +24,7 @@ foreach ($line in $lines) {
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Need for Speed Undercover - PC launcher'
-$form.ClientSize = New-Object Drawing.Size(520,545)
+$form.ClientSize = New-Object Drawing.Size(520,582)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
@@ -48,6 +48,13 @@ function Add-Choice($key,$label,$choices,$fallback,$y) {
             default { throw 'Invalid vehicle_detail setting: expected default or high.' }
         }
     }
+    if ($key -ceq 'porsche_livery') {
+        $current = switch -CaseSensitive ($current) {
+            'wii' { 'Original Wii (red/blue)' }
+            'ps2' { 'Original PS2 (red/black)' }
+            default { throw 'Invalid porsche_livery setting: expected wii or ps2.' }
+        }
+    }
     if (-not $c.Items.Contains($current)) { [void]$c.Items.Add($current) }
     $c.SelectedItem = $current
     $form.Controls.Add($c)
@@ -64,9 +71,10 @@ Add-Choice 'speedbreaker_tint' 'Speedbreaker tint (experimental)' @('on','off') 
 Add-Choice 'hud_position' 'HUD position (16:9 only)' @('original','wide','edge') 'original' 314
 Add-Choice 'keyboard_preset' 'Keyboard controls (for switch)' @('arrows','wasd') 'arrows' 351
 Add-Choice 'vehicle_detail' 'Vehicle detail (restart required)' @('Default','High Quality') 'default' 388
+Add-Choice 'porsche_livery' 'Porsche 911 GT2 livery (restart)' @('Original Wii (red/blue)','Original PS2 (red/black)') 'wii' 425
 $note = New-Object Windows.Forms.Label
-$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale, HUD, keyboard preset, vehicle detail and aspect require restart. Effect toggles are experimental."
-$note.Location = New-Object Drawing.Point(18,429)
+$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale, HUD, keyboard preset, vehicle detail, livery and aspect require restart. Effect toggles are experimental."
+$note.Location = New-Object Drawing.Point(18,466)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
@@ -77,10 +85,15 @@ function Save-Config {
         'High Quality' { 'high' }
         default { throw 'Invalid vehicle detail selection' }
     }
+    $changes.porsche_livery = switch -CaseSensitive ($changes.porsche_livery) {
+        'Original Wii (red/blue)' { 'wii' }
+        'Original PS2 (red/black)' { 'ps2' }
+        default { throw 'Invalid Porsche livery selection' }
+    }
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
@@ -95,7 +108,7 @@ function Save-Config {
         }
         $output.Add($line)
     }
-    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead','motion_blur','speedbreaker_tint','hud_position','keyboard_preset','vehicle_detail')) {
+    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead','motion_blur','speedbreaker_tint','hud_position','keyboard_preset','vehicle_detail','porsche_livery')) {
         if (-not $seen.ContainsKey($key)) { $output.Add("$key = $($changes[$key])") }
     }
     $tmp = "$config.$([Guid]::NewGuid().ToString('N')).tmp"
@@ -125,6 +138,20 @@ function Start-Undercover {
         if ($heroFile.PSIsContainer -or $heroFile.Length -ne 1048576) { throw 'HEROCAR probe requires a 1048576-byte private RGBA file.' }
         $heroPath = $heroFile.FullName
     }
+    $livery = [string]$controls['porsche_livery'].SelectedItem
+    if (-not $HeroProbe -and $livery -ceq 'Original PS2 (red/black)') {
+        $artPath = Join-Path $Root 'porsche_hero_inverse_probe.rgba'
+        $validArt = $false
+        try {
+            if ([IO.File]::Exists($artPath) -and (Get-Item -LiteralPath $artPath).Length -eq 1048576) {
+                $validArt = (Get-FileHash -LiteralPath $artPath -Algorithm SHA256).Hash -ieq '167924a82a3de3ed86176750b8603c11f9e0332c0d23f1fddb991258ae7c9ea1'
+            }
+        } catch { $validArt = $false }
+        if (-not $validArt) {
+            [void][Windows.Forms.MessageBox]::Show('PS2 artwork missing or invalid. Original Wii artwork will be used. Keep the private porsche_hero_inverse_probe.rgba file in the game root.','Porsche livery')
+        }
+    }
+    Write-Host ("UC_LAUNCH_LIVERY requested={0} research={1}" -f $livery,[bool]$HeroProbe)
     Save-Config
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $exe
@@ -179,13 +206,13 @@ function Start-Undercover {
 }
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,495)
+$save.Location = New-Object Drawing.Point(235,532)
 $save.Size = New-Object Drawing.Size(125,34)
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,495)
+$play.Location = New-Object Drawing.Point(372,532)
 $play.Size = New-Object Drawing.Size(125,34)
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)

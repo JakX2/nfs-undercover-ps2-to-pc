@@ -14,6 +14,17 @@ int main() {
     }
     std::istringstream empty(""); c=uc_read_settings(empty);
     assert(c.scale==-1 && c.aspect==-1 && c.fullscreen==-1 && c.input==-1 && !c.racing_pad && !c.wii_home_menu && !c.skip_wii_warnings && c.vsync==0 && c.motion_blur);
+    assert(!c.porsche_livery_ps2);
+    for (const auto* v : {"wii","ps2"}) {
+        std::istringstream livery(std::string("porsche_livery=")+v+"\n");
+        assert(uc_read_settings(livery).porsche_livery_ps2==(std::string(v)=="ps2"));
+    }
+    for (const auto* v : {"PS2","black","","ps2\nporsche_livery=wii"}) {
+        std::istringstream bad(std::string("porsche_livery=")+v);
+        bool rejected=false;
+        try { (void)uc_read_settings(bad); } catch(const std::runtime_error&) { rejected=true; }
+        assert(rejected);
+    }
     std::istringstream warning_off("skip_wii_warnings=off\n");
     assert(!uc_read_settings(warning_off).skip_wii_warnings);
     std::istringstream home_off("wii_home_menu=off\n");

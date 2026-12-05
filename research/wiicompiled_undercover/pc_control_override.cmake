@@ -129,7 +129,7 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
                 art = uc_control_select(p,w,h);
             const bool control_art = art != nullptr;
             if (!art && p <= end) {
-                art = uc_hero_probe_select(p,(size_t)(end-p),w,h,levels);
+                art = uc_hero_probe_select(p,(size_t)(end-p),w,h,levels,uc_pc_settings.porsche_livery_ps2);
                 if (art) rt_log("UC_HERO_PROBE matched texture id=%08X levels=%d", id, levels);
             }
             const bool replace = art != nullptr;
@@ -155,6 +155,6 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
     string(REPLACE "${_uc_override_f8}" [=[            if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F8 && !e.key.repeat)
                 uc_control_apply_live();
             if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F12 && !e.key.repeat)]=] _uc_video "${_uc_video}")
-    string(PREPEND _uc_video "#include \"pc_prompt_art.h\"\n#include \"pc_hero_probe.h\"\n")
+    string(PREPEND _uc_video "#include \"pc_prompt_art.h\"\n#include \"pc_hero_probe.h\"\n#include \"pc_settings.h\"\n")
     message(STATUS "UC_PC_CONTROL_OVERRIDE enabled (private artwork and UC_PC_PROMPT_ART, F8 live test)")
 endif()
