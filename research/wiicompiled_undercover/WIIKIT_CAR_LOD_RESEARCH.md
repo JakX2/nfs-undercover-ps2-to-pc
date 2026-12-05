@@ -1004,3 +1004,44 @@ types, not all traffic in the game. At least nine traffic IDs
 are now directly observed. Audit other district/race traffic
 and match original assets before extending the preset. No
 new runtime code, asset scan, or release changes.
+
+## Positive type-18 B body Windows pilot (2026-12-05)
+
+Owner supplied a race trace with type 18 usage 2 class 0.
+Two initializers report expanded=1 from 2:4/1:4. The
+preselection survey reports live range 1:4/1:4, body/tire
+2/2, cap=3, bound A/B/C 0/35/33 and valid=1. Both wheel
+slots 84/85 report state 0/3/3 and hashes
+00000000/601D9FB7/601D9FB8. This is a third observed
+type-18 configured wheel identity; do not hardcode a type-only
+wheel hash for these opponents.
+
+Exact positive guard record:
+UC_CAR_AI_B type=18 body=1 tire=2 bound_B=35 bound_C=33 missing=0 valid=1 body_distinct=1 wheels_C=1
+
+The additional B residency and primary near selection are
+confirmed in the Windows render hook, with all bound regular
+C slots covered by B and original primary tire index C.
+A subsequent preselection sample reports original 3/3,
+with the same B/C counts and wheel identities. The helper
+preserves that distant choice. This is not a matched pixel
+comparison, proof of individual wheel draws, full race
+completion, memory headroom or prolonged streaming stability.
+Types 9 and 22 remain at 2:4/1:4, expanded=0 and near 2/2
+with no B residency. Their C counts are 37 and 33; wheel
+C hashes 6EE088B6 and AC58BC78 respectively. No GX unknown
+command appears in this gameplay excerpt, but it does not
+include startup or the launcher profile.
+
+Additional traffic ID 52 usage 4/class 2 has original
+2:4/2:4, expanded=0, bound A/B/C 0/0/6 valid=1 and
+observed 2/2,3/3,4/4. At least ten distinct traffic IDs
+are now directly observed; the six-type A preset is not
+the complete fleet. Keep normal presets unchanged until
+further checks. Next candidate is a bounded multi-type
+B-body research mode for previously observed usage-2
+configurations, retaining per-instance coverage checks
+and C primary wheels. Collect visuals and memory evidence
+before adding the pilot to High Quality; identify additional
+traffic assets separately. No executable changes in this
+evidence update.
