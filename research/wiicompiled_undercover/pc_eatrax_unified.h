@@ -1,6 +1,5 @@
 #pragma once
 #include <array>
-#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -47,22 +46,6 @@ inline bool enabled() {
     static const bool on=[] { const char* v=std::getenv("UC_PC_EATRAX_UNIFIED");
         return v && std::strcmp(v,"1")==0; }();
     return on;
-}
-inline void report(Decision d,uint32_t a,uint32_t b) {
-    static std::atomic<unsigned> reports{0};
-    unsigned n=reports.load(std::memory_order_relaxed);
-    do { if(n>=32) return; }
-    while(!reports.compare_exchange_weak(n,n+1,std::memory_order_relaxed));
-    const char* status="invalid";
-    switch(d.result) {
-    case Result::gated: status="gated"; break;
-    case Result::invalid: break;
-    case Result::mismatch: status="mismatch"; break;
-    case Result::unchanged: status="unchanged"; break;
-    case Result::applied: status="applied"; break;
-    }
-    std::fprintf(stderr,"UC_EATRAX_UNIFIED status=%s original=%08X/%08X common=%08X\n",
-                 status,unsigned(a),unsigned(b),unsigned(d.mask));
 }
 // Caller supplies the validated 30-entry snapshot indexed by track ID.
 // This runs immediately before the original code copies the masks to the
