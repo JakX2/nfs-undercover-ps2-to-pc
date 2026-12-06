@@ -16,6 +16,7 @@ struct UcPcSettings {
     int scale = -1, width = 0, height = 0, fullscreen = -1;
     int aspect = -1, frames_ahead = 0, input = -1;
     int vsync = 0; // original default: VI paces presentation
+    int brightness = 100; // host midtone gamma, 100 preserves original
     int anisotropy = 1; // original sampler behavior; restart to change
     bool trilinear = false; // optional mip-level interpolation
     bool fxaa = false, smaa = false; // mutually exclusive final display filters, restart required
@@ -82,6 +83,7 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
             auto k=uc_trim(s.substr(0,eq)), v=uc_trim(s.substr(eq+1));
             if (v.empty() || !seen.emplace(k).second) throw std::runtime_error("empty or duplicate setting");
             if(k=="scale") c.scale=v=="auto"?0:uc_int(v,1,4);
+            else if(k=="brightness") c.brightness=uc_int(v,70,150);
             else if(k=="anisotropy") c.anisotropy=uc_af::parse(v);
             else if(k=="texture_filtering") c.trilinear=uc_tf::parse(v);
             else if(k=="antialiasing") {
@@ -119,7 +121,8 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
                 else throw std::runtime_error("expected wii or ps2");
             } else if(k=="keyboard_preset") {
                 if(v=="arrows") c.keyboard_wasd=false; else if(v=="wasd") c.keyboard_wasd=true;
-                else throw std::runtime_error("expected arrows or wasd");
+                else if(v=="custom") c.keyboard_wasd=false; // actual profile supplied by --keys
+                else throw std::runtime_error("expected arrows, wasd or custom");
             } else if(k=="speedbreaker_tint") {
                 if(v=="on") c.speedbreaker_tint=true; else if(v=="off") c.speedbreaker_tint=false;
                 else throw std::runtime_error("expected on or off");
