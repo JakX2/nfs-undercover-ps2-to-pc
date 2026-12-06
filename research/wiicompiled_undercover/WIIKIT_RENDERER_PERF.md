@@ -104,3 +104,23 @@ cmake -DTEST_DIR=/tmp/uc-sync-hook -DCXX=clang++ -P test_pc_sync_hook.cmake
 ```
 
 Owner: rebuild integrated target with existing UC_RENDERER_PERF, UC_GX_FASTPATH and UC_EFB_GATHER enabled. Launch with UC_SYNC_PROFILE=1 and -PerformanceLog (retain existing UC_EFB_GATHER=1). Use 3x EFB, one queued frame, VSync off, all current high-quality options. One ordinary free-roam run covering sunny roads and denser scenery suffices to investigate the synchronous path; no more scale or deeper queue comparisons needed. Collect UC_SYNC_CONFIG, UC_SYNC_PERF, UC_VI_PERF, UC_EFB_PEEKS and existing timing lines. Unset UC_SYNC_PROFILE for normal play. Next decide whether exact scoped depth gathering or VI scheduling is the highest-value optimization based on these measurements.
+
+## 2026-12-06: owner synchronization profile confirms compact depth footprint
+
+Owner supplied a Windows log for revision 7560412. Confirmed RTX 4060 Laptop GPU, OpenGL 4.5 NVIDIA 621.24, EFB scale 3, frames_ahead=1 (now directly logged), swap interval 0, 1920x1080 output, 16x AF, FXAA, trilinear, 2x scenery/traffic, corrected blur, and UC_EFB_GATHER enabled with verification off. New runtime diagnostic lines are present.
+
+All 25 complete UC_EFB_PEEKS reports after traffic initialization (120 finalized snapshot groups each) total 3,000 groups, 191,456 valid depth peeks, zero color or invalid peeks, 3,000 depth-only groups, 3,000 groups whose bounding boxes fit within 8x8, maximum 64 valid peeks and maximum bounding-box area 64 pixels. This confirms the small depth footprint in this run. It does not prove first-peek position within the bounding box, all possible game modes, or an exact unique call-site identity; trailing unreported groups are excluded.
+
+Selection for timings: restore console-wrapped tokens, match complete UC_RENDER_PERF / UC_PRESENT_PERF / UC_SYNC_PERF / UC_VI_PERF blocks after UC_TRAFFIC_SPAWN applied; omit the first five complete intervals as in earlier comparisons. Discard truncated terminal report. 97 complete intervals, 97.071789 s, 5,457 XFB copies, 5,817 successful swaps, 4,957 changed presentations, 860 repeats, no empty/failed swaps. 2,805 EFB requests for each of producer, queue, service, gather and conversion counters; no copy-to-RAM requests. Summed durations divided by matching counts:
+
+| Measurement | Total ms | Mean ms/request |
+|---|---:|---:|
+| Game-thread end-to-end video_efb_read wait | 6569.129 | 2.341935 |
+| Renderer queue residence | 171.297 | 0.061068 |
+| Renderer EFB service | 6319.597 | 2.252976 |
+| Gather dispatch/barrier/blocking transfer | 5658.749 | 2.017379 |
+| CPU conversion | 602.094 | 0.214650 |
+
+Maximum producer wait 14.195 ms; maximum queue residence 11.952 ms. Queue residence usually short, with occasional large stalls. The gather timer includes earlier GPU work and is not pure transfer cost. Timers overlap; do not sum them into frame cost. Mean producer time per XFB copy across all selected intervals is 1.204 ms. Copy throughput 56.216/s; changed presentations 51.065/s; successful swaps 59.925/s; repeats 14.78%. Frequent-readback intervals (>=0.8 requests/copy; 50 intervals) average 53.961 copies/s, zero-readback intervals (41) 58.517 copies/s. Workloads not controlled, so difference is correlation, not an isolated causal measurement. VI selection: 728 older-generation selections, zero fallback/missing, one coalesced retrace. Do not force latest XFB; older selection can be intentional and remains independently relevant to repeated presentations.
+
+Next implementation direction: preserve exact snapshot semantics and all original GX peeks. Prototype GPU-resident immutable snapshot with compact depth region transfer (or contiguous row-stripe first as simpler implementation). Use first peek coordinates only as a hint, not proof of full extent. An out-of-region or color access must fetch from the same captured generation, never a later live EFB; keep original full reference route if setup/verification fails. Validate exact values, clipped boundaries, non-top-left first samples, multiple regions, color fallback, invalidation and queue ordering. Optional reference comparison before enabling by default. A single 8x8 depth tile is 256 bytes versus current 2,703,360-byte color+depth transfer, but GPU completion is still needed and no FPS gain is established. This entry is analysis/documentation only; no runtime modifications or public Alpha changes. No further baseline run needed before prototyping.
