@@ -35,7 +35,8 @@ $iconPath = Join-Path $Root 'nfsuc.ico'
 if ([IO.File]::Exists($iconPath)) {
     try { $form.Icon = New-Object Drawing.Icon($iconPath) } catch { Write-Warning 'Launcher icon could not be loaded.' }
 }
-$form.ClientSize = New-Object Drawing.Size(520,730)
+$clientHeight = [Math]::Min(767, [Math]::Max(300, [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height - 80))
+$form.ClientSize = New-Object Drawing.Size(520,$clientHeight)
 $form.AutoScroll = $true
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -92,9 +93,10 @@ Add-Choice 'scenery_distance' 'Scenery distance (restart)' @('1','1.5','2') '1' 
 Add-Choice 'traffic_spawn_distance' 'Traffic spawn distance (restart)' @('1','1.25','1.5','2') '1' 499
 Add-Choice 'anisotropy' 'Anisotropic filtering (restart)' @('original','2','4','8','16') 'original' 536
 Add-Choice 'antialiasing' 'Anti-aliasing (restart)' @('off','fxaa') 'off' 573
+Add-Choice 'texture_filtering' 'Texture filtering (restart)' @('original','trilinear') 'original' 610
 $note = New-Object Windows.Forms.Label
 $note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Output size differs from internal rendering. Internal scale, filtering, HUD, keyboard, vehicle detail, livery, aspect and distances require restart."
-$note.Location = New-Object Drawing.Point(18,614)
+$note.Location = New-Object Drawing.Point(18,651)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
@@ -113,7 +115,7 @@ function Save-Config {
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa');texture_filtering=@('original','trilinear')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
@@ -251,13 +253,13 @@ function Start-Undercover {
 }
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,680)
+$save.Location = New-Object Drawing.Point(235,717)
 $save.Size = New-Object Drawing.Size(125,34)
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,680)
+$play.Location = New-Object Drawing.Point(372,717)
 $play.Size = New-Object Drawing.Size(125,34)
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)
