@@ -50,7 +50,7 @@ Faithful original behavior is the baseline. Optional PC enhancements should pres
 | Full career progression, saves, police pursuits and customization | Broader validation required |
 | Independent multiplayer controllers and original split-screen modes | Not yet qualified |
 | Enhanced vehicle detail and extended scenery/traffic distance | Implemented and owner-tested on the development branch; not in Alpha 0.1 |
-| Corrected motion blur coverage | Owner-verified at 16:9 on the development branch; permanent settings integration pending |
+| Corrected motion blur coverage | Owner-verified at 16:9; corrected coverage is now the development PC default when motion blur is enabled (default launch validation pending) |
 | Public download | [Alpha 0.1 pre-alpha test](https://github.com/JakX2/nfs-undercover-ps2-to-pc/releases/tag/v0.1.0-prealpha.1) |
 
 Working racing and frontend execution do not establish that every game mode, translated instruction or resource path is supported.
@@ -76,7 +76,7 @@ The current roadmap focuses on the next development milestone. Priorities are su
 
 The High Quality preset includes ongoing player, traffic, opponent and police vehicle detail restoration. Owner Windows tests have confirmed LOD_A body selection for eight traffic types and LOD_B body selection for six opponent types and the standard police cruiser in supported configurations. Complete fleet coverage, damage and customization compatibility, higher-detail wheels, visual fidelity and performance still need validation.
 
-The 2× scenery and civilian traffic settings are verified in native Windows free roam. These changes do not increase every world-streaming or physics-object activation limit. The traffic rendering result is based on owner observations; an independent vehicle rendering cutoff has not been measured. Corrected motion blur extends the inset first pass to the viewport; permanent launcher/F1 mode integration remains pending. These improvements are on the development branch, not the public Alpha 0.1 download.
+The 2× scenery and civilian traffic settings are verified in native Windows free roam. These changes do not increase every world-streaming or physics-object activation limit. The traffic rendering result is based on owner observations; an independent vehicle rendering cutoff has not been measured. Corrected motion blur extends the inset first pass to the viewport and is now the default when enabled in PC host builds with coverage compiled in. The existing launcher/F1 on/off controls are retained. The corrected effect was owner-tested; the new default launch path still needs Windows validation. These improvements are on the development branch, not the public Alpha 0.1 download.
 
 Preserve original-quality settings and original gameplay behavior. Prioritize controller support, rendering stability, performance and compatibility before adding further optional enhancements.
 
