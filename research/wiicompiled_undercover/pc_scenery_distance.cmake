@@ -55,22 +55,28 @@ endif()
 set(injection [=[
     {
         static const double factor = [] {
-            const char* mode = std::getenv("UC_SCENERY_DISTANCE");
-            if (mode && std::strcmp(mode, "1.5") == 0) return 1.5;
-            if (mode && std::strcmp(mode, "2") == 0) return 2.0;
-            return 1.0;
+            const double value = uc_distance_override("UC_SCENERY_DISTANCE",
+                uc_pc_settings.scenery_distance, false);
+            std::fprintf(stderr, "UC_SCENERY_DISTANCE factor=%.2f\n", value);
+            return value;
         }();
         // View ID 1 only; preserve secondary views, zero rejects and nonfinite scores.
         if (factor != 1.0 && c.f[0] == 20.0 && c.f[31] > 0.0 &&
             c.f[31] <= static_cast<double>(std::numeric_limits<float>::max()) / factor) {
             const uint32_t view = ld32(c.r[26]);
-            if (view && ld32(view + 8u) == 1u)
+            if (view && ld32(view + 8u) == 1u) {
                 c.f[31] = static_cast<float>(c.f[31] * factor);
+                static const bool reported = [] {
+                    std::fprintf(stderr, "UC_SCENERY_DISTANCE applied factor=%.2f\n", factor);
+                    return true;
+                }();
+                (void)reported;
+            }
         }
     }]=])
 string(REPLACE "${anchor}" "${anchor}${injection}" patched "${fn}")
 string(REPLACE "${fn}" "${patched}" source "${source}")
-string(PREPEND source "#include <cstdlib>\n#include <cstring>\n#include <limits>\n")
+string(PREPEND source "#include \"pc_settings.h\"\n#include <cstdio>\n#include <limits>\n")
 set(output "${CMAKE_CURRENT_BINARY_DIR}/uc_pc_scenery_distance.cpp")
 file(CONFIGURE OUTPUT "${output}" CONTENT "${source}" @ONLY)
 list(REMOVE_ITEM sources "${owner}")
