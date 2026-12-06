@@ -239,3 +239,25 @@ clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanit
 cmake -DTEST_DIR=/tmp/uc-vi-hook -DCXX=clang++ '-DSANITIZER_FLAGS=-fsanitize=address,undefined;-fno-sanitize-recover=all' -P test_pc_vi_ready_hook.cmake
 ```
 Owner: rebuild, keep prior 3x EFB, 1080p, queue 1, VSync off, SMAA High and UC_SMAA_REUSE=1, UC_EFB_GATHER=1, UC_EFB_COMPACT=1, UC_SYNC_PROFILE=1, verification flags unset. Enable UC_VI_READY_FIRST=1 and -PerformanceLog. Drive 60–80s; compare pacing and synchronization with prior reuse run, inspect repeats classification and early decisions. For controlled comparison use same build and route with UC_VI_READY_FIRST=0 (new diagnostics still available). If fresh-frame gaps, queue/producer waits or visual timing regress, turn off. Public Alpha unchanged.
+
+## 2026-12-06: Windows VI ready-first pilot results
+
+Owner log Pasted text(20261206-160308).txt confirms UC_VI_READY_FIRST enabled=1, SMAA reuse, 3x EFB, 1080p output, brightness 100, AF16, trilinear, VSync off, queue 1, 2x scenery/traffic, compact gather enabled and verification off. Select groups after UC_TRAFFIC_SPAWN applied; 108 groups, reject three (misspelled selectd_age_ms, missing UC_PRESENT_PERF, truncated final UC_VI_TIMELINE), discard first five valid warm-up groups. 100 complete groups, 100.082819 s. No matched route or policy-off control on this build. All selected groups agree on copy counts, full/reused SMAA and changed/repeated selections.
+
+| Metric | Prior compact SMAA reuse | Ready-first |
+|---|---:|---:|
+| XFB copies/s | 56.634 | 56.144 |
+| Changed presentations/s | 51.760 | 51.258 |
+| Successful swaps/s | 59.735 | 59.291 |
+| Repeats (%) | 13.35 | 13.55 |
+| Frequent readback (>=0.8/copy) copies/s | 56.675 | 54.562 |
+| Zero-readback intervals copies/s | 56.515 | 58.004 |
+| Producer ms/request | 2.032940 | 1.985539 |
+| Fresh gap mean/max ms | 19.318 / 283.366 | 19.513 / 58.017 |
+| Swap gap mean/max ms | 16.741 / 42.624 | 16.866 / 55.982 |
+
+5619 copies, 5934 successful swaps, 5130 changed, 804 repeats, no failed/empty swaps or missing/fallback selections. SMAA reused 804 (1608 draws and 804 blits avoided). 559 older selections, 65 coalesced retraces vs 22 previously. (5934+65)/100.082819 = 59.940 retrace events/s reconstructed from swap and coalescence counts; prior (6337+22)/106.08558 = 59.943/s. Both near nominal NTSC 59.94, so no evidence of gross host VI clock frequency deficit in these samples. Coalescence is downstream of event generation. Swap-call mean 0.473 ms, max 3.539. Swap gaps >20/33.333333/50 ms 101/64/1; changed gaps 856/475/22. Previous fresh gaps >33/50 438/16 out of 5491, so long-gap incidence did not improve despite much lower observed maximum. Not a causal performance comparison.
+
+Timeline: 319 repeat_no_copy (39.68%), 485 repeat_new_copy (60.32%), 0 repeat_addr_changed. In 52 frequent-readback intervals 243/441 repeats had no copy, 198 had new copies. In 44 zero-readback intervals 63/327 had no copy, 264 had new copies. No-copy can originate in producer or renderer; new-copy means some XFB copy occurred but not necessarily an eligible completed copy at the requested address. 301 normal and four readback heads deferred; 438 readbacks finished while retrace pending. Copy gaps total 100072.249 ms / 5619 = 17.810 ms mean, maximum 55.378 ms, 78 over 33.333333 ms. Normal chunk enqueue-to-execute 13962.092 ms / 63269 = 0.221 ms mean, max 39.069 ms. Selected age 83921.739 ms / 5934 = 14.143 ms mean, max 57.472 ms; not end-to-end latency. 2932 matched EFB requests, service 5583.888 ms, producer 5821.600 ms, readback queue 179.219 ms, gather 5471.982 ms, conversion 12.923 ms. Producer max 26.108 ms and readback queue max 24.934 ms; no claim that each tail is caused by early scheduling. 52 frequent, 44 zero, 4 intermediate intervals.
+
+Decision: keep ready-first off by default and recommend UC_VI_READY_FIRST=0 for routine development, while retaining opt-in and timeline diagnostics. No isolated speedup, average cadence or tail-frequency benefit established. Next investigate exact guest-requested XFB address and generation correlation (TFBL writes and completed render-thread XFB copies, VI event and guest handler ordering). Pinned runtime os.cpp clock_main already schedules hw_vi_retrace from hw_vi_field_period with Windows timeBeginPeriod(1), so do not simply raise VI rate, force newest XFB or modify guest timing. Focus on addressing missed/older selection with existing semantics and optimizing producer/renderer hot paths. No runtime or public Alpha changes.
