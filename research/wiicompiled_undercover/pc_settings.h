@@ -8,6 +8,7 @@
 #include <system_error>
 #include <unordered_set>
 #include "pc_anisotropy.h"
+#include "pc_fxaa.h"
 
 // Host settings only. No guest-memory edits or implicit writes to saves.
 struct UcPcSettings {
@@ -15,6 +16,7 @@ struct UcPcSettings {
     int aspect = -1, frames_ahead = 0, input = -1;
     int vsync = 0; // original default: VI paces presentation
     int anisotropy = 1; // original sampler behavior; restart to change
+    bool fxaa = false; // optional final display filter, restart required
     int hud_margin = 0; // original, wide (24), edge (64 outward, 32 down)
     bool porsche_livery_ps2 = false; // startup only, shared platform artwork
     bool vehicle_detail_high = false; // startup only, original by default
@@ -79,6 +81,7 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
             if (v.empty() || !seen.emplace(k).second) throw std::runtime_error("empty or duplicate setting");
             if(k=="scale") c.scale=v=="auto"?0:uc_int(v,1,4);
             else if(k=="anisotropy") c.anisotropy=uc_af::parse(v);
+            else if(k=="antialiasing") c.fxaa=uc_fxaa::parse(v);
             else if(k=="window") {
                 auto x=v.find('x');
                 if(x==v.npos) throw std::runtime_error("expected WIDTHxHEIGHT");
