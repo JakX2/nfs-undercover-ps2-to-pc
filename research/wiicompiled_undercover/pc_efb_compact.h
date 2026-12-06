@@ -79,7 +79,7 @@ static bool uc_compact_capture(uc_efb::Slice* out,uint32_t hint) {
     }
     uc_compact_retained=slice.generation;
     ++uc_compact_captures; uc_compact_bytes+=slice.bytes();
-    if(uc_compact_captures==1 || uc_compact_captures%120==0) uc_compact_report();
+    if(uc_compact_captures==1 || ((uc_sync_active() || uc_compact_verify) && uc_compact_captures%120==0)) uc_compact_report();
     uc_compact_publish(*out,slice,uc_compact_color,uc_compact_depth); return true;
 }
 static void uc_compact_expand(uc_efb::Slice* out) {
@@ -102,6 +102,6 @@ static void uc_compact_expand(uc_efb::Slice* out) {
         uc_compact_color.swap(uc_compact_ref_color); uc_compact_depth.swap(uc_compact_ref_depth);
     }
     ++uc_compact_expansions; uc_compact_bytes+=full.bytes(); uc_compact_retained=0;
-    if(uc_compact_expansions<=4 || uc_compact_expansions%120==0) uc_compact_report();
+    if(uc_compact_expansions==1 || ((uc_sync_active() || uc_compact_verify) && (uc_compact_expansions<=4 || uc_compact_expansions%120==0))) uc_compact_report();
     uc_compact_publish(*out,{},uc_compact_color,uc_compact_depth);
 }
