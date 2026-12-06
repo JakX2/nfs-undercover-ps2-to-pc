@@ -42,7 +42,24 @@ int main(){
     c.late=false;f_80534804(c);assert(observed==(on?3u:0u));assert(!current);
 }
 ]=])
-file(WRITE "${src}/CMakeLists.txt" "cmake_minimum_required(VERSION 3.20)\nproject(vi_commit_fixture LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 17)\nset(UC_PC_HOST ON)\nset(UC_RENDERER_PERF ON)\nset(UC_PC_VI_COMMIT_SYNC ON)\nset(WIIKIT_RUNTIME \"${src}\")\nadd_library(wiikit_hw OBJECT \"${src}/hw.cpp\")\nadd_library(recomp OBJECT \"${src}/recomp_0.cpp\")\n")
+# Reproduce the actual WiiKit orig_* + hooks.cpp dispatcher layout.
+file(READ "${src}/recomp_0.cpp" direct)
+string(REPLACE "void f_80534804(PPCContext& c) {" "void f_80534804(PPCContext& c);\nvoid orig_80534804(PPCContext& c) {" hooked "${direct}")
+file(WRITE "${src}/recomp_166.cpp" "${hooked}")
+file(WRITE "${src}/hooks.cpp" [=[struct PPCContext;
+void orig_80534804(PPCContext& c);
+using PPCFunc=void(*)(PPCContext&);
+static PPCFunc hook_80534804;
+void f_80534804(PPCContext& c) { if (hook_80534804) hook_80534804(c); else orig_80534804(c); }
+]=])
+file(WRITE "${src}/CMakeLists.txt" "cmake_minimum_required(VERSION 3.20)\nproject(vi_commit_fixture LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 17)\nset(UC_PC_HOST ON)\nset(UC_RENDERER_PERF ON)\nset(UC_PC_VI_COMMIT_SYNC ON)\nset(WIIKIT_RUNTIME \"${src}\")\nadd_library(wiikit_hw OBJECT \"${src}/hw.cpp\")\n")
+file(APPEND "${src}/CMakeLists.txt" [=[
+if(TEST_HOOKED)
+    add_library(recomp OBJECT recomp_166.cpp hooks.cpp)
+else()
+    add_library(recomp OBJECT recomp_0.cpp)
+endif()
+]=])
 # Model dsp_restart.cmake's source replacement without requiring proprietary input
 # or a pinned upstream checkout. A linked marker proves the prior edit survives.
 file(APPEND "${src}/CMakeLists.txt" [=[
@@ -58,13 +75,15 @@ target_compile_definitions(recomp PRIVATE EXPECT_DSP_RESTART=$<BOOL:${TEST_DSP_R
 file(APPEND "${src}/CMakeLists.txt" "include(\"${CMAKE_CURRENT_LIST_DIR}/pc_vi_commit_guest.cmake\")\nadd_executable(fixture)\ntarget_link_libraries(fixture PRIVATE wiikit_hw recomp)\n")
 string(REPLACE ";" " " flags "${SANITIZER_FLAGS}")
 foreach(restart OFF ON)
-    set(build "${TEST_DIR}/build-${restart}")
-    foreach(pass 1 2)
-        execute_process(COMMAND "${CMAKE_COMMAND}" -S "${src}" -B "${build}" -DCMAKE_CXX_COMPILER=${CXX} -DTEST_DSP_RESTART=${restart} "-DCMAKE_CXX_FLAGS=-Wall -Wextra -Werror ${flags}" COMMAND_ERROR_IS_FATAL ANY)
-        execute_process(COMMAND "${CMAKE_COMMAND}" --build "${build}" COMMAND_ERROR_IS_FATAL ANY)
-        foreach(mode 0 1)
-            execute_process(COMMAND "${CMAKE_COMMAND}" -E env UC_VI_COMMIT_SYNC=${mode} "${build}/fixture${CMAKE_EXECUTABLE_SUFFIX}" COMMAND_ERROR_IS_FATAL ANY)
+    foreach(hooked OFF ON)
+        set(build "${TEST_DIR}/build-${restart}-${hooked}")
+        foreach(pass 1 2)
+            execute_process(COMMAND "${CMAKE_COMMAND}" -S "${src}" -B "${build}" -DCMAKE_CXX_COMPILER=${CXX} -DTEST_DSP_RESTART=${restart} -DTEST_HOOKED=${hooked} "-DCMAKE_CXX_FLAGS=-Wall -Wextra -Werror ${flags}" COMMAND_ERROR_IS_FATAL ANY)
+            execute_process(COMMAND "${CMAKE_COMMAND}" --build "${build}" COMMAND_ERROR_IS_FATAL ANY)
+            foreach(mode 0 1)
+                execute_process(COMMAND "${CMAKE_COMMAND}" -E env UC_VI_COMMIT_SYNC=${mode} "${build}/fixture${CMAKE_EXECUTABLE_SUFFIX}" COMMAND_ERROR_IS_FATAL ANY)
+            endforeach()
         endforeach()
     endforeach()
 endforeach()
-message(STATUS "VI commit guest/hardware generated hook fixture passed (standalone and DSP-composed)")
+message(STATUS "VI commit guest/hardware generated hook fixture passed (direct/hooked and standalone/DSP-composed)")
