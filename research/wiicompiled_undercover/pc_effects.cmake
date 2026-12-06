@@ -1,5 +1,9 @@
 # RX9E69: eMotionBlurEffect already returns 0 unless DrawSmear == 2.
 # Override only the loaded register, not the game's persistent global.
+option(UC_PC_BLUR_COVERAGE "Enable optional motion blur coverage experiment" OFF)
+if(UC_PC_BLUR_COVERAGE AND NOT UC_PC_HOST)
+    message(FATAL_ERROR "UC_PC_BLUR_COVERAGE requires UC_PC_HOST")
+endif()
 if(UC_PC_HOST)
     get_target_property(_uc_fx_sources recomp SOURCES)
     set(_uc_fx_owner "")
@@ -45,6 +49,24 @@ if(UC_PC_HOST)
     endif()
     # Inline assignment keeps the original instruction comment on the same line.
     string(REPLACE "${_uc_fx_load}" "${_uc_fx_load} c.r[0] = uc_pc_smear_mode(c.r[0]);" _uc_fx_patched "${_uc_fx_fn}")
+    if(UC_PC_BLUR_COVERAGE)
+        set(_uc_blur_call [=[    c.lr = 0x80172170u; f_8016D5D4(c);]=])
+        string(FIND "${_uc_fx_patched}" "${_uc_blur_call}" _uc_blur_first)
+        string(FIND "${_uc_fx_patched}" "${_uc_blur_call}" _uc_blur_last REVERSE)
+        if(_uc_blur_first LESS 0 OR NOT _uc_blur_first EQUAL _uc_blur_last)
+            message(FATAL_ERROR "Motion blur draw call mismatch; use pinned no-comments build")
+        endif()
+        set(_uc_blur_inject [=[
+    {
+        const auto saved_quad=uc_blur_coverage::before(uc_blur_coverage::mode(),c.r[3],c.r[4],c.r[6],c.r[24],c.r[19],
+            [](uint32_t a){return ld32(a);},[](uint32_t a,uint32_t v){st32(a,v);});
+        c.lr = 0x80172170u; f_8016D5D4(c);
+        saved_quad.restore([](uint32_t a,uint32_t v){st32(a,v);});
+    }]=])
+        string(REPLACE "${_uc_blur_call}" "${_uc_blur_inject}" _uc_fx_patched "${_uc_fx_patched}")
+        string(PREPEND _uc_fx_source "#include \"pc_blur_coverage.h\"\n")
+        message(STATUS "UC_PC_BLUR_COVERAGE: optional trace/extend mode")
+    endif()
     string(REPLACE "${_uc_fx_fn}" "${_uc_fx_patched}" _uc_fx_source "${_uc_fx_source}")
     string(PREPEND _uc_fx_source "#include \"pc_effects.h\"\n")
     set(_uc_fx_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_pc_effects.cpp")
