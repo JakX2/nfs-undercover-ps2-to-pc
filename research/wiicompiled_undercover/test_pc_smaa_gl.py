@@ -83,5 +83,14 @@ def render_tests(work,reference):
     a[:32]=(255,0,0,255);a[32:]=(0,0,255,255);b=render(a);assert np.array_equal(b[5,32],a[5,32]) and np.array_equal(b[58,32],a[58,32]);assert np.array_equal(a,b)
     y,x=np.indices((64,64));a[:,:,:3]=np.where((2*x>y+24)[:,:,None],255,0);b=render(a);changed=np.count_nonzero(a[:,:,0]!=b[:,:,0]);assert changed>0 and changed<500;assert ((b[:,:,0]>0)&(b[:,:,0]<255)).any();print('SMAA GL passed flat, straight edge, orientation, letterbox, diagonal; changed pixels',changed)
 
+    assert gl('glGetUniformLocation',I,U,C.c_char_p)(programs[2],b'uc_brightness')==15
+    for level in (70,100,150):
+     gl('glProgramUniform1i',None,U,I,I)(programs[2],15,level)
+     a[:]=(71,125,198,255);b=render(a)
+     expected=np.rint((np.array([71,125,198])/255)**(100/level)*255).astype(np.int32)
+     assert np.max(np.abs(b[:,:,:3].astype(np.int32)-expected))<=1
+     a[:32]=(0,0,0,255);a[32:]=(255,255,255,255);assert np.array_equal(a,render(a))
+    print('SMAA brightness pass at 70,100,150')
+
 if __name__=="__main__":
     main()
