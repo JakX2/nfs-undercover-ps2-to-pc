@@ -55,6 +55,7 @@ static void uc_smaa_draw(int pass,int x,int y,int w,int h,GLuint input,GLuint au
     glViewport(x,y,w,h);
     glUseProgram(uc_smaa_program[pass]);
     glProgramUniform4i(uc_smaa_program[pass],uc_smaa_rect[pass],x,y,w,h);
+    if(pass==2) glProgramUniform1i(uc_smaa_program[pass],15,uc_pc_settings.brightness);
     glBindTextureUnit(0,input);glBindTextureUnit(1,aux);glBindTextureUnit(2,search);
     glDrawArrays(GL_TRIANGLES,0,3);
 }
