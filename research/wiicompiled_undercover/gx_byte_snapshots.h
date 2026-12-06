@@ -5,11 +5,19 @@
 #include <memory>
 #include <new>
 #include <unordered_map>
+#ifdef UC_GX_WRITE_WATCH
+#include "gx_write_watch.h"
+#endif
 
 // Exact byte identity, bounded payload storage, no eviction of unrelated keys.
 // A missing snapshot must use the caller's original content hash path.
 class UcByteSnapshots {
-    struct Entry { std::unique_ptr<uint8_t[]> bytes; size_t size; };
+    struct Entry {
+        std::unique_ptr<uint8_t[]> bytes; size_t size;
+#ifdef UC_GX_WRITE_WATCH
+        UcGxWriteWatch::Token token{};
+#endif
+    };
     std::unordered_map<uint32_t, Entry> entries;
     size_t limit, used = 0;
 public:
@@ -19,13 +27,19 @@ public:
     Match compare(uint32_t key, const uint8_t* src, size_t size) const {
         auto it = entries.find(key);
         if (it == entries.end()) return Match::missing;
-        return it->second.size == size && !std::memcmp(it->second.bytes.get(), src, size)
-            ? Match::same : Match::different;
+        bool same = it->second.size == size && !std::memcmp(it->second.bytes.get(), src, size);
+#ifdef UC_GX_WRITE_WATCH
+        uc_gx_write_watch().check(it->second.token,src,size,same);
+#endif
+        return same ? Match::same : Match::different;
     }
     bool save(uint32_t key, const uint8_t* src, size_t size) {
         auto it = entries.find(key);
         if (it != entries.end()) {
             if (size == it->second.size) {
+#ifdef UC_GX_WRITE_WATCH
+                it->second.token=uc_gx_write_watch().save(src,size);
+#endif
                 std::memcpy(it->second.bytes.get(), src, size);
                 return true;
             }
@@ -35,8 +49,12 @@ public:
         if (!size || size > limit - used) return false;
         std::unique_ptr<uint8_t[]> bytes(new (std::nothrow) uint8_t[size]);
         if (!bytes) return false;
-        std::memcpy(bytes.get(), src, size);
-        entries.emplace(key, Entry{std::move(bytes), size});
+        Entry entry{std::move(bytes), size};
+#ifdef UC_GX_WRITE_WATCH
+        entry.token=uc_gx_write_watch().save(src,size);
+#endif
+        std::memcpy(entry.bytes.get(), src, size);
+        entries.emplace(key, std::move(entry));
         used += size;
         return true;
     }

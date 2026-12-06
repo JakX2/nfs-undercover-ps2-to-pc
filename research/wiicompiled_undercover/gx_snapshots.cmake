@@ -74,6 +74,7 @@ struct TexKey {]=])
                    s.ns.load(std::memory_order_relaxed) / 1e6);
         }
     }]=])
+    include("${CMAKE_CURRENT_LIST_DIR}/gx_write_watch.cmake")
     target_include_directories(wiikit_hw PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
     message(STATUS "UC_GX_SNAPSHOTS: built; set UC_GX_SNAPSHOTS=1 at runtime to enable")
 endif()
