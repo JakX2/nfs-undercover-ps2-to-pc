@@ -20,6 +20,8 @@ $nand = Join-Path $Root 'nand-integrated'
 $symbols = Join-Path $Root 'build-work\generated\symbols.tsv'
 $arrowKeys = Join-Path $PSScriptRoot 'undercover_pc_keys.txt'
 $wasdKeys = Join-Path $PSScriptRoot 'undercover_pc_keys_wasd.txt'
+$customKeys = Join-Path $Root 'undercover_pc_keys_custom.txt'
+. (Join-Path $PSScriptRoot 'pc_custom_bindings.ps1')
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { throw "Missing root: $Root" }
 $lines = if ([IO.File]::Exists($config)) { [IO.File]::ReadAllLines($config) } else { @('scale = 2','window = 1600x900','fullscreen = off','aspect = console','frames_ahead = 2','input = auto','vsync = off','gamepad = classic','wii_home_menu = off','skip_wii_warnings = on') }
 $values = @{}
@@ -118,7 +120,7 @@ Add-Choice 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 203
 Add-Choice 'motion_blur' 'Motion blur' @('on','off') 'on' 240
 Add-Choice 'speedbreaker_tint' 'Speedbreaker tint (experimental)' @('on','off') 'on' 277
 Add-Choice 'hud_position' 'HUD position (16:9 only)' @('original','wide','edge') 'original' 314
-Add-Choice 'keyboard_preset' 'Keyboard controls (for switch)' @('arrows','wasd') 'arrows' 351
+Add-Choice 'keyboard_preset' 'Keyboard profile (restart)' @('arrows','wasd','custom') 'arrows' 351
 Add-Choice 'vehicle_detail' 'Vehicle detail (restart required)' @('Default','High Quality') 'default' 388
 Add-Choice 'porsche_livery' 'Porsche 911 GT2 livery (restart)' @('Original Wii (red/blue)','Original PS2 (red/black)') 'wii' 425
 Add-Choice 'scenery_distance' 'Scenery distance (restart)' @('1','1.5','2') '1' 462
@@ -126,6 +128,20 @@ Add-Choice 'traffic_spawn_distance' 'Traffic spawn distance (restart)' @('1','1.
 Add-Choice 'anisotropy' 'Anisotropic filtering (restart)' @('original','2','4','8','16') 'original' 536
 Add-Choice 'antialiasing' 'Anti-aliasing (restart)' @('off','fxaa','smaa') 'off' 573
 Add-Choice 'texture_filtering' 'Texture filtering (restart)' @('original','trilinear') 'original' 610
+Add-Choice 'brightness' 'Brightness % (restart)' @('70','80','90','100','110','120','130','140','150') '100' 647
+Add-Choice 'gamepad' 'Controller profile (restart)' @('classic','pc') 'classic' 684
+$bindButton = New-Object Windows.Forms.Button
+$bindButton.Text = 'Edit custom keyboard bindings'
+$bindButton.Location = New-Object Drawing.Point(18,758)
+$bindButton.Size = New-Object Drawing.Size(478,34)
+$bindButton.Add_Click({
+    try {
+        if (Edit-UcCustomKeys $form $customKeys $arrowKeys $wasdKeys ([string]$controls.keyboard_preset.SelectedItem)) {
+            $controls.keyboard_preset.SelectedItem = 'custom'
+        }
+    } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Custom bindings') }
+})
+$form.Controls.Add($bindButton)
 $presetLabel = New-Object Windows.Forms.Label
 $presetLabel.Text = 'Graphics preset'
 $presetLabel.Location = New-Object Drawing.Point(18,22)
@@ -150,7 +166,7 @@ foreach ($key in (Get-GraphicsPreset 'High Quality').Keys) {
 $form.Controls.Add($graphicsPreset)
 $note = New-Object Windows.Forms.Label
 $note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Output size differs from internal rendering. Internal scale, filtering, HUD, keyboard, vehicle detail, livery, aspect and distances require restart."
-$note.Location = New-Object Drawing.Point(18,688)
+$note.Location = New-Object Drawing.Point(18,804)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
@@ -169,7 +185,7 @@ function Save-Config {
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa','smaa');texture_filtering=@('original','trilinear')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd','custom');gamepad=@('classic','pc');brightness=@('70','80','90','100','110','120','130','140','150');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa','smaa');texture_filtering=@('original','trilinear')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
@@ -198,8 +214,17 @@ function Save-Config {
 }
 function Start-Undercover {
     $preset = [string]$controls['keyboard_preset'].SelectedItem
-    if ($preset -cnotin @('arrows','wasd')) { throw 'Invalid keyboard preset' }
-    $keys = if ($preset -ceq 'wasd') { $wasdKeys } else { $arrowKeys }
+    if ($preset -cnotin @('arrows','wasd','custom')) { throw 'Invalid keyboard preset' }
+    $keys = if ($preset -ceq 'custom') { $customKeys } elseif ($preset -ceq 'wasd') { $wasdKeys } else { $arrowKeys }
+    if ($preset -ceq 'custom') {
+        if (-not [IO.File]::Exists($customKeys)) { throw 'Use Edit custom keyboard bindings to create a custom profile first.' }
+        $map = Read-UcBindings $customKeys
+        # Canonicalize through the known template so manual edits cannot inject extra mappings.
+        $canonical = @(ConvertTo-UcCustomKeys $map ([IO.File]::ReadAllLines($arrowKeys)))
+        if (([IO.File]::ReadAllLines($customKeys) -join "`n") -cne ($canonical -join "`n")) {
+            Save-UcCustomKeys $customKeys $map $arrowKeys
+        }
+    }
     if ($preset -ceq 'wasd') {
         $wasdArt = Join-Path $Root 'undercover_keyboard_wasd.rgba'
         $wasdPrompts = Join-Path $Root 'undercover_pc_prompts_wasd.rgba'
@@ -290,7 +315,11 @@ function Start-Undercover {
         $psi.EnvironmentVariables['UC_GX_RECORDS'],$psi.EnvironmentVariables['UC_PC_CAR_LOD'],
         $psi.EnvironmentVariables['UC_PC_CAR_TIRE_LOD'])
     foreach ($key in @('UC_PC_CONTROL_ART','UC_PC_BACKSPACE_ART','UC_PC_PROMPT_ART','UC_PC_AUTOSAVE_ART')) { $psi.EnvironmentVariables.Remove($key) }
-    if ($preset -ceq 'wasd') {
+    $psi.EnvironmentVariables.Remove('UC_PC_CUSTOM_KEYS')
+    if ($preset -ceq 'custom') {
+        $psi.EnvironmentVariables['UC_PC_CUSTOM_KEYS'] = '1'
+        Write-Host 'UC_LAUNCH_KEYS custom (original Classic Controller prompts)'
+    } elseif ($preset -ceq 'wasd') {
         $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $wasdArt
         $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $wasdPrompts
     } else {
@@ -302,7 +331,7 @@ function Start-Undercover {
         if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -in @(27300,43680,49140)) { $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $path }
     }
     $path = Join-Path $Root 'undercover_backspace.rgba'
-    if ([IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 5460) { $psi.EnvironmentVariables['UC_PC_BACKSPACE_ART'] = $path }
+    if ($preset -cne 'custom' -and [IO.File]::Exists($path) -and (Get-Item -LiteralPath $path).Length -eq 5460) { $psi.EnvironmentVariables['UC_PC_BACKSPACE_ART'] = $path }
     if ($RuntimeBin) {
         if (-not (Test-Path -LiteralPath $RuntimeBin -PathType Container)) { throw "Missing runtime directory: $RuntimeBin" }
         $psi.EnvironmentVariables['PATH'] = "$RuntimeBin;$($psi.EnvironmentVariables['PATH'])"
@@ -311,13 +340,13 @@ function Start-Undercover {
 }
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,754)
+$save.Location = New-Object Drawing.Point(235,870)
 $save.Size = New-Object Drawing.Size(125,34)
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,754)
+$play.Location = New-Object Drawing.Point(372,870)
 $play.Size = New-Object Drawing.Size(125,34)
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)
