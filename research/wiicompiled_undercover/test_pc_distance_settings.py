@@ -40,16 +40,16 @@ int main(int argc, char** argv) {
     auto read=[](const char* s){std::istringstream in(s); return uc_read_settings(in);};
     auto orig=read("scale = 3\nvehicle_detail = high\n");
     assert(orig.scale==3 && orig.vehicle_detail_high && orig.scenery_distance==1 && orig.traffic_spawn_distance==1);
-    for(const char* s : {"1","1.5","2"}) {
+    for(const char* s : {"1","1.5","2","2.5","3"}) {
         auto c=read((std::string("scenery_distance = ")+s+"\n").c_str());
         assert(c.scenery_distance==std::atof(s));
     }
-    for(const char* s : {"1","1.25","1.5","2","2.5"}) {
+    for(const char* s : {"1","1.25","1.5","2","2.5","3"}) {
         auto c=read((std::string("traffic_spawn_distance = ")+s+"\n").c_str());
         assert(c.traffic_spawn_distance==std::atof(s));
     }
-    for(const char* s:{"scenery_distance=2.5","scenery_distance=nan","traffic_spawn_distance=inf",
-        "traffic_spawn_distance=0","traffic_spawn_distance=2.50","traffic_spawn_distance=3",
+    for(const char* s:{"scenery_distance=1.25","scenery_distance=nan","traffic_spawn_distance=inf",
+        "traffic_spawn_distance=0","traffic_spawn_distance=2.50","traffic_spawn_distance=3.5","scenery_distance=4",
         "traffic_spawn_distance=1\ntraffic_spawn_distance=2"}) {
         bool threw=false;
         try{(void)read(s);}catch(const std::runtime_error&){threw=true;}
@@ -133,15 +133,17 @@ def main():
             run(str(binary), *args, env=env)
 
         configure("on", "ON")
-        for t in ("1", "1.25", "1.5", "2", "2.5"):
-            for s in ("1", "1.5", "2"):
+        for t in ("1", "1.25", "1.5", "2", "2.5", "3"):
+            for s in ("1", "1.5", "2", "2.5", "3"):
                 test("on", t, t, s, s)
-        test("on", "1", "2.5", "1", "1.5", env=dict(clean,
-             UC_TRAFFIC_SPAWN_DISTANCE="2.5", UC_SCENERY_DISTANCE="1.5"))
+        test("on", "2", "3", "2", "3", env=dict(clean,
+             UC_TRAFFIC_SPAWN_DISTANCE="3", UC_SCENERY_DISTANCE="3"))
+        test("on", "2", "1", "2", "1", env=dict(clean,
+             UC_TRAFFIC_SPAWN_DISTANCE="1", UC_SCENERY_DISTANCE="1"))
         test("on", "2", "1", "2", "1", env=dict(clean,
              UC_TRAFFIC_SPAWN_DISTANCE="bad", UC_SCENERY_DISTANCE="bad"))
         configure("off", "OFF")
-        test("off", "2.5", "1", "2", "1")
+        test("off", "3", "1", "3", "1")
     print("UC_DISTANCE_SETTINGS synthetic tests passed")
 
 
