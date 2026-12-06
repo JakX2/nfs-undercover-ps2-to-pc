@@ -69,7 +69,7 @@ inline bool uc_eatrax_read_playlist(uint32_t profile,uint32_t count,R32 read32,R
     for(uint32_t i=0;i<count;++i) {
         const uint32_t entry=list+12u*i,id=read32(entry),key=read32(entry+4u);
         const uint8_t state=read8(entry+8u);
-        if(id>=30 || (seen&(1u<<id)) || key==0 || state>3) return false;
+        if(id>=30 || (seen&(1u<<id)) || key==0 || state>4) return false;
         seen|=1u<<id;
         next.keys[id]=key; next.states[id]=state;
     }
