@@ -18,7 +18,7 @@ struct UcPcSettings {
     int vsync = 0; // original default: VI paces presentation
     int anisotropy = 1; // original sampler behavior; restart to change
     bool trilinear = false; // optional mip-level interpolation
-    bool fxaa = false; // optional final display filter, restart required
+    bool fxaa = false, smaa = false; // mutually exclusive final display filters, restart required
     int hud_margin = 0; // original, wide (24), edge (64 outward, 32 down)
     bool porsche_livery_ps2 = false; // startup only, shared platform artwork
     bool vehicle_detail_high = false; // startup only, original by default
@@ -84,7 +84,9 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
             if(k=="scale") c.scale=v=="auto"?0:uc_int(v,1,4);
             else if(k=="anisotropy") c.anisotropy=uc_af::parse(v);
             else if(k=="texture_filtering") c.trilinear=uc_tf::parse(v);
-            else if(k=="antialiasing") c.fxaa=uc_fxaa::parse(v);
+            else if(k=="antialiasing") {
+                c.smaa=v=="smaa"; c.fxaa=!c.smaa && uc_fxaa::parse(v);
+            }
             else if(k=="window") {
                 auto x=v.find('x');
                 if(x==v.npos) throw std::runtime_error("expected WIDTHxHEIGHT");
