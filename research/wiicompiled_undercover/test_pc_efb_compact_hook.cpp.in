@@ -1,6 +1,7 @@
 #include "pc_sync_stats.h"
 #include <cassert>
 #include <cstdlib>
+#include <cstring>
 #include <deque>
 #include <condition_variable>
 #include <stdexcept>
@@ -16,8 +17,10 @@ struct {bool enabled=true;} opt;
 struct Chunk {std::vector<uint8_t> data;int frames;bool readback=false;uint32_t copy=0;Clock::time_point uc_enqueued{}; };
 std::deque<Chunk> q;std::mutex qmx,rb_mx;std::condition_variable rb_cv;
 bool rb_ready=false;std::vector<uint32_t>*rb_argb,*rb_z;
-uc_sync::Duration uc_efb_gpu,uc_efb_convert;bool uc_sync_active(){return true;}
-template<class... T> void rt_log(const char*,T...){}
+uc_sync::Duration uc_efb_gpu,uc_efb_convert;
+bool uc_sync_active(){const char* s=std::getenv("UC_TEST_SYNC");return s && std::strcmp(s,"1")==0;}
+unsigned compact_reports=0;
+template<class... T> void rt_log(const char* fmt,T...){if(std::strncmp(fmt,"UC_EFB_COMPACT captures=",24)==0)++compact_reports;}
 [[noreturn]] void rt_die(const char* msg){throw std::runtime_error(msg);}
 std::vector<uint32_t> gpu(EFB_W*EFB_H*2);
 unsigned live=1,dispatches=0,reads=0;size_t bytes_read=0;
@@ -70,6 +73,7 @@ int main(){
     assert(request(peek(23,100,true),true)==uc_efb::depth_word(z_at(23,100,1)));
     assert(dispatches==unsigned(active));
     assert(bytes_read==(active?76800u:0u));
+    assert(compact_reports==unsigned(active));
     live=2; // The live EFB changes but the current cached generation remains identical.
     assert(request(peek(24,93,true),false)==uc_efb::depth_word(z_at(24,93,1)));
     assert(request(peek(0,107,false),false)==color_at(0,107,1));
@@ -77,7 +81,10 @@ int main(){
     assert(dispatches==unsigned(active));
     assert(bytes_read==(active?76800u+2703360u:0u));
     assert(request(peek(1,527,true),false)==uc_efb::depth_word(z_at(1,527,1)));
+    assert(compact_reports==2u*unsigned(active)); // first capture and first expansion
+    if(active)uc_compact_captures=119; // exercise periodic report without 118 extra GPU copies
     ++rec_total;assert(request(peek(0,0,true),true)==uc_efb::depth_word(z_at(0,0,2)));
+    assert(compact_reports==unsigned(active)*(2u+unsigned(uc_sync_active()||uc_compact_verify)));
     assert(dispatches==2u*unsigned(active));
     assert(request(peek(640,0,true),false)==0);
     live=3;++rec_total;assert(request(peek(1,5,false),true)==color_at(1,5,3));
