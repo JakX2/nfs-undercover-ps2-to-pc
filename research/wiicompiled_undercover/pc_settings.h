@@ -1,5 +1,6 @@
 #pragma once
 #include <charconv>
+#include <cstdlib>
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -15,6 +16,7 @@ struct UcPcSettings {
     int hud_margin = 0; // original, wide (24), edge (64 outward, 32 down)
     bool porsche_livery_ps2 = false; // startup only, shared platform artwork
     bool vehicle_detail_high = false; // startup only, original by default
+    double scenery_distance = 1.0, traffic_spawn_distance = 1.0; // restart required
     bool keyboard_wasd = false; // launcher chooses matching explicit --keys file
     bool motion_blur = true;
     bool speedbreaker_tint = true;
@@ -33,6 +35,29 @@ inline int uc_int(std::string_view s, int low, int high) {
     if (r.ec != std::errc{} || r.ptr != s.data()+s.size() || v<low || v>high)
         throw std::runtime_error("invalid numeric value");
     return v;
+}
+// Exact tokens avoid locale-dependent float parsing and arbitrary multipliers.
+inline double uc_distance_factor(std::string_view v, bool traffic) {
+    if(v=="1") return 1.0;
+    if(v=="1.5") return 1.5;
+    if(v=="2") return 2.0;
+    if(traffic && v=="1.25") return 1.25;
+    if(traffic && v=="2.5") return 2.5;
+    return 0.0;
+}
+inline double uc_distance_setting(std::string_view v, bool traffic) {
+    const double factor=uc_distance_factor(v,traffic);
+    if(factor==0.0) throw std::runtime_error(traffic ?
+        "expected 1, 1.25, 1.5, 2 or 2.5" : "expected 1, 1.5 or 2");
+    return factor;
+}
+// Explicit legacy research override for direct executable launches.
+// Invalid overrides retain the old fail-closed original behavior.
+inline double uc_distance_override(const char* key, double configured, bool traffic) {
+    const char* mode=std::getenv(key);
+    if(!mode) return configured;
+    const double factor=uc_distance_factor(mode,traffic);
+    return factor==0.0 ? 1.0 : factor;
 }
 inline UcPcSettings uc_read_settings(std::istream& in) {
     UcPcSettings c;
@@ -73,6 +98,10 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
             } else if(k=="vehicle_detail") {
                 if(v=="default") c.vehicle_detail_high=false; else if(v=="high") c.vehicle_detail_high=true;
                 else throw std::runtime_error("expected default or high");
+            } else if(k=="scenery_distance") {
+                c.scenery_distance=uc_distance_setting(v,false);
+            } else if(k=="traffic_spawn_distance") {
+                c.traffic_spawn_distance=uc_distance_setting(v,true);
             } else if(k=="porsche_livery") {
                 if(v=="wii") c.porsche_livery_ps2=false; else if(v=="ps2") c.porsche_livery_ps2=true;
                 else throw std::runtime_error("expected wii or ps2");
