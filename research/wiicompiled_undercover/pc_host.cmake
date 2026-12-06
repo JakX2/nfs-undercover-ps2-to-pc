@@ -80,7 +80,7 @@ if(UC_PC_HOST)
         try { uc_pc_settings=uc_load_settings(argv[3]); }
         catch(const std::exception& e) { std::fprintf(stderr,"wiiboot: config: %s\n",e.what()); return 2; }
         const auto& c=uc_pc_settings;
-        std::fprintf(stderr,"UC_PC_INPUT device=%s input=%d racing_pad=%d\\n",uc_control_device_name(c.control_device),c.input,int(c.racing_pad));
+        std::fprintf(stderr,"UC_PC_INPUT device=%s input=%d racing_pad=%d\n",uc_control_device_name(c.control_device),c.input,int(c.racing_pad));
         std::fprintf(stderr,"UC_PC_DISTANCE_CONFIG scenery=%.2f traffic=%.2f\n",c.scenery_distance,c.traffic_spawn_distance);
         uc_pc_motion_blur.store(c.motion_blur,std::memory_order_relaxed);
         uc_pc_speedbreaker_tint.store(c.speedbreaker_tint,std::memory_order_relaxed);
