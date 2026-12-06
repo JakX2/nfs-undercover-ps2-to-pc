@@ -13,7 +13,7 @@ _uc_present_replace([=[#include "renderer_shader_key.h"]=] [=[#include "renderer
 _uc_present_replace([=[struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0; };]=] [=[struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0; uint64_t uc_generation=0; };
 UcPresentStats uc_present_stats;]=])
 _uc_present_replace([=[        ++cnt.frames;]=] [=[        ++cnt.frames;
-        if(g_vperf_on) t.uc_generation=cnt.frames;]=])
+        t.uc_generation=cnt.frames; // also used by optional SMAA intermediate cache]=])
 _uc_present_replace([=[    ++cnt.presents;]=] [=[    ++cnt.presents;
     uint64_t uc_present_generation=0;]=])
 _uc_present_replace([=[        int dw = (int)std::lround(r.w), dh = (int)std::lround(r.h);]=] [=[        int dw = (int)std::lround(r.w), dh = (int)std::lround(r.h);
@@ -29,3 +29,12 @@ _uc_present_replace([=[            frames_then = cnt.frames;]=] [=[            i
                     (unsigned long long)p.empty,(unsigned long long)p.failed);
             }
             frames_then = cnt.frames;]=])
+# SMAA is compiled only for the PC host. Counters do not wait for the GPU.
+if(UC_PC_HOST)
+    _uc_present_replace([=[            frames_then = cnt.frames;]=] [=[            if(g_vperf_on && uc_smaa_ready) {
+                const auto aa=uc_smaa_cache.take();
+                rt_log("UC_SMAA_PERF interval_ms=%.3f full=%llu reused=%llu enabled=%d",
+                    1000.0*s,(unsigned long long)aa.full,(unsigned long long)aa.reused,int(uc_smaa_reuse_enabled));
+            }
+            frames_then = cnt.frames;]=])
+endif()
