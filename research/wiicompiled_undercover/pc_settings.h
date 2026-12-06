@@ -10,6 +10,7 @@
 #include "pc_anisotropy.h"
 #include "pc_fxaa.h"
 #include "pc_texture_filtering.h"
+#include "pc_input_device.h"
 
 // Host settings only. No guest-memory edits or implicit writes to saves.
 struct UcPcSettings {
@@ -27,6 +28,7 @@ struct UcPcSettings {
     bool keyboard_wasd = false; // launcher chooses matching explicit --keys file
     bool motion_blur = true;
     bool speedbreaker_tint = true;
+    UcControlDevice control_device = UcControlDevice::legacy;
     bool racing_pad = false;
     bool skip_wii_warnings = false; // optional early strap-screen skip
     bool wii_home_menu = false; // PC host: no console system menu by default
@@ -135,6 +137,8 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
             } else if(k=="wii_home_menu") {
                 if(v=="on") c.wii_home_menu=true; else if(v=="off") c.wii_home_menu=false;
                 else throw std::runtime_error("expected on or off");
+            } else if(k=="control_device") {
+                c.control_device=uc_parse_control_device(v);
             } else if(k=="gamepad") {
                 if(v=="classic") c.racing_pad=false; else if(v=="pc") c.racing_pad=true;
                 else throw std::runtime_error("expected classic or pc");
@@ -144,6 +148,11 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
         }
     }
     if(in.bad() || (!in.eof() && in.fail())) throw std::runtime_error("settings read failed");
+    // Explicit device selection wins over old input/gamepad settings in any order.
+    if(c.control_device!=UcControlDevice::legacy) {
+        c.racing_pad=false;
+        c.input=c.control_device==UcControlDevice::keyboard?2:1;
+    }
     return c;
 }
 inline UcPcSettings uc_load_settings(const char* path) {
