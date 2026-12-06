@@ -1,11 +1,17 @@
 // Included in the renderer's anonymous namespace immediately before present().
 // All resources are host-only. A failed initialization or draw reverts to blit.
+static const bool uc_smaa_reuse_enabled=[] {
+    const char* s=std::getenv("UC_SMAA_REUSE");
+    return s && std::strcmp(s,"1")==0;
+}();
+static uc_smaa::Reuse uc_smaa_cache;
 static GLuint uc_smaa_program[3]{},uc_smaa_sampler=0,uc_smaa_area=0,uc_smaa_search=0,uc_smaa_fbo=0;
 static GLint uc_smaa_rect[3]{-1,-1,-1};
 static GLuint uc_smaa_targets[3]{}; // resampled color, edges, blending weights
 static int uc_smaa_w=0,uc_smaa_h=0;
 static bool uc_smaa_ready=false,uc_smaa_failed=false;
 static void uc_smaa_release_targets() {
+    uc_smaa_cache.invalidate();
     if(uc_smaa_fbo) glNamedFramebufferTexture(uc_smaa_fbo,GL_COLOR_ATTACHMENT0,0,0);
     glDeleteTextures(3,uc_smaa_targets);
     for(auto& t:uc_smaa_targets) t=0;
@@ -59,7 +65,7 @@ static void uc_smaa_draw(int pass,int x,int y,int w,int h,GLuint input,GLuint au
     glBindTextureUnit(0,input);glBindTextureUnit(1,aux);glBindTextureUnit(2,search);
     glDrawArrays(GL_TRIANGLES,0,3);
 }
-static bool uc_smaa_present(GLuint source,int sw,int sh,int x,int y,int w,int h) {
+static bool uc_smaa_present(GLuint source,uint64_t generation,int sw,int sh,int x,int y,int w,int h) {
     if(!uc_smaa_ready || uc_smaa_failed || !source || sw<=0 || sh<=0 || w<=0 || h<=0) return false;
     if(!uc_smaa_resize(w,h)) {
         uc_smaa_release_targets();uc_smaa_failed=true;
@@ -68,28 +74,38 @@ static bool uc_smaa_present(GLuint source,int sw,int sh,int x,int y,int w,int h)
     glDisable(GL_BLEND);glDisable(GL_COLOR_LOGIC_OP);glDisable(GL_DEPTH_TEST);glDisable(GL_CULL_FACE);
     glDisable(GL_SCISSOR_TEST);glDisable(GL_STENCIL_TEST);glDisable(GL_FRAMEBUFFER_SRGB);
     glColorMask(1,1,1,1);
-    // Resolve to the actual output-pixel grid before edge detection.
-    glNamedFramebufferTexture(copy_fbo,GL_COLOR_ATTACHMENT0,source,0);
-    glNamedFramebufferTexture(uc_smaa_fbo,GL_COLOR_ATTACHMENT0,uc_smaa_targets[0],0);
-    glBlitNamedFramebuffer(copy_fbo,uc_smaa_fbo,0,0,sw,sh,0,0,w,h,GL_COLOR_BUFFER_BIT,GL_LINEAR);
-    glBindFramebuffer(GL_FRAMEBUFFER,uc_smaa_fbo);
+    const uc_smaa::FrameKey key{generation,source,sw,sh,w,h};
+    const bool reuse=uc_smaa_cache.hit(uc_smaa_reuse_enabled,key);
+    if(!reuse) {
+        uc_smaa_cache.invalidate();
+        // Resolve to the actual output-pixel grid before edge detection.
+        glNamedFramebufferTexture(copy_fbo,GL_COLOR_ATTACHMENT0,source,0);
+        glNamedFramebufferTexture(uc_smaa_fbo,GL_COLOR_ATTACHMENT0,uc_smaa_targets[0],0);
+        glBlitNamedFramebuffer(copy_fbo,uc_smaa_fbo,0,0,sw,sh,0,0,w,h,GL_COLOR_BUFFER_BIT,GL_LINEAR);
+    }
     glBindVertexArray(empty_vao);
     for(unsigned u=0;u<3;++u) glBindSampler(u,uc_smaa_sampler);
-    glClearColor(0,0,0,0);
-    glNamedFramebufferTexture(uc_smaa_fbo,GL_COLOR_ATTACHMENT0,uc_smaa_targets[1],0);
-    glClear(GL_COLOR_BUFFER_BIT);
-    uc_smaa_draw(0,0,0,w,h,uc_smaa_targets[0],0,0);
-    glNamedFramebufferTexture(uc_smaa_fbo,GL_COLOR_ATTACHMENT0,uc_smaa_targets[2],0);
-    glClear(GL_COLOR_BUFFER_BIT);
-    uc_smaa_draw(1,0,0,w,h,uc_smaa_targets[1],uc_smaa_area,uc_smaa_search);
+    if(!reuse) {
+        glBindFramebuffer(GL_FRAMEBUFFER,uc_smaa_fbo);
+        glClearColor(0,0,0,0);
+        glNamedFramebufferTexture(uc_smaa_fbo,GL_COLOR_ATTACHMENT0,uc_smaa_targets[1],0);
+        glClear(GL_COLOR_BUFFER_BIT);
+        uc_smaa_draw(0,0,0,w,h,uc_smaa_targets[0],0,0);
+        glNamedFramebufferTexture(uc_smaa_fbo,GL_COLOR_ATTACHMENT0,uc_smaa_targets[2],0);
+        glClear(GL_COLOR_BUFFER_BIT);
+        uc_smaa_draw(1,0,0,w,h,uc_smaa_targets[1],uc_smaa_area,uc_smaa_search);
+    }
+    // Always redraw the current window buffer; never rely on swap preservation.
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     uc_smaa_draw(2,x,y,w,h,uc_smaa_targets[0],uc_smaa_targets[2],0);
     glBindVertexArray(vao);
     for(unsigned u=0;u<3;++u) {glBindSampler(u,0);glBindTextureUnit(u,0);}
     glClearColor(0,0,0,1);
     if(glGetError()!=GL_NO_ERROR) {
+        uc_smaa_cache.invalidate();
         uc_smaa_failed=true;rt_log("UC_SMAA draw error; using original blit");return false;
     }
+    uc_smaa_cache.record(uc_smaa_reuse_enabled,key,reuse);
     static bool logged=false;
     if(!logged) {logged=true;rt_log("UC_SMAA applied source=%dx%d output=%dx%d preset=high",sw,sh,w,h);}
     return true;
