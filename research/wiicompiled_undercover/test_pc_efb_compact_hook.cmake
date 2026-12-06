@@ -24,7 +24,9 @@ foreach(mode "0,0,0" "1,0,0" "1,1,0" "1,0,1")
     list(GET values 0 compact)
     list(GET values 1 verify)
     list(GET values 2 fullverify)
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E env UC_EFB_COMPACT=${compact} UC_EFB_COMPACT_VERIFY=${verify} UC_EFB_VERIFY=${fullverify}
-        "${TEST_DIR}/fixture.exe" COMMAND_ERROR_IS_FATAL ANY)
+    foreach(sync 0 1)
+        execute_process(COMMAND "${CMAKE_COMMAND}" -E env UC_EFB_COMPACT=${compact} UC_EFB_COMPACT_VERIFY=${verify} UC_EFB_VERIFY=${fullverify} UC_TEST_SYNC=${sync}
+            "${TEST_DIR}/fixture.exe" COMMAND_ERROR_IS_FATAL ANY)
+    endforeach()
 endforeach()
 message(STATUS "UC_EFB_COMPACT queue and snapshot fixture passed")
