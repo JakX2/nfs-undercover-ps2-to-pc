@@ -38,15 +38,42 @@ inline bool uc_pc_graphics_menu(SDL_Window* window, int scale) {
             !swap_known?"unknown":swap==0?"off":swap==-1?"adaptive":"on",blur?"on":"off",tint?"on":"off",debug_customize?"requested":"original");
         const SDL_MessageBoxButtonData buttons[]={
             {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT|SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT,0,"Resume"},
-            {0,1,tint?"Disable Speedbreaker tint":"Enable Speedbreaker tint"},
-            {0,2,"Window size"},
-            {0,3,"VSync"},
-            {0,4,"Exit game"},
-            {0,5,debug_customize?"Disable debug customization":"Enable debug customization"}
+            {0,6,"Effects"},
+            {0,7,"Display"},
+            {0,5,"Car debug"},
+            {0,4,"Exit game"}
         };
-        SDL_MessageBoxData box={SDL_MESSAGEBOX_INFORMATION,window,"Undercover - PC graphics",message,6,buttons,nullptr};
+        SDL_MessageBoxData box={SDL_MESSAGEBOX_INFORMATION,window,"Undercover - PC graphics",message,5,buttons,nullptr};
         int choice=-1;
-        if(!SDL_ShowMessageBox(&box,&choice)||choice<=0||choice>5) return false;
+        if(!SDL_ShowMessageBox(&box,&choice)||choice<=0||choice>7) return false;
+        if(choice==6) {
+            const SDL_MessageBoxButtonData effects[]={
+                {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT,0,"Back"},
+                {0,1,"Motion blur"},
+                {0,2,"Speedbreaker tint"}
+            };
+            char status[128];
+            std::snprintf(status,sizeof status,"Motion blur: %s\nSpeedbreaker tint: %s\nSelect an effect to toggle it.",
+                blur?"on":"off",tint?"on":"off");
+            SDL_MessageBoxData fxbox={SDL_MESSAGEBOX_INFORMATION,window,"PC graphics - Effects",status,3,effects,nullptr};
+            int selected=-1;
+            if(SDL_ShowMessageBox(&fxbox,&selected)) {
+                if(selected==1) uc_pc_motion_blur.store(!blur,std::memory_order_relaxed);
+                if(selected==2) uc_pc_speedbreaker_tint.store(!tint,std::memory_order_relaxed);
+            }
+            continue;
+        }
+        if(choice==7) {
+            const SDL_MessageBoxButtonData display[]={
+                {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT,0,"Back"},
+                {0,2,"Window size"},{0,3,"VSync"}
+            };
+            SDL_MessageBoxData displaybox={SDL_MESSAGEBOX_INFORMATION,window,"PC graphics - Display",
+                "Choose a display setting.",3,display,nullptr};
+            int selected=-1;
+            if(!SDL_ShowMessageBox(&displaybox,&selected)||(selected!=2&&selected!=3)) continue;
+            choice=selected;
+        }
         if(choice==4) {
             if(uc_pc_confirm_quit(window)) return true;
             continue;
@@ -57,7 +84,6 @@ inline bool uc_pc_graphics_menu(SDL_Window* window, int scale) {
             continue;
         }
         bool ok=true;
-        if(choice==1) uc_pc_speedbreaker_tint.store(!tint,std::memory_order_relaxed);
         if(choice==2) {
             const SDL_MessageBoxButtonData sizes[]={
                 {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT,0,"Back"},
