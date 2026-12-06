@@ -1,0 +1,75 @@
+#include "pc_present_stats.h"
+#include <cassert>
+#include <cstdlib>
+#include <cstring>
+#include <vector>
+#include <deque>
+#include <unordered_map>
+#include <atomic>
+#include <condition_variable>
+#include <thread>
+using Clock = std::chrono::steady_clock;
+bool g_vperf_on=true;
+struct Chunk { std::vector<uint8_t> data; int frames; bool readback = false; uint32_t copy = 0; };
+struct { bool enabled=true;int frames_ahead=1; } opt;
+int S=3;
+std::mutex rb_mx,qmx; std::condition_variable rb_cv;
+bool rb_ready=false; std::vector<uint32_t>*rb_argb,*rb_z;
+std::deque<Chunk> q;
+struct Tex{uint64_t uc_generation;};std::unordered_map<uint32_t,Tex> xfbs;
+std::atomic<uint32_t> xfb_addr{0};uint32_t last_xfb=0;
+struct {uint64_t frames=5;} cnt;
+template<class... T> void rt_log(const char*,T...){}
+void efb_readback(){std::lock_guard<std::mutex> l(rb_mx);rb_argb->assign(1,7);rb_z->assign(1,8);rb_ready=true;rb_cv.notify_all();}
+void copy_readback(unsigned){}
+bool video_efb_read(std::vector<uint32_t>& argb, std::vector<uint32_t>& z) {
+    if (!opt.enabled) return false;
+    std::unique_lock<std::mutex> lk(rb_mx);
+    rb_argb=&argb;rb_z=&z;rb_ready=false;
+    {
+        std::lock_guard<std::mutex> ql(qmx);
+        q.push_back(Chunk{{}, 0, true});
+    }
+    while(!rb_ready)rb_cv.wait(lk);
+    return true;
+}
+
+bool video_copy_read(int){return false;}
+void process(Chunk c){
+                auto tr = Clock::now();
+                if (c.copy) copy_readback(c.copy); else efb_readback();
+                (void)tr;
+}
+void present(){
+    auto it = xfbs.find(xfb_addr.load());
+    if (it == xfbs.end()) it = xfbs.find(last_xfb);
+}
+uint32_t seen=0,r=0;
+void tick(){
+        if (r != seen) {
+            seen = r;
+            present();
+        }
+}
+void setup(){}void warm_start(){}
+void start(){
+    setup();
+    warm_start();
+}
+uint64_t frames_then=0;
+void report(){double s=1;(void)s;
+            frames_then = cnt.frames;
+}
+int main(){
+    start();std::vector<uint32_t>a,z;
+    std::thread t([&]{assert(video_efb_read(a,z));});
+    for(;;){Chunk c;{std::lock_guard<std::mutex> l(qmx);if(!q.empty()){c=q.front();q.pop_front();}else{std::this_thread::yield();continue;}}process(c);break;}
+    t.join();assert(a[0]==7&&z[0]==8);
+    xfbs.emplace(1,Tex{3});xfbs.emplace(2,Tex{5});last_xfb=2;
+    xfb_addr=1;r=3;tick();xfb_addr=9;r=4;tick();xfbs.clear();r=5;tick();
+    if(uc_sync_active()){
+        assert(uc_efb_producer.value.count==1&&uc_efb_queue.count==1);
+        assert(uc_vi_selection.attempts==3&&uc_vi_selection.fallback==1&&uc_vi_selection.missing==1&&uc_vi_selection.older==1&&uc_vi_selection.coalesced==2);
+    }else assert(!uc_efb_producer.value.count&&!uc_efb_queue.count&&!uc_vi_selection.attempts);
+    report();assert(!uc_efb_producer.value.count&&!uc_efb_queue.count&&!uc_vi_selection.attempts&&frames_then==5);
+}
