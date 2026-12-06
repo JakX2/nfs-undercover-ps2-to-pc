@@ -1,0 +1,22 @@
+#include "video.h"
+#include <cassert>
+#include <cstdlib>
+#include <cstring>
+#include <vector>
+#include <mutex>
+bool g_vperf_on=true; uint64_t rec_total=0;struct {unsigned peeks=0;} st;
+unsigned reports=0;
+void rt_log(const char*,unsigned long long n,unsigned long long depth,unsigned long long color,unsigned long long invalid,unsigned long long only,unsigned long long small,unsigned long long maxp,unsigned long long area){
+    ++reports;assert(n==120&&depth==120*64&&color==0&&invalid==0&&only==120&&small==120&&maxp==64&&area==64);
+}
+uint32_t gx_efb_peek(uint32_t a){
+    static std::mutex mx;static uint64_t at=UINT64_MAX;std::lock_guard<std::mutex> lk(mx);
+    ++st.peeks;
+    if (at != rec_total) {
+        at = rec_total;
+    }
+    uint32_t x = a >> 2 & 0x3FF, y = a >> 12 & 0x3FF;
+    return x+y;
+}
+int main(){for(unsigned i=0;i<121;++i){++rec_total;for(unsigned y=12;y<20;++y)for(unsigned x=31;x<39;++x)assert(gx_efb_peek(0x400000|(y<<12)|(x<<2))==x+y);}
+const char* s=std::getenv("UC_SYNC_PROFILE");assert(reports==unsigned(s&&std::strcmp(s,"1")==0));}
