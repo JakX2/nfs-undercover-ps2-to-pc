@@ -20,8 +20,7 @@ inline Masks classify(const States& states) {
         case 0: break;
         case 1: m.first|=bit; m.common|=bit; break;
         case 2: m.second|=bit; m.common|=bit; break;
-        case 3: m.common|=bit; break; // Original UI writes 3 when enabling a track.
-        case 4: m.first|=bit; m.second|=bit; m.common|=bit; break;
+        case 3: m.first|=bit; m.second|=bit; m.common|=bit; break; // Both banks; cmpwi 4 / bge rejects 4+.
         default: m.valid=false; return m;
         }
     }
