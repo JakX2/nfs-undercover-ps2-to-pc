@@ -42,6 +42,10 @@ try {
     [IO.File]::WriteAllLines($config,$script:lines)
     Save-Config
     Assert-Saved '2' '1.5' '16' 'fxaa' 'trilinear'
+    $script:lines = [IO.File]::ReadAllLines($config)
+    $controls['antialiasing'].SelectedItem = 'smaa'
+    Save-Config
+    Assert-Saved '2' '1.5' '16' 'smaa' 'trilinear'
     # Reopen saved configuration, change choices and save again.
     $script:lines = [IO.File]::ReadAllLines($config)
     $controls['scenery_distance'].SelectedItem = '1.5'
@@ -57,7 +61,7 @@ try {
     # Exercise the actual preset functions without requiring WinForms.
     $choices = @{
         scale=@('auto','1','2','3','4'); anisotropy=@('original','2','4','8','16');
-        texture_filtering=@('original','trilinear'); antialiasing=@('off','fxaa');
+        texture_filtering=@('original','trilinear'); antialiasing=@('off','fxaa','smaa');
         vehicle_detail=@('Default','High Quality'); scenery_distance=@('1','1.5','2');
         traffic_spawn_distance=@('1','1.25','1.5','2'); motion_blur=@('on','off')
     }
@@ -78,6 +82,9 @@ try {
     }
     Save-Config
     Assert-Saved '2' '2' '16' 'fxaa' 'trilinear'
+    $controls['antialiasing'].SelectedItem = 'smaa'
+    if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'SMAA selection not detected as custom' }
+    $controls['antialiasing'].SelectedItem = 'fxaa'
     $controls['anisotropy'].SelectedItem = '8'
     if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'Manual edit not detected' }
     Set-GraphicsPreset $controls 'Custom'
