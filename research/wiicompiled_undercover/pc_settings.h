@@ -42,14 +42,14 @@ inline double uc_distance_factor(std::string_view v, bool traffic) {
     if(v=="1.5") return 1.5;
     if(v=="2") return 2.0;
     if(traffic && v=="1.25") return 1.25;
-    if(v=="2.5") return 2.5;
-    if(v=="3") return 3.0;
+    // Migrate previously supported experimental values to the new ceiling.
+    if(v=="2.5" || v=="3") return 2.0;
     return 0.0;
 }
 inline double uc_distance_setting(std::string_view v, bool traffic) {
     const double factor=uc_distance_factor(v,traffic);
     if(factor==0.0) throw std::runtime_error(traffic ?
-        "expected 1, 1.25, 1.5, 2, 2.5 or 3" : "expected 1, 1.5, 2, 2.5 or 3");
+        "expected 1, 1.25, 1.5 or 2" : "expected 1, 1.5 or 2");
     return factor;
 }
 // Explicit legacy research override for direct executable launches.
