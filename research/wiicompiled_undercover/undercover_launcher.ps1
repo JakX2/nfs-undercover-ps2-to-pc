@@ -7,7 +7,14 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $Root = [IO.Path]::GetFullPath($Root)
 $config = Join-Path $Root 'undercover_pc.ini'
-$exe = Join-Path $Root 'build-integrated\wiiboot.exe'
+$buildDir = Join-Path $Root 'build-integrated'
+$exeName = 'wiiboot.exe'
+$exeMarker = Join-Path $buildDir 'uc_pc_executable.txt'
+if ([IO.File]::Exists($exeMarker)) {
+    $exeName = [IO.File]::ReadAllText($exeMarker).Trim()
+    if ($exeName -cnotin @('wiiboot.exe','nfs.exe')) { throw 'Unexpected executable name in build marker' }
+}
+$exe = Join-Path $buildDir $exeName
 $disc = Join-Path $Root 'disc'
 $nand = Join-Path $Root 'nand-integrated'
 $symbols = Join-Path $Root 'build-work\generated\symbols.tsv'
@@ -24,6 +31,10 @@ foreach ($line in $lines) {
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Need for Speed Undercover - PC launcher'
+$iconPath = Join-Path $Root 'nfsuc.ico'
+if ([IO.File]::Exists($iconPath)) {
+    try { $form.Icon = New-Object Drawing.Icon($iconPath) } catch { Write-Warning 'Launcher icon could not be loaded.' }
+}
 $form.ClientSize = New-Object Drawing.Size(520,730)
 $form.AutoScroll = $true
 $form.FormBorderStyle = 'FixedDialog'
