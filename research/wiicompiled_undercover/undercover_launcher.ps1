@@ -1,7 +1,7 @@
 # Windows PowerShell 5.1 / WinForms. Owner-local development launcher.
 param([string]$Root = 'C:\UC-private', [string]$RuntimeBin = '',
     [ValidateSet('default','no-bulk','no-parser','no-records','reference')][string]$GxProfile = 'default',
-    [switch]$LodResearch, [string]$HeroProbe = '', [switch]$DistanceResearch)
+    [switch]$LodResearch, [string]$HeroProbe = '', [switch]$DistanceResearch, [switch]$PerformanceLog)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -35,14 +35,46 @@ $iconPath = Join-Path $Root 'nfsuc.ico'
 if ([IO.File]::Exists($iconPath)) {
     try { $form.Icon = New-Object Drawing.Icon($iconPath) } catch { Write-Warning 'Launcher icon could not be loaded.' }
 }
-$clientHeight = [Math]::Min(767, [Math]::Max(300, [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height - 80))
+$clientHeight = [Math]::Min(804, [Math]::Max(300, [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height - 80))
 $form.ClientSize = New-Object Drawing.Size(520,$clientHeight)
 $form.AutoScroll = $true
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
 $controls = @{}
+# Presets are explicit shortcuts; the individual settings remain the source of truth.
+function Get-GraphicsPreset([string]$name) {
+    switch -CaseSensitive ($name) {
+        'Original' { return @{scale='1';anisotropy='original';texture_filtering='original';antialiasing='off';vehicle_detail='Default';scenery_distance='1';traffic_spawn_distance='1';motion_blur='on'} }
+        'Performance' { return @{scale='2';anisotropy='4';texture_filtering='trilinear';antialiasing='off';vehicle_detail='Default';scenery_distance='1';traffic_spawn_distance='1';motion_blur='on'} }
+        'High Quality' { return @{scale='3';anisotropy='16';texture_filtering='trilinear';antialiasing='fxaa';vehicle_detail='High Quality';scenery_distance='2';traffic_spawn_distance='2';motion_blur='on'} }
+        'Custom' { return @{} }
+        default { throw 'Unknown graphics preset' }
+    }
+}
+function Get-CurrentGraphicsPreset($settings) {
+    foreach ($name in @('Original','Performance','High Quality')) {
+        $preset = Get-GraphicsPreset $name
+        $matchesPreset = $true
+        foreach ($key in $preset.Keys) {
+            if ([string]$settings[$key].SelectedItem -cne $preset[$key]) { $matchesPreset = $false; break }
+        }
+        if ($matchesPreset) { return $name }
+    }
+    return 'Custom'
+}
+function Set-GraphicsPreset($settings,[string]$name) {
+    $preset = Get-GraphicsPreset $name
+    # Validate the full selection before mutating controls.
+    foreach ($key in $preset.Keys) {
+        if (-not $settings.ContainsKey($key) -or -not $settings[$key].Items.Contains($preset[$key])) {
+            throw "Preset option unavailable: $key"
+        }
+    }
+    foreach ($key in $preset.Keys) { $settings[$key].SelectedItem = $preset[$key] }
+}
 function Add-Choice($key,$label,$choices,$fallback,$y) {
+    $y += 37 # reserve the first row for the graphics preset shortcut
     $l = New-Object Windows.Forms.Label
     $l.Text = $label
     $l.Location = New-Object Drawing.Point(18,($y+4))
@@ -94,9 +126,31 @@ Add-Choice 'traffic_spawn_distance' 'Traffic spawn distance (restart)' @('1','1.
 Add-Choice 'anisotropy' 'Anisotropic filtering (restart)' @('original','2','4','8','16') 'original' 536
 Add-Choice 'antialiasing' 'Anti-aliasing (restart)' @('off','fxaa') 'off' 573
 Add-Choice 'texture_filtering' 'Texture filtering (restart)' @('original','trilinear') 'original' 610
+$presetLabel = New-Object Windows.Forms.Label
+$presetLabel.Text = 'Graphics preset'
+$presetLabel.Location = New-Object Drawing.Point(18,22)
+$presetLabel.Size = New-Object Drawing.Size(230,24)
+$form.Controls.Add($presetLabel)
+$graphicsPreset = New-Object Windows.Forms.ComboBox
+$graphicsPreset.Location = New-Object Drawing.Point(250,18)
+$graphicsPreset.Size = New-Object Drawing.Size(246,24)
+$graphicsPreset.DropDownStyle = 'DropDownList'
+foreach ($name in @('Original','Performance','High Quality','Custom')) { [void]$graphicsPreset.Items.Add($name) }
+$graphicsPreset.SelectedItem = Get-CurrentGraphicsPreset $controls
+$graphicsPreset.Add_SelectionChangeCommitted({
+    try { Set-GraphicsPreset $controls ([string]$graphicsPreset.SelectedItem) }
+    catch {
+        [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Graphics preset')
+        $graphicsPreset.SelectedItem = Get-CurrentGraphicsPreset $controls
+    }
+})
+foreach ($key in (Get-GraphicsPreset 'High Quality').Keys) {
+    $controls[$key].Add_SelectionChangeCommitted({ $graphicsPreset.SelectedItem = Get-CurrentGraphicsPreset $controls })
+}
+$form.Controls.Add($graphicsPreset)
 $note = New-Object Windows.Forms.Label
 $note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Output size differs from internal rendering. Internal scale, filtering, HUD, keyboard, vehicle detail, livery, aspect and distances require restart."
-$note.Location = New-Object Drawing.Point(18,651)
+$note.Location = New-Object Drawing.Point(18,688)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
@@ -180,6 +234,10 @@ function Start-Undercover {
     $psi.FileName = $exe
     $psi.WorkingDirectory = $Root
     $psi.UseShellExecute = $false
+    if ($PerformanceLog) {
+        $psi.EnvironmentVariables['WIIKIT_PERF'] = '1'
+        Write-Host 'UC_LAUNCH_PERF enabled (console diagnostics)'
+    }
     $psi.EnvironmentVariables.Remove('UC_PC_HERO_PROBE')
     if ($heroPath) {
         $psi.EnvironmentVariables['UC_PC_HERO_PROBE'] = $heroPath
@@ -253,13 +311,13 @@ function Start-Undercover {
 }
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,717)
+$save.Location = New-Object Drawing.Point(235,754)
 $save.Size = New-Object Drawing.Size(125,34)
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,717)
+$play.Location = New-Object Drawing.Point(372,754)
 $play.Size = New-Object Drawing.Size(125,34)
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)
