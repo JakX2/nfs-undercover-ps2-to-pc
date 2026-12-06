@@ -304,3 +304,7 @@ cmake -DTEST_DIR=/tmp/uc-af-hook -DCXX=clang++ -P test_pc_anisotropy_hook.cmake
 ```
 
 Owner A/B: rebuild integrated PC host, choose original then 16 in launcher, keep same scale/output/LOD/distance/VSync settings, compare the same road, HUD, motion blur, menus and FPS; send UC_AF lines. If requested>1 but effective=1, inspect extension availability. If effective>1 but no applied line, inspect eligible draw usage before relaxing guards. Next: verify this setting, add optional AA in final presentation (not guest EFB), then consolidate quality presets and fresh frame-time audit.
+
+## 2026-12-06: owner-verified 16x anisotropic filtering
+
+Owner tested the graphics-settings revision bd4c249 in native Windows free roam, on RTX 4060 Laptop GPU, OpenGL 4.5 NVIDIA 621.24, EFB scale 3 (1920x1584), swap interval 1. Log reports UC_AF requested=16 effective=16.0 and UC_AF applied=16.0 map=0 levels=3. Owner screenshot and feedback indicate improved perceived texture sharpness. Scenery and traffic factors remain 2.00; corrected blur default still applies. Mark anisotropic filtering owner-verified in this configuration. No synchronized original-vs-16x comparison or performance measurement was supplied; exact affected world materials and frame-time overhead remain unquantified. Other filtering levels and resolution menu choices are not individually owner-verified. Keep original default for compatibility pending preset consolidation; no runtime source or public Alpha 0.1 changes in this documentation commit.
