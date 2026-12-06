@@ -8,6 +8,12 @@ if ($errors.Count) { throw ($errors | Out-String) }
 $fn = $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -ceq 'Save-Config'}, $true)
 if ($fn.Count -ne 1) { throw 'Save-Config not uniquely found' }
 . ([scriptblock]::Create($fn[0].Extent.Text))
+foreach ($name in @('Get-GraphicsPreset','Get-CurrentGraphicsPreset','Set-GraphicsPreset')) {
+    $def = $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -ceq $name}, $true)
+    if ($def.Count -ne 1) { throw "Missing or duplicate preset function: $name" }
+    . ([scriptblock]::Create($def[0].Extent.Text))
+}
+
 $root = Join-Path ([IO.Path]::GetTempPath()) ('uc-launcher-test-' + [Guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($root)
 try {
@@ -48,7 +54,39 @@ try {
     # The same operation must be idempotent.
     Save-Config
     Assert-Saved '1.5' '2' 'original' 'off' 'original'
-    Write-Host 'UC_LAUNCHER_SETTINGS_TEST passed old INI migration, update and repeated save'
+    # Exercise the actual preset functions without requiring WinForms.
+    $choices = @{
+        scale=@('auto','1','2','3','4'); anisotropy=@('original','2','4','8','16');
+        texture_filtering=@('original','trilinear'); antialiasing=@('off','fxaa');
+        vehicle_detail=@('Default','High Quality'); scenery_distance=@('1','1.5','2');
+        traffic_spawn_distance=@('1','1.25','1.5','2'); motion_blur=@('on','off')
+    }
+    foreach ($key in $choices.Keys) {
+        $items = New-Object System.Collections.ArrayList
+        foreach ($value in $choices[$key]) { [void]$items.Add($value) }
+        $controls[$key] | Add-Member NoteProperty Items $items
+    }
+    if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'Existing custom settings misidentified' }
+    foreach ($name in @('Original','Performance','High Quality')) {
+        Set-GraphicsPreset $controls $name
+        if ((Get-CurrentGraphicsPreset $controls) -cne $name) { throw "Preset round trip failed: $name" }
+        if ($controls.window.SelectedItem -cne '1600x900' -or
+            $controls.keyboard_preset.SelectedItem -cne 'arrows' -or
+            $controls.hud_position.SelectedItem -cne 'edge' -or
+            $controls.vsync.SelectedItem -cne 'on' -or
+            $controls.porsche_livery.SelectedItem -cne 'Original Wii (red/blue)') { throw 'Preset changed unrelated settings' }
+    }
+    Save-Config
+    Assert-Saved '2' '2' '16' 'fxaa' 'trilinear'
+    $controls['anisotropy'].SelectedItem = '8'
+    if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'Manual edit not detected' }
+    Set-GraphicsPreset $controls 'Custom'
+    if ($controls['anisotropy'].SelectedItem -cne '8') { throw 'Custom modified settings' }
+    [void]$controls['anisotropy'].Items.Remove('16')
+    $rejected=$false
+    try { Set-GraphicsPreset $controls 'High Quality' } catch { $rejected=$true }
+    if (-not $rejected -or $controls['anisotropy'].SelectedItem -cne '8') { throw 'Invalid preset selection not rejected' }
+    Write-Host 'UC_LAUNCHER_SETTINGS_TEST passed migration, persistence and preset checks'
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force
 }
