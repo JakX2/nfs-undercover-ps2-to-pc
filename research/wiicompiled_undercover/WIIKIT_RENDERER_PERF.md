@@ -193,3 +193,24 @@ Validation:
 - Reproduce in this directory: clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all test_pc_frame_pacing.cpp -o /tmp/uc-pacing-test; /tmp/uc-pacing-test. Compile test_pc_smaa_renderer.cpp with same flags and run normal/link/fbo/draw with UC_SMAA_REUSE=0 and 1; run test_pc_present_hook.cmake with TEST_DIR and CXX; python test_pc_smaa_gl.py.
 
 Owner: rebuild integrated wiiboot target. Use SMAA, 3x EFB, 1080p output, queue 1, VSync off, matched brightness/graphics settings, UC_EFB_GATHER=1, UC_EFB_COMPACT=1, UC_SYNC_PROFILE=1, both verification flags unset. Collect two 60–80s gameplay logs with -PerformanceLog, first UC_SMAA_REUSE=0 then 1 on the same route as closely as possible. Check UC_SMAA_REUSE enabled and UC_SMAA_PERF reused counts, look for stale images on resize/menu transitions. Compare fresh-frame gap buckets, swap call timing, producer wait and throughput; do not assume eliminating 13–16% of intermediate passes raises FPS by 13–16%. No actual performance improvement measured yet. No public Alpha changes. Next investigate producer/VI scheduling and synchronization using the new data.
+
+## 2026-12-06: Windows SMAA reuse and pacing gameplay sample
+
+Owner log for the reuse-enabled build: RTX 4060 Laptop GPU, NVIDIA GL 4.5, 3x EFB, 1080p output, brightness 100, SMAA High, AF16, trilinear, VSync off, queue 1, 2x scenery/traffic. UC_SMAA_REUSE enabled=1 and UC_SMAA applied confirm activation. Compact EFB remains enabled, verification off. Select reporting groups after UC_TRAFFIC_SPAWN applied; 112 groups found, one rejected for malformed queue_ms (qeue_ms in pasted text), discard first five warm-up groups. 106 valid groups, 106.08558 seconds. No deterministic replay or reuse-off SMAA control available.
+
+| Metric | Compact FXAA previous run | Compact SMAA reuse |
+|---|---:|---:|
+| XFB copies/s | 56.159 | 56.634 |
+| Changed presentations/s | 51.897 | 51.760 |
+| Successful swaps/s | 59.828 | 59.735 |
+| Repeats (%) | 13.26 | 13.35 |
+| Frequent readback (>=0.8/copy) copies/s | 55.485 | 56.675 |
+| Zero-readback intervals copies/s | 57.827 | 56.515 |
+| Producer ms/request | 2.025222 | 2.032940 |
+| Gather ms/request | 1.919182 | 1.925141 |
+
+6008 XFB copies, 6337 swaps, 5491 changed, 846 repeats; all intervals match SMAA full/changed and reused/repeat exactly. No failed/empty swaps or missing/fallback selections. 756 older selections, 22 coalesced retraces. 846 hits avoid 1692 intermediate shader draws and 846 resampling blits; no measured isolated speedup. Last cumulative compact report 4800 captures, zero expansions, 368640000 bytes, verification off. 4654 matched producer/service requests, producer total 9461.305 ms, service 9118.626 ms, queue 271.779 ms, gather 8959.605 ms, conversion 19.787 ms; queue mean 0.058397 ms, conversion mean 0.004252 ms. Max producer wait 18.555 ms, queue max 17.069 ms. 82 frequent-readback intervals, 23 zero-readback intervals, one intermediate.
+
+Weighted host swap-call mean 0.478 ms, max 2.242 ms; successful swap-return gap mean 16.741 ms, max 42.624 ms, 102/21/0 gaps above 20/33.333333/50 ms out of 6337. Changed-generation gap mean 19.318 ms, max 283.366 ms, 859/438/16 gaps above those thresholds out of 5491. Two large changed-generation gaps (250.475 and 283.366 ms) ended in zero-EFB-readback intervals with maximum swap gaps 26.804 and 30.774 ms respectively; the latter follows an interval with 42 copies, 60 swaps and 21 repeats. This is evidence of irregular fresh-frame delivery even while swapping continues, not proof of actual display scanout, a specific VI bug, or the absence of all GPU stalls. Need distinguish producer-side lack of copies from VI selecting an older generation and record queue timing. Do not force newest XFB or change guest timing without validating original semantics.
+
+Reuse works in Windows gameplay as measured by counters; no new visual equivalence test or controlled same-AA reuse-off run supplied. Retain opt-in; prioritize VI/XFB producer timeline and frame scheduling rather than more AA changes. No runtime or public Alpha changes.
