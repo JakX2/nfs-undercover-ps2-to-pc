@@ -30,6 +30,7 @@ if(UC_PC_HOST)
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/pc_smaa_reference.h" CONTENT "${_uc_smaa_embed}" @ONLY)
     _uc_smaa_replace([=[#include "pc_fxaa.h"]=] [=[#include "pc_fxaa.h"
 #include "pc_smaa_shader.h"
+#include "pc_smaa_reuse.h"
 #include "pc_smaa_reference.h"
 #include "third_party/smaa/Textures/AreaTex.h"
 #include "third_party/smaa/Textures/SearchTex.h"]=])
@@ -37,8 +38,9 @@ if(UC_PC_HOST)
 void present() {]=])
     _uc_smaa_replace([=[    copy_prog = link(FULLSCREEN_VS, COPY_FS);]=] [=[    uc_smaa_ready=uc_smaa_init();
     rt_log("UC_SMAA requested=%d effective=%d",int(uc_pc_settings.smaa),int(uc_smaa_ready));
+    if(uc_smaa_ready) rt_log("UC_SMAA_REUSE enabled=%d",int(uc_smaa_reuse_enabled));
     copy_prog = link(FULLSCREEN_VS, COPY_FS);]=])
-    _uc_smaa_replace([=[        if(uc_fxaa_program && uc_fxaa_sampler && uc_fxaa_rect>=0 && t.name && t.w>0 && t.h>0 && dw>0 && dh>0) {]=] [=[        if(uc_smaa_present(t.name,t.w,t.h,dx,dy,dw,dh)) {
+    _uc_smaa_replace([=[        if(uc_fxaa_program && uc_fxaa_sampler && uc_fxaa_rect>=0 && t.name && t.w>0 && t.h>0 && dw>0 && dh>0) {]=] [=[        if(uc_smaa_present(t.name,t.uc_generation,t.w,t.h,dx,dy,dw,dh)) {
             // Complete final window pass; original blit is fallback only.
         } else if(uc_fxaa_program && uc_fxaa_sampler && uc_fxaa_rect>=0 && t.name && t.w>0 && t.h>0 && dw>0 && dh>0) {]=])
 endif()
