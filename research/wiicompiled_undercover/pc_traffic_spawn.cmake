@@ -68,6 +68,12 @@ function(uc_patch_traffic_spawn)
                 return true;
             }();
             (void)reported;
+        } else if (factor != 1.0 && original > 400.0 / factor && original <= 400.0) {
+            static const bool guard_reported = [original] {
+                std::fprintf(stderr, "UC_TRAFFIC_SPAWN guard original=%.2f requested=%.2f cap=400.00; retaining original\n", original, original * factor);
+                return true;
+            }();
+            (void)guard_reported;
         }
     }]=])
     string(REPLACE "${anchor}" "${anchor}${injection}" patched "${fn}")
@@ -81,4 +87,4 @@ function(uc_patch_traffic_spawn)
     target_include_directories(recomp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_LIST_DIR}")
 endfunction()
 uc_patch_traffic_spawn()
-message(STATUS "UC_PC_TRAFFIC_SPAWN: optional 1.25/1.5/2/2.5 civilian spawn-radius scaling")
+message(STATUS "UC_PC_TRAFFIC_SPAWN: optional 1.25/1.5/2/2.5/3 civilian spawn-radius scaling")
