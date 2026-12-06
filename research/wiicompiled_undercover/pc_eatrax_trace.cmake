@@ -1,4 +1,4 @@
-# Read-only diagnostic in pinned RX9E69 original translated functions.
+# Read-only diagnostics and a separate explicit opt-in shared playlist experiment in RX9E69.
 # Applied last so previously generated source owners are retained.
 if(UC_PC_HOST)
     function(_uc_eatrax_patch address digest anchor added)
@@ -50,7 +50,7 @@ if(UC_PC_HOST)
         endif()
         string(REPLACE "${anchor}" "${added}\n${anchor}" patched "${fn}")
         string(REPLACE "${fn}" "${patched}" source "${source}")
-        string(PREPEND source "#include \"pc_eatrax_trace.h\"\n")
+        string(PREPEND source "#include \"pc_eatrax_trace.h\"\n#include \"pc_eatrax_unified.h\"\n")
         set(output "${CMAKE_CURRENT_BINARY_DIR}/uc_eatrax_${address}.cpp")
         file(CONFIGURE OUTPUT "${output}" CONTENT "${source}" @ONLY)
         list(REMOVE_ITEM sources "${owner}")
@@ -62,7 +62,23 @@ if(UC_PC_HOST)
         [=[    st32((c.r[3] + 0x4u), c.r[4]);]=]
         [=[    if (uc_eatrax_trace_enabled()) uc_eatrax_trace<UcEATraxTrace::Init>(c.r[30],c.r[4],c.r[0],ld32(c.r[3]+0x14u));
     if (uc_eatrax_trace_enabled()) uc_eatrax_playlist(c.r[31],ld32(c.r[13]+0xFFFF84ECu),ld32(c.r[1]+0x24u),ld32(c.r[1]+8u),
-        [](uint32_t a){return ld32(a);},[](uint32_t a){return ld8(a);});]=])
+        [](uint32_t a){return ld32(a);},[](uint32_t a){return ld8(a);});
+    if (uc_eatrax_unified::enabled()) {
+        UcEATraxPlaylist snapshot;
+        const uint32_t first=c.r[4], second=c.r[0];
+        uc_eatrax_unified::Decision decision{uc_eatrax_unified::Result::invalid,0};
+        const uint32_t mode=ld32(c.r[1]+8u);
+        if (mode==0) decision={uc_eatrax_unified::Result::gated,0};
+        else if (uc_eatrax_read_playlist(c.r[31],ld32(c.r[13]+0xFFFF84ECu),
+            [](uint32_t a){return ld32(a);},[](uint32_t a){return ld8(a);},snapshot)) {
+            decision=uc_eatrax_unified::apply(c.r[3],mode,snapshot.states,first,second,
+                [](uint32_t a){return ld32(a);},[](uint32_t a,uint32_t v){st32(a,v);});
+        }
+        if (decision.result==uc_eatrax_unified::Result::applied) {
+            c.r[4]=decision.mask; c.r[0]=decision.mask;
+        }
+        uc_eatrax_unified::report(decision,first,second);
+    }]=])
     _uc_eatrax_patch(8014DE4C 5a7cbfe9d7dcc5abcc2173b2f97a65a875ad28444354303da4f6a34fb1ae6f0f
         [=[    { f_804A9D08(c); return; }]=]
         [=[    uc_eatrax_trace<UcEATraxTrace::Class>(c.r[5],c.r[4],c.r[3],c.r[0]);]=])
