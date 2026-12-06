@@ -1,7 +1,7 @@
 # Windows PowerShell 5.1 / WinForms. Owner-local development launcher.
 param([string]$Root = 'C:\UC-private', [string]$RuntimeBin = '',
     [ValidateSet('default','no-bulk','no-parser','no-records','reference')][string]$GxProfile = 'default',
-    [switch]$LodResearch, [string]$HeroProbe = '')
+    [switch]$LodResearch, [string]$HeroProbe = '', [switch]$DistanceResearch)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -24,7 +24,8 @@ foreach ($line in $lines) {
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Need for Speed Undercover - PC launcher'
-$form.ClientSize = New-Object Drawing.Size(520,582)
+$form.ClientSize = New-Object Drawing.Size(520,656)
+$form.AutoScroll = $true
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
@@ -72,9 +73,11 @@ Add-Choice 'hud_position' 'HUD position (16:9 only)' @('original','wide','edge')
 Add-Choice 'keyboard_preset' 'Keyboard controls (for switch)' @('arrows','wasd') 'arrows' 351
 Add-Choice 'vehicle_detail' 'Vehicle detail (restart required)' @('Default','High Quality') 'default' 388
 Add-Choice 'porsche_livery' 'Porsche 911 GT2 livery (restart)' @('Original Wii (red/blue)','Original PS2 (red/black)') 'wii' 425
+Add-Choice 'scenery_distance' 'Scenery distance (restart)' @('1','1.5','2') '1' 462
+Add-Choice 'traffic_spawn_distance' 'Traffic spawn distance (restart)' @('1','1.25','1.5','2','2.5') '1' 499
 $note = New-Object Windows.Forms.Label
-$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale, HUD, keyboard preset, vehicle detail, livery and aspect require restart. Effect toggles are experimental."
-$note.Location = New-Object Drawing.Point(18,466)
+$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Internal scale, HUD, keyboard preset, vehicle detail, livery, aspect and distance settings require restart. Higher distances are experimental."
+$note.Location = New-Object Drawing.Point(18,540)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
@@ -93,7 +96,7 @@ function Save-Config {
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2','2.5')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
@@ -186,6 +189,14 @@ function Start-Undercover {
         if (-not $LodResearch) { $psi.EnvironmentVariables.Remove($key) }
         elseif ([string]::IsNullOrEmpty($psi.EnvironmentVariables[$key])) { $psi.EnvironmentVariables[$key] = 'original' }
     }
+    # Normal launches use the saved INI, not stale research environment variables.
+    if (-not $DistanceResearch) {
+        foreach ($key in @('UC_SCENERY_DISTANCE','UC_TRAFFIC_SPAWN_DISTANCE')) {
+            $psi.EnvironmentVariables.Remove($key)
+        }
+    }
+    Write-Host ("UC_LAUNCH_DISTANCE scenery={0} traffic={1} research={2}" -f
+        $controls['scenery_distance'].SelectedItem,$controls['traffic_spawn_distance'].SelectedItem,[bool]$DistanceResearch)
     $detail = [string]$controls['vehicle_detail'].SelectedItem
     Write-Host ("UC_LAUNCH_LOD detail={0} research={1}" -f $detail,[bool]$LodResearch)
     Write-Host ("UC_LAUNCH_GX profile={0} bulk={1} parser={2} records={3} car_lod={4} tire_lod={5}" -f
@@ -214,13 +225,13 @@ function Start-Undercover {
 }
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,532)
+$save.Location = New-Object Drawing.Point(235,606)
 $save.Size = New-Object Drawing.Size(125,34)
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,532)
+$play.Location = New-Object Drawing.Point(372,606)
 $play.Size = New-Object Drawing.Size(125,34)
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)
