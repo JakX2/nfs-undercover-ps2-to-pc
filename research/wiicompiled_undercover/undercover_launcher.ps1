@@ -24,7 +24,7 @@ foreach ($line in $lines) {
 }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Need for Speed Undercover - PC launcher'
-$form.ClientSize = New-Object Drawing.Size(520,693)
+$form.ClientSize = New-Object Drawing.Size(520,730)
 $form.AutoScroll = $true
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -80,9 +80,10 @@ Add-Choice 'porsche_livery' 'Porsche 911 GT2 livery (restart)' @('Original Wii (
 Add-Choice 'scenery_distance' 'Scenery distance (restart)' @('1','1.5','2') '1' 462
 Add-Choice 'traffic_spawn_distance' 'Traffic spawn distance (restart)' @('1','1.25','1.5','2') '1' 499
 Add-Choice 'anisotropy' 'Anisotropic filtering (restart)' @('original','2','4','8','16') 'original' 536
+Add-Choice 'antialiasing' 'Anti-aliasing (restart)' @('off','fxaa') 'off' 573
 $note = New-Object Windows.Forms.Label
 $note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Output size differs from internal rendering. Internal scale, filtering, HUD, keyboard, vehicle detail, livery, aspect and distances require restart."
-$note.Location = New-Object Drawing.Point(18,577)
+$note.Location = New-Object Drawing.Point(18,614)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
@@ -101,7 +102,7 @@ function Save-Config {
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
@@ -239,13 +240,13 @@ function Start-Undercover {
 }
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,643)
+$save.Location = New-Object Drawing.Point(235,680)
 $save.Size = New-Object Drawing.Size(125,34)
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,643)
+$play.Location = New-Object Drawing.Point(372,680)
 $play.Size = New-Object Drawing.Size(125,34)
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)
