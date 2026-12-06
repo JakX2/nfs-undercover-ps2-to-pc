@@ -5,17 +5,17 @@ $script:ucBindingLabels = [ordered]@{
     'B'='Back / alternate brake (B)'
     'R'='Accelerate (R)'
     'L'='Brake / reverse (L)'
-    'X'='X (original action)'
-    'Y'='Y (original action)'
-    'ZR'='ZR (original action)'
-    'ZL'='ZL (original action)'
+    'X'='Nitrous (X)'
+    'Y'='Handbrake (Y)'
+    'ZR'='Speedbreaker (ZR)'
+    'ZL'='ZL (unverified action)'
     'Plus'='Pause (+)'
-    'Minus'='Minus (-)'
+    'Minus'='Reset car (-)'
     'Home'='Home (normally disabled)'
     'Up'='Event / menu up'
     'Down'='Pursuit / menu down'
     'Left'='Camera / menu left'
-    'Right'='Menu right'
+    'Right'='Alternate Speedbreaker / right'
     'Left Stick Left'='Steer left'
     'Left Stick Right'='Steer right'
     'Left Stick Up'='Left stick up'
@@ -105,7 +105,11 @@ function Save-UcCustomKeys([string]$path,$map,[string]$templatePath) {
 }
 function Edit-UcCustomKeys($owner,[string]$path,[string]$arrow,[string]$wasd,[string]$preset) {
     $source=if ([IO.File]::Exists($path)) { $path } elseif ($preset -ceq 'wasd') { $wasd } else { $arrow }
-    $map=Read-UcBindings $source
+    try { $map=Read-UcBindings $source }
+    catch {
+        [void][Windows.Forms.MessageBox]::Show('Custom profile could not be read. Loading the arrow preset for editing. Your file is untouched until saved.','Custom bindings')
+        $map=Read-UcBindings $arrow
+    }
     $dialog=New-Object Windows.Forms.Form
     $dialog.Text='Custom keyboard bindings'
     $dialog.StartPosition='CenterParent'
@@ -136,33 +140,40 @@ function Edit-UcCustomKeys($owner,[string]$path,[string]$arrow,[string]$wasd,[st
     $hint.Text='Key names'
     $hint.Location=New-Object Drawing.Point(12,$y)
     $hint.Size=New-Object Drawing.Size(110,30)
-    $hint.Add_Click({ [void][Windows.Forms.MessageBox]::Show(((Get-UcBindingNames) -join ', '),'Supported key names') })
+    $hint.Tag=(Get-UcBindingNames) -join ', '
+    $hint.Add_Click({ param($sender,$event) [void][Windows.Forms.MessageBox]::Show([string]$sender.Tag,'Supported key names') })
     $dialog.Controls.Add($hint)
     $reset=New-Object Windows.Forms.Button
     $reset.Text='Reset arrows'
     $reset.Location=New-Object Drawing.Point(130,$y)
     $reset.Size=New-Object Drawing.Size(110,30)
-    $reset.Add_Click({ $m=Read-UcBindings $arrow; foreach ($key in $fields.Keys) { $fields[$key].Text=$m[$key] } })
+    $reset.Tag=[pscustomobject]@{Map=(Read-UcBindings $arrow);Fields=$fields}
+    $reset.Add_Click({ param($sender,$event) foreach ($key in $sender.Tag.Fields.Keys) { $sender.Tag.Fields[$key].Text=$sender.Tag.Map[$key] } })
     $dialog.Controls.Add($reset)
     $resetW=New-Object Windows.Forms.Button
     $resetW.Text='Reset WASD'
     $resetW.Location=New-Object Drawing.Point(248,$y)
     $resetW.Size=New-Object Drawing.Size(110,30)
-    $resetW.Add_Click({ $m=Read-UcBindings $wasd; foreach ($key in $fields.Keys) { $fields[$key].Text=$m[$key] } })
+    $resetW.Tag=[pscustomobject]@{Map=(Read-UcBindings $wasd);Fields=$fields}
+    $resetW.Add_Click({ param($sender,$event) foreach ($key in $sender.Tag.Fields.Keys) { $sender.Tag.Fields[$key].Text=$sender.Tag.Map[$key] } })
     $dialog.Controls.Add($resetW)
     $save=New-Object Windows.Forms.Button
     $save.Text='Save custom'
     $save.Location=New-Object Drawing.Point(372,$y)
     $save.Size=New-Object Drawing.Size(110,30)
-    $save.Add_Click({
-        try {
-            $edited=@{};foreach ($key in $fields.Keys) { $edited[$key]=$fields[$key].Text }
-            Save-UcCustomKeys $path $edited $arrow
-            $dialog.DialogResult=[Windows.Forms.DialogResult]::OK
-            $dialog.Close()
-        } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Invalid bindings') }
-    })
+    $save.DialogResult=[Windows.Forms.DialogResult]::OK
     $dialog.Controls.Add($save)
-    try { return ($dialog.ShowDialog($owner) -eq [Windows.Forms.DialogResult]::OK) }
-    finally { $dialog.Dispose() }
+    try {
+        while ($dialog.ShowDialog($owner) -eq [Windows.Forms.DialogResult]::OK) {
+            try {
+                $edited=@{};foreach ($key in $fields.Keys) { $edited[$key]=$fields[$key].Text }
+                Save-UcCustomKeys $path $edited $arrow
+                return $true
+            } catch {
+                [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Invalid bindings')
+                $dialog.DialogResult=[Windows.Forms.DialogResult]::None
+            }
+        }
+        return $false
+    } finally { $dialog.Dispose() }
 }
