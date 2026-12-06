@@ -50,8 +50,6 @@ if(UC_PC_HOST)
     # Inline assignment keeps the original instruction comment on the same line.
     string(REPLACE "${_uc_fx_load}" "${_uc_fx_load} c.r[0] = uc_pc_smear_mode(c.r[0]);" _uc_fx_patched "${_uc_fx_fn}")
     if(UC_PC_BLUR_COVERAGE)
-        set(_uc_blur_gate "${_uc_fx_load} c.r[0] = uc_pc_smear_mode(c.r[0]);")
-        string(REPLACE "${_uc_blur_gate}" "${_uc_fx_load} { const uint32_t original_smear=c.r[0]; c.r[0]=uc_pc_smear_mode(original_smear); uc_blur_coverage::entry(original_smear,c.r[0]); }" _uc_fx_patched "${_uc_fx_patched}")
         set(_uc_blur_call [=[    c.lr = 0x80172170u; f_8016D5D4(c);]=])
         string(FIND "${_uc_fx_patched}" "${_uc_blur_call}" _uc_blur_first)
         string(FIND "${_uc_fx_patched}" "${_uc_blur_call}" _uc_blur_last REVERSE)
@@ -60,14 +58,14 @@ if(UC_PC_HOST)
         endif()
         set(_uc_blur_inject [=[
     {
-        const auto saved_quad=uc_blur_coverage::before(uc_blur_coverage::mode(),c.r[3],c.r[4],c.r[6],c.r[24],c.r[19],
+        const auto saved_quad=uc_blur_coverage::before(uc_blur_coverage::mode(),c.r[3],c.r[4],c.r[6],c.r[19],
             [](uint32_t a){return ld32(a);},[](uint32_t a,uint32_t v){st32(a,v);});
         c.lr = 0x80172170u; f_8016D5D4(c);
         saved_quad.restore([](uint32_t a,uint32_t v){st32(a,v);});
     }]=])
         string(REPLACE "${_uc_blur_call}" "${_uc_blur_inject}" _uc_fx_patched "${_uc_fx_patched}")
         string(PREPEND _uc_fx_source "#include \"pc_blur_coverage.h\"\n")
-        message(STATUS "UC_PC_BLUR_COVERAGE: optional trace/extend mode")
+        message(STATUS "UC_PC_BLUR_COVERAGE: corrected coverage (original fallback)")
     endif()
     string(REPLACE "${_uc_fx_fn}" "${_uc_fx_patched}" _uc_fx_source "${_uc_fx_source}")
     string(PREPEND _uc_fx_source "#include \"pc_effects.h\"\n")
