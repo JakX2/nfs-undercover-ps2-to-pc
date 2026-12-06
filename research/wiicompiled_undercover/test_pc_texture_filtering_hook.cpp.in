@@ -1,0 +1,59 @@
+#include "pc_settings.h"
+#include <cassert>
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
+using GLuint=unsigned; using GLfloat=float; using PFNGLGETFLOATVPROC=void(*)(unsigned,float*);
+GLuint samplers[8]; uint32_t sampler_mode[8][2];
+bool sampler_set[8];
+constexpr int GL_TEXTURE_MIN_FILTER=1, GL_LINEAR_MIPMAP_LINEAR=6;
+constexpr int minf[8]={0,1,2,3,4,5,6,7};
+std::vector<int> filters;
+void glSamplerParameteri(GLuint,int pname,int v){assert(pname==GL_TEXTURE_MIN_FILTER);filters.push_back(v);}
+struct Tex {GLuint name;int levels;};
+std::unordered_map<uint32_t,Tex> texs,efb_copies;
+uint64_t map_src[8]; uint32_t bp[256],xf[0x1058];
+bool extension=true,proc=true; float maximum=8; std::vector<float> calls;
+void query(unsigned e,float* out){assert(e==0x84FFu);*out=maximum;}
+void* SDL_GL_GetProcAddress(const char*){return proc?reinterpret_cast<void*>(&query):nullptr;}
+bool SDL_GL_ExtensionSupported(const char*){return extension;}
+void glCreateSamplers(int,GLuint*){}
+void glSamplerParameterf(GLuint,unsigned e,float v){assert(e==0x84FEu);calls.push_back(v);}
+template<class... T> void rt_log(const char*,T...){}
+void setup(){
+    glCreateSamplers(8, samplers);
+}
+void bind_textures(){
+    for(int m=0;m<1;++m){
+        GLuint name = 0;
+        if (map_src[m] >> 32) {
+            auto it=efb_copies.find(uint32_t(map_src[m]));
+            if(it!=efb_copies.end()) name=it->second.name;
+        } else {
+            auto it=texs.find(uint32_t(map_src[m]));
+            if (it != texs.end()) name = it->second.name;
+        }
+        (void)name;
+        uint32_t m0=bp[0x80],m1=bp[0x84];
+        if (!sampler_set[m] || sampler_mode[m][0] != m0 || sampler_mode[m][1] != m1) {
+            GLuint s=samplers[m];
+            glSamplerParameteri(s, GL_TEXTURE_MIN_FILTER, minf[m0 >> 5 & 7]);
+            sampler_mode[m][0]=m0; sampler_mode[m][1]=m1;
+            sampler_set[m] = true;
+        }
+    }
+}
+int main(){
+    setup(); assert(uc_af_state.effective==8);
+    bp[0x80]=(5<<5)|16; texs[1]={1,4}; texs[2]={2,1}; efb_copies[1]={3,4};
+    map_src[0]=1;bind_textures();bind_textures();assert((filters==std::vector<int>{5}));
+    uc_pc_settings.trilinear=true;bind_textures();bind_textures();
+    map_src[0]=2;bind_textures();map_src[0]=1;bind_textures();
+    map_src[0]=(1ull<<32)|1;bind_textures();map_src[0]=1;bind_textures();
+    xf[0x1026]=1;bind_textures();xf[0x1026]=0;bind_textures();
+    bp[0x00]=1<<16;bind_textures();bp[0x00]=0;bind_textures();
+    bp[0x80]=(6<<5)|16;bind_textures();bind_textures();
+    bp[0x80]=(5<<5)|16;bind_textures();uc_pc_settings.trilinear=false;bind_textures();
+    assert((filters==std::vector<int>{5,6,5,6,5,6,5,6,5,6,6,6,5}));
+    assert((calls==std::vector<float>{8,1,8,1,8,1,8,1,8}));
+}
