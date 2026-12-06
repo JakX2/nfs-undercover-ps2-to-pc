@@ -154,3 +154,28 @@ Owner Windows verification: rebuild integrated wiiboot target with existing thre
 Owner supplied a Windows verification log for the compact readback experiment (revision 2a10d8a). RTX 4060 Laptop GPU, NVIDIA 621.24 OpenGL 4.5, 3x EFB, queue 1, VSync off, 16x AF, FXAA, trilinear, 2x scenery and traffic, corrected blur. UC_EFB_GATHER enabled with old full verify off. UC_EFB_COMPACT verify=1 reports 2,160 fully confirmed captures, 165,888,000 bytes, zero expansions. The terminal report is truncated after captures=2280 expansions=0 bytes=175104000 verified=2; do not infer the missing verification count. No mismatch, GL error or expansion reported. Each complete capture transferred 76,800 bytes (excluding full reference reads), matching expected stripe size. This establishes exact stripe equivalence with original scaled glReadPixels on the owner NVIDIA system during this run. Actual out-of-stripe expansion was not exercised; its existing synthetic and Mesa tests remain the evidence for that path.
 
 After traffic initialization and omission of the first five complete sync intervals, 79 complete UC_SYNC_PERF intervals total 79.187305 seconds, 2065 producer/queue/gather/conversion events. Mean producer wait 9.664643 ms, queue residence 0.051549 ms, gather dispatch/barrier/blocking transfer 1.855904 ms, CPU conversion 0.004345 ms. Earlier full-gather profile means were 2.341935, 0.061068, 2.017379, 0.214650 ms respectively. Verification deliberately performs expensive full scaled reference readbacks, so total wait and FPS cannot be used to benchmark the optimization. Gather and conversion sub-timers suggest a reduced cost but workload and verify-path effects are not controlled. No performance claim until separate verification-off gameplay run. Next launch with UC_EFB_COMPACT=1, UC_EFB_GATHER=1, UC_SYNC_PROFILE=1, UC_EFB_COMPACT_VERIFY unset, UC_EFB_VERIFY unset and -PerformanceLog. No rebuild or runtime changes needed. Public Alpha unchanged.
+
+## 2026-12-06: compact EFB verification-off gameplay benchmark
+
+Owner supplied a separate Windows gameplay log for 2a10d8a with UC_EFB_COMPACT enabled and both verification paths off. Confirmed NVIDIA RTX 4060 Laptop GPU, OpenGL 4.5 NVIDIA 621.24, 3x EFB, 1920x1080 output, queue 1, VSync off, 16x AF, FXAA, trilinear, 2x scenery/traffic, corrected blur. Last complete cumulative compact report: 3,240 captures, zero expansions, 248,832,000 payload bytes (76,800 each); no reported compact GL error or mismatch. This is not a second value-equivalence test because verification is off. Previous verification run established exact stripe matches; runtime expansion still not exercised.
+
+Join console-wrapped records, select complete matched renderer/presentation/sync/VI intervals after traffic initialization, discard first five complete intervals, same method as baseline. 79 complete intervals / 79.060595 s, 4,440 XFB copies, 4,730 successful swaps, 4,103 changed generations, 627 repeats, no failed/empty swaps or missing/fallback XFB selections. 497 older selections, nine coalesced retraces. 2,988 matched EFB producer/queue/service/gather/conversion events, zero copy-to-RAM reads. Counts reconcile. 
+
+| Metric | Full gather (6ce94e0) | Compact (verify off) |
+|---|---:|---:|
+| XFB copies/s | 56.216 | 56.159 |
+| Changed presentations/s | 51.065 | 51.897 |
+| Successful swaps/s | 59.925 | 59.828 |
+| Repeat fraction (%) | 14.78 | 13.26 |
+| Effective copy interval ms | 17.79 | 17.81 |
+| Frequent readback (>=0.8/copy) copies/s | 53.961 | 55.485 |
+| Zero-readback intervals copies/s | 58.517 | 57.827 |
+| Producer ms/request | 2.341935 | 2.025222 |
+| Queue ms/request | 0.061068 | 0.049586 |
+| Renderer service ms/request | 2.252976 | 1.954621 |
+| Gather dispatch/barrier/blocking transfer ms/request | 2.017379 | 1.919182 |
+| CPU conversion ms/request | 0.214650 | 0.004506 |
+| Maximum producer wait ms | 14.195 | 9.549 |
+| Maximum queue residence ms | 11.952 | 7.397 |
+
+Compact totals: producer 6051.362 ms, queue 148.163 ms, service 5840.407 ms, gather 5734.515 ms, conversion 13.465 ms. 53 frequent-readback intervals, 23 zero-readback intervals; baseline 50 and 41 respectively. Different request frequency (0.673 vs 0.514 requests/copy), route/traffic/thermal variation and different sample duration prevent causal FPS claims or percentile-stall comparisons. Average producer wait fell 13.5%, conversion fell 97.9%, frequent-readback throughput rose 2.8%, overall throughput effectively unchanged. Total producer wait per copy actually rose from 1.204 to 1.363 ms because readbacks were more frequent in this run. The GPU timer still includes earlier queued rendering, so a smaller tile transfer alone is unlikely to remove most remaining delay; this is a hypothesis, not a pure GPU hardware time measurement. Keep compact opt-in pending wider mode/driver and expansion validation. Next prioritize exact GPU/CPU overlap and presentation scheduling investigation (without forcing latest XFB or changing guest timing), and native game-thread/texture sampling where no-readback intervals still miss 60. No runtime changes or public Alpha changes in this entry; no further baseline needed now.
