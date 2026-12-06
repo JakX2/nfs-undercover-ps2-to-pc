@@ -1,4 +1,5 @@
 #include "renderer_shader_key.h"
+#include "pc_smaa_reuse.h"
 #include <cassert>
 #include <cmath>
 #include <cstdint>
@@ -6,6 +7,8 @@ using GLuint=unsigned;
 struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0; };
 struct {uint64_t frames=0,presents=0;} cnt;
 bool g_vperf_on=true,swap_ok=true,has_xfb=true;
+bool uc_smaa_ready=true,uc_smaa_reuse_enabled=true;
+uc_smaa::Reuse uc_smaa_cache;
 Tex t{1,640,480,1};
 int win=0;
 bool SDL_GL_SwapWindow(int){return swap_ok;}
@@ -29,6 +32,8 @@ void report(){ double s=1.0; (void)s;
 int main(){
     copy();present();present();copy();swap_ok=false;present();swap_ok=true;present();has_xfb=false;present();
     auto p=uc_present_stats.take();assert(p.swaps==4&&p.changed==2&&p.repeats==1&&p.empty==1&&p.failed==1);
+    auto timing=uc_pacing_stats.take();assert(timing.swap_call.count==5&&timing.swap_gap.count==3&&timing.changed_gap.count==1);
     report();assert(frames_then==2);
-    g_vperf_on=false;copy();present();p=uc_present_stats.take();assert(!p.swaps&&!p.failed&&cnt.frames==3&&cnt.presents==6);
+    g_vperf_on=false;copy();present();p=uc_present_stats.take();assert(!p.swaps&&!p.failed&&cnt.frames==3&&cnt.presents==6&&t.uc_generation==3);
+    timing=uc_pacing_stats.take();assert(!timing.swap_call.count&&!timing.swap_gap.count&&!timing.changed_gap.count);
 }
