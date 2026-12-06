@@ -115,7 +115,8 @@ function Save-Config {
         }
         $output.Add($line)
     }
-    foreach ($key in @('window','fullscreen','scale','vsync','aspect','frames_ahead','motion_blur','speedbreaker_tint','hud_position','keyboard_preset','vehicle_detail','porsche_livery')) {
+    # Append every validated control, including keys absent from older INI files.
+    foreach ($key in ($changes.Keys | Sort-Object)) {
         if (-not $seen.ContainsKey($key)) { $output.Add("$key = $($changes[$key])") }
     }
     $tmp = "$config.$([Guid]::NewGuid().ToString('N')).tmp"
