@@ -42,11 +42,11 @@ int main(int argc, char** argv) {
     assert(orig.scale==3 && orig.vehicle_detail_high && orig.scenery_distance==1 && orig.traffic_spawn_distance==1);
     for(const char* s : {"1","1.5","2","2.5","3"}) {
         auto c=read((std::string("scenery_distance = ")+s+"\n").c_str());
-        assert(c.scenery_distance==std::atof(s));
+        assert(c.scenery_distance==std::fmin(2.0,std::atof(s)));
     }
     for(const char* s : {"1","1.25","1.5","2","2.5","3"}) {
         auto c=read((std::string("traffic_spawn_distance = ")+s+"\n").c_str());
-        assert(c.traffic_spawn_distance==std::atof(s));
+        assert(c.traffic_spawn_distance==std::fmin(2.0,std::atof(s)));
     }
     for(const char* s:{"scenery_distance=1.25","scenery_distance=nan","traffic_spawn_distance=inf",
         "traffic_spawn_distance=0","traffic_spawn_distance=2.50","traffic_spawn_distance=3.5","scenery_distance=4",
@@ -135,9 +135,13 @@ def main():
         configure("on", "ON")
         for t in ("1", "1.25", "1.5", "2", "2.5", "3"):
             for s in ("1", "1.5", "2", "2.5", "3"):
-                test("on", t, t, s, s)
-        test("on", "2", "3", "2", "3", env=dict(clean,
-             UC_TRAFFIC_SPAWN_DISTANCE="3", UC_SCENERY_DISTANCE="3"))
+                test("on", t, str(min(float(t), 2)), s, str(min(float(s), 2)))
+        test("on", "2", "2", "2", "2", env=dict(clean,
+             UC_TRAFFIC_SPAWN_DISTANCE="3", UC_SCENERY_DISTANCE="2.5"))
+        test("on", "2", "2", "2", "2", env=dict(clean,
+             UC_TRAFFIC_SPAWN_DISTANCE="2.5", UC_SCENERY_DISTANCE="3"))
+        test("on", "2", "1", "2", "1", env=dict(clean,
+             UC_TRAFFIC_SPAWN_DISTANCE="4", UC_SCENERY_DISTANCE="4"))
         test("on", "2", "1", "2", "1", env=dict(clean,
              UC_TRAFFIC_SPAWN_DISTANCE="1", UC_SCENERY_DISTANCE="1"))
         test("on", "2", "1", "2", "1", env=dict(clean,
