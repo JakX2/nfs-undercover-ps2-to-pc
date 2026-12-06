@@ -1,0 +1,105 @@
+#include "pc_sync_stats.h"
+#include <cassert>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <vector>
+#include <unordered_map>
+#include <atomic>
+#include <cmath>
+struct Clock { using time_point=std::chrono::steady_clock::time_point; static inline uint64_t ns=10000000; static time_point now(){return time_point(std::chrono::nanoseconds(ns));} };
+int wake=1;unsigned signals=0;
+void SDL_SignalSemaphore(int){++signals;}
+void SDL_WaitSemaphoreTimeout(int,int){}
+using GLuint=unsigned;
+bool profile=true,g_vperf_on=true;
+bool uc_sync_active(){return profile;}
+void rt_log(const char*,...);
+uc_sync::Selection uc_vi_selection;
+struct Tex { GLuint name=0; int w=0,h=0,levels=0; uint64_t uc_generation=0; };
+struct Chunk {std::vector<uint8_t> data;int frames;bool readback=false;Clock::time_point uc_enqueued{};};
+std::deque<Chunk> q;std::mutex qmx;
+std::unordered_map<uint32_t,Tex> xfbs;
+std::atomic<uint32_t> xfb_addr{1},retraces{0};
+uint32_t seen=0;uint64_t frames_then=0;
+struct {uint64_t frames=0;} cnt;
+bool swap_ok=true;int win=0;std::vector<int> events;
+void rt_log(const char*,...){}
+bool SDL_GL_SwapWindow(int){events.push_back(3);return swap_ok;}
+void copy(unsigned dest){auto& t=xfbs[dest];t.name=dest;t.w=640;t.h=480;
+        ++cnt.frames;
+        t.uc_generation=cnt.frames; // also used by optional SMAA intermediate cache
+}
+void present(){
+    uint64_t uc_present_generation=0;
+    auto it = xfbs.find(xfb_addr.load());
+    if(it!=xfbs.end()){
+        const auto& t=it->second;int dw=640,dh=480;
+        if(g_vperf_on && t.name && t.w>0 && t.h>0 && dw>0 && dh>0)
+            uc_present_generation=t.uc_generation;
+    }
+    const bool uc_swap_ok=SDL_GL_SwapWindow(win);
+    (void)uc_swap_ok;(void)uc_present_generation;
+}
+void submit(std::vector<uint8_t> rec,int frames){
+    q.push_back(Chunk{std::move(rec), frames});
+}
+void video_set_xfb(uint32_t a) { xfb_addr.store(a); }
+void video_retrace() {
+    retraces.fetch_add(1);
+}
+void warm_start(){}
+void quit_fixture(){
+            std::fflush(stdout);
+            std::_Exit(0);
+}
+void start(){
+    warm_start();
+
+    auto t0 = Clock::now(), t_title = t0;
+    (void)t_title;
+}
+void tick(){bool busy=false;
+        for(int k=0;k<16;++k){Chunk c;{
+                std::lock_guard<std::mutex> lk(qmx);
+                if (q.empty()) break;
+                c = std::move(q.front());
+                q.pop_front();
+            }
+            if(c.readback){events.push_back(2);
+                busy = true; continue;
+            }
+            auto te = Clock::now();
+            (void)te;events.push_back(1);copy(c.data[0]);
+            busy=true;if(retraces.load()!=seen)break;
+        }
+                uint32_t r = retraces.load();
+        if (r != seen) {
+            seen=r;
+            auto tp = Clock::now();
+            present();
+            (void)tp;busy=true;}
+        if (!busy) SDL_WaitSemaphoreTimeout(wake, 5);
+}
+void report(){double s=1;(void)s;
+            frames_then = cnt.frames;
+}
+int main(){start();
+    using namespace uc_vi_commit;
+    const bool on=enabled();
+    copy(1);copy(2);video_retrace();tick();
+    assert(events.size()==(on?0u:1u));
+    // Guest acknowledges retrace, but the XFB write is still pending.
+    Handler h;acknowledge(0x30,0x8000,0);h.seal();
+    q.push_back(Chunk{{},0,true});tick(); // readback must execute while deferred
+    assert(events.back()==2);
+    video_set_xfb(2);h.commit();tick();
+    if(on){assert(events.size()==2&&events.back()==3);assert(uc_vi_state.previous_generation==2);assert(signals==1);}
+    else assert(events.size()==2&&events.front()==3);
+    events.clear();video_retrace();
+    if(on){tick();assert(events.empty());uc_vi_commit_gate.start=uc_vi_now()-Gate::budget_ns;}
+    tick();assert(events.size()==1&&events.back()==3);
+    if(on){auto c=uc_vi_commit_gate.take();assert(c.committed==1&&c.timeouts==1&&c.waited==2);}
+    report();assert(frames_then==cnt.frames);
+    uc_vi_trace_flush(true);
+}
