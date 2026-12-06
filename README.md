@@ -48,7 +48,7 @@ Faithful original behavior is the baseline. Optional PC enhancements should pres
 | Graphics presets | Original, Performance, High Quality and Custom implemented |
 | Texture filtering | Optional 2×/4×/8×/16× anisotropic and trilinear filtering; 16× AF and trilinear activation owner-verified |
 | Anti-aliasing | Off, FXAA and reference SMAA 1x; FXAA and SMAA Windows gameplay smoke tests passed |
-| Brightness | 70–150% midtone adjustment; local OpenGL and settings tests passed, Windows testing pending |
+| Brightness | 70–150% midtone adjustment; Windows frontend smoke test with SMAA passed at 80% and 150%; broader gameplay and persistence checks pending |
 | Motion blur | On/off and corrected viewport coverage; corrected default owner-verified at 16:9 |
 | Speedbreaker tint | Optional toggle implemented |
 | World scenery distance | Up to 2×; owner-tested |
@@ -75,7 +75,7 @@ Working racing and frontend execution do not establish that every game mode, tra
 | --- | --- |
 | Performance and frame pacing | Target consistent 60 FPS; investigate GPU/CPU synchronization, VI/XFB selection and repeated presentations, native CPU work, texture processing and remaining GX overhead. Preserve original timing and exact rendering results. |
 | Standard PC controller support | Prioritize Xbox One/Series and DualShock 4/DualSense via SDL gamepads. Validate driving, menu navigation, steering, triggers, dead zones, hotplug and vibration, with matching Xbox/PlayStation prompts and controls diagrams. |
-| Rendering and display regression testing | Validate brightness, SMAA cost and quality, resizing, resolutions through 4K output, driver/GPU compatibility and remaining visual edge cases. Keep OpenGL as the reference renderer. |
+| Rendering and display regression testing | Complete brightness gameplay/persistence checks, validate SMAA cost and quality, resizing, resolutions through 4K output, driver/GPU compatibility and remaining visual edge cases. Keep OpenGL as the reference renderer. |
 | Launcher and settings | Validate persistence and migration on Windows, the latest device selector, and clean installation. Integrate qualified development features into the release pipeline rather than replacing the existing public build in place. |
 | Game compatibility | Test full career progression, save/load persistence, repeated races, pursuits, vehicle customization, audio and multiplayer. |
 | Release reliability | Investigate installer/security reports, clean-PC installs, dependency handling, error reporting, build reproducibility and save-data safety. |
