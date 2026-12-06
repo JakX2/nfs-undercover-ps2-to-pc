@@ -7,7 +7,7 @@ set(UC_PC_HOST ON)
 file(READ "${CMAKE_CURRENT_LIST_DIR}/test_pc_fxaa_hook.cpp.in" _uc_video)
 include("${CMAKE_CURRENT_LIST_DIR}/pc_fxaa.cmake")
 file(WRITE "${TEST_DIR}/fixture.cpp" "${_uc_video}")
-file(WRITE "${TEST_DIR}/pc_settings.h" "#pragma once\nstruct {bool fxaa=false;} uc_pc_settings;\n")
+file(WRITE "${TEST_DIR}/pc_settings.h" "#pragma once\nstruct {bool fxaa=false;int brightness=100;} uc_pc_settings;\n")
 execute_process(COMMAND "${CXX}" -std=c++17 -Wall -Wextra -Werror
     -I "${TEST_DIR}" -I "${CMAKE_CURRENT_LIST_DIR}" ${SANITIZER_FLAGS}
     "${TEST_DIR}/fixture.cpp" -o "${TEST_DIR}/fixture.exe" COMMAND_ERROR_IS_FATAL ANY)
