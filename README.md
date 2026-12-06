@@ -34,74 +34,94 @@ Faithful original behavior is the baseline. Optional PC enhancements should pres
 
 ## Current status
 
-| Area | Status |
+**Release distinction:** [Alpha 0.1](https://github.com/JakX2/nfs-undercover-ps2-to-pc/releases/tag/v0.1.0-prealpha.1) is the existing public pre-alpha installer. The following table describes progress on the active development branch, not the contents of that download. Owner-tested means demonstrated on the owner's Windows PC, not certified on every machine or game mode.
+
+| Area | Development status |
 | --- | --- |
-| Native Windows x64 executable | Working |
-| Original startup, menus and frontend | Working in owner tests |
+| Native Windows x64, startup and frontend | Working in owner tests |
 | Racing, free roam and race completion | Working in owner tests |
-| Audio and licensed music | Working in tested gameplay; broader audio validation pending |
-| PC launcher and graphics settings | Implemented |
-| Internal resolution scaling, widescreen, fullscreen and VSync settings | Implemented; broader display testing pending |
-| PC keyboard controls, arrow/WASD presets and prompt artwork | Implemented |
-| Wii startup/console UI cleanup | Implemented; remaining console-specific screens subject to testing |
-| Optional motion blur, Speedbreaker tint and HUD positioning | Implemented |
-| OpenGL/GX renderer optimizations | Implemented; performance varies by scene and hardware |
-| Graphical local-build installer | Owner installation successful; clean-PC compatibility pending |
-| Full career progression, saves, police pursuits and customization | Broader validation required |
-| Independent multiplayer controllers and original split-screen modes | Not yet qualified |
-| Enhanced vehicle detail and extended scenery/traffic distance | Implemented and owner-tested on the development branch; not in Alpha 0.1 |
-| Corrected motion blur coverage | Owner-verified at 16:9; corrected coverage is now the development PC default when motion blur is enabled (default launch validation pending) |
-| Public download | [Alpha 0.1 pre-alpha test](https://github.com/JakX2/nfs-undercover-ps2-to-pc/releases/tag/v0.1.0-prealpha.1) |
+| Audio and original licensed soundtrack | Working in tested gameplay; broader audio validation pending |
+| PC launcher and INI settings | Implemented; latest launcher changes need Windows validation |
+| Internal rendering resolution | Auto or 1×–4× EFB scale (640 × 528 through 2560 × 2112) |
+| Output resolution and display | 854 × 480 through 3840 × 2160 window choices, desktop-borderless fullscreen, VSync and frame queue settings; broader display testing pending |
+| 16:9 widescreen and HUD positioning | Owner-tested; current widescreen milestone complete |
+| Graphics presets | Original, Performance, High Quality and Custom implemented |
+| Texture filtering | Optional 2×/4×/8×/16× anisotropic and trilinear filtering; 16× AF and trilinear activation owner-verified |
+| Anti-aliasing | Off, FXAA and reference SMAA 1x; FXAA and SMAA Windows gameplay smoke tests passed |
+| Brightness | 70–150% midtone adjustment; local OpenGL and settings tests passed, Windows testing pending |
+| Motion blur | On/off and corrected viewport coverage; corrected default owner-verified at 16:9 |
+| Speedbreaker tint | Optional toggle implemented |
+| World scenery distance | Up to 2×; owner-tested |
+| Vehicle detail and civilian traffic spawn distance | Higher-detail body LODs and up to 2× spawn radius implemented and owner-tested; full fleet validation pending |
+| Song notification `MISSING STRING` | Fixed for the identified tuple in main menu, EA Trax and Career submenu |
+| Porsche 911 GT2 livery | Original Wii / PS2-style selector owner-tested |
+| Debug car customization | F1 toggle owner-tested |
+| Windows executable branding | Optional nfs.exe and owner-local icon; Win32 icon assignment confirmed |
+| Compact EFB readback | Exact snapshot comparison and gameplay tested on NVIDIA; opt-in |
+| Keyboard controls | Arrows/WASD layouts and fixed prompt artwork implemented and owner-tested; latest selector pending Windows test |
+| Controller support | SDL/Classic input foundation implemented; physical controller compatibility and prompts not qualified |
+| Full career, save/load, pursuits, customization and split-screen | Broader game-mode and regression testing required |
+| Graphical local-build installer | Owner installation successful; clean-PC reliability and compatibility remain priorities |
+
+Output resolution is independent of internal EFB scale. The High Quality preset selects 3× EFB, 16× AF, trilinear, FXAA, higher vehicle detail, 2× scenery/traffic and motion blur on. SMAA is an optional manual choice; brightness remains independent of presets. Original-quality settings remain available. The higher-detail vehicle and distance features do not remove all world-streaming, object activation or fleet limits.
 
 Working racing and frontend execution do not establish that every game mode, translated instruction or resource path is supported.
 
 ## Development roadmap
 
-The current roadmap focuses on the next development milestone. Priorities are subject to implementation and testing results, rather than a fixed release date. The public Alpha 0.1 baseline remains separate from experimental development.
+### Next development milestone
 
-### Current priorities
-
-| Feature | Status |
+| Priority | Remaining work |
 | --- | --- |
-| Unified High Quality preset | Nearly complete; consolidate existing enhancements into one selectable preset |
-| Extended world draw distance | Implemented and owner Windows tested; up to 2× scenery distance |
-| Extended vehicle draw and spawn distance | Implemented and owner Windows tested; up to 2× civilian traffic spawn radius |
-| GX rendering stability | Active priority; remaining rendering issues and regression testing |
-| Performance optimization | Ongoing; consistent 60 FPS remains a target |
-| Widescreen improvements | Complete for the current 16:9 milestone; adjustable HUD and corrected motion blur coverage verified in owner testing |
-| Fix stray `MISSING STRING` text during song changes | Fixed in main menu, EA Trax and Career submenu; owner Windows tests passed on development branch |
-| Controller support and improvements | Active priority; existing mapping implemented, broader controller validation pending |
-| Porsche 911 GT2 livery selector in the launcher (original Wii / PS2-style) | Implemented; owner Windows test passed on development branch |
-| Debug car customization menu (F1 toggle) | Implemented; owner Windows test passed on development branch |
+| Performance and frame pacing | Target consistent 60 FPS; investigate GPU/CPU synchronization, VI/XFB selection and repeated presentations, native CPU work, texture processing and remaining GX overhead. Preserve original timing and exact rendering results. |
+| Standard PC controller support | Prioritize Xbox One/Series and DualShock 4/DualSense via SDL gamepads. Validate driving, menu navigation, steering, triggers, dead zones, hotplug and vibration, with matching Xbox/PlayStation prompts and controls diagrams. |
+| Rendering and display regression testing | Validate brightness, SMAA cost and quality, resizing, resolutions through 4K output, driver/GPU compatibility and remaining visual edge cases. Keep OpenGL as the reference renderer. |
+| Launcher and settings | Validate persistence and migration on Windows, the latest device selector, and clean installation. Integrate qualified development features into the release pipeline rather than replacing the existing public build in place. |
+| Game compatibility | Test full career progression, save/load persistence, repeated races, pursuits, vehicle customization, audio and multiplayer. |
+| Release reliability | Investigate installer/security reports, clean-PC installs, dependency handling, error reporting, build reproducibility and save-data safety. |
 
-The High Quality preset includes ongoing player, traffic, opponent and police vehicle detail restoration. Owner Windows tests have confirmed LOD_A body selection for eight traffic types and LOD_B body selection for six opponent types and the standard police cruiser in supported configurations. Complete fleet coverage, damage and customization compatibility, higher-detail wheels, visual fidelity and performance still need validation.
+### Controller roadmap
 
-The 2× scenery and civilian traffic settings are verified in native Windows free roam. These changes do not increase every world-streaming or physics-object activation limit. The traffic rendering result is based on owner observations; an independent vehicle rendering cutoff has not been measured. Corrected motion blur extends the inset first pass to the viewport and is now the default when enabled in PC host builds with coverage compiled in. The existing launcher/F1 on/off controls are retained. The corrected effect was owner-tested; the new default launch path still needs Windows validation. These improvements are on the development branch, not the public Alpha 0.1 download.
+The current development launcher exposes Keyboard (Arrows/WASD) and Wii Classic Controller. Classic mode retains original positional mappings and artwork; it is not yet hardware-verified. The custom keyboard editor has been removed from the launcher for now, with its source and previously saved profiles preserved.
 
-Preserve original-quality settings and original gameplay behavior. Prioritize controller support, rendering stability, performance and compatibility before adding further optional enhancements.
+- **Xbox and PlayStation:** next controller priority; reuse the existing Classic input bridge with PC-friendly mappings and matching graphics. Analog pedal response is not yet verified.
+- **Original Wii Classic:** retain the original layout and diagram; validate compatible adapter/driver and actual hardware behavior.
+- **Original GameCube:** original game PADRead/PADClamp path exists; requires a native host PAD service and guest controller detection.
+- **Original Wii Remote:** retain original artwork and bindings when supported; actual motion steering and physical sensor integration are still missing.
+- **Custom bindings:** deferred until in-game prompts can correctly reflect the selected bindings.
+
+Community hardware testing is welcome; the project owner does not have the original console controllers for direct testing. No controller type is advertised as fully supported until tested.
 
 ### Optional future work
 
-- **Unified soundtrack across districts:** deferred; investigation found identical original playlist banks and a saved-preference-dependent track pool. District-specific restrictions are not yet established by the current traces.
-- **Custom soundtrack support:** deferred; not required for a faithful native port.
-- **Further visual enhancements:** investigate remaining dynamic object pop-in and world streaming only where useful.
-- **Installation utility:** improve the existing graphical installer, simplify game extraction and local setup, and validate installation on clean PCs.
+- **Alternative graphics backends:** Direct3D 11 first for investigation, with Vulkan, Direct3D 12 and optional legacy Direct3D 9 later. None is implemented; OpenGL remains the reference.
+- **Remaining world/object pop-in:** investigate dynamic object visibility and streaming limits where useful.
+- **Unified soundtrack across districts and custom music:** deferred; original playlist banks observed to be identical and track availability depends on saved preferences. District-specific restrictions are not established.
+- **Modding/resource overrides:** investigate loose-file overrides with fallback to original packed resource loading; not implemented.
+- **Additional AA methods:** optional research only; FXAA and SMAA are sufficient for the current milestone.
 
-These are optional future improvements, not requirements for the next release. Photo mode and free camera are not planned; the focus is on preserving the original console feature set.
+Photo mode and free camera are not planned. Preserve the original console feature set before introducing further enhancements. Priorities may change with testing; no fixed release date is promised.
 
 ## Performance
 
-Owner testing on an Intel Core i5-12500H, RTX 4060 Laptop GPU and 64 GB RAM has progressed from roughly 40 FPS to near 60 FPS in lighter gameplay.
+Owner hardware: Intel Core i5-12500H, RTX 4060 Laptop GPU and 64 GB RAM. Early gameplay throughput was approximately 40 FPS; later optimization reached near 60 FPS in lighter scenes.
 
-| Test or milestone | Reported / estimated FPS |
-| --- | ---: |
-| Initial gameplay, 1× (640 × 528) | 42.8 |
-| Initial gameplay, 2× (1280 × 1056) | 40.2 |
-| GX parser cache, 2× | 54.70 |
-| GX records with diagnostic profiling disabled, 2× | 56.61 |
-| Free-roam screenshot (December 4, 2026) | 59.9 (instantaneous counter) |
+The latest four-scale comparison used 1920 × 1080 output, VSync off, 16× AF, trilinear, FXAA, corrected motion blur and 2× scenery/traffic. Each sample covers approximately 77–84 seconds of selected post-initialization gameplay.
 
-These are owner-reported observations and selected manually played sessions, not synchronized replay benchmarks. The final screenshot does not establish a sustained average, internal resolution or minimum hardware requirements. WiiKit's counter tracks XFB-copy events, not independently verified unique displayed frames. Sustained 60 FPS across the game remains a target.
+| EFB scale | Internal framebuffer | XFB copies/s | Changed presentations/s |
+| --- | --- | ---: | ---: |
+| 1× | 640 × 528 | 55.29 | 51.47 |
+| 2× | 1280 × 1056 | 56.54 | 51.93 |
+| 3× | 1920 × 1584 | 56.25 | 52.16 |
+| 4× | 2560 × 2112 | 54.63 | 50.74 |
+
+On this system, reducing resolution or raising the queue from one to two frames did not yield a clear throughput improvement. These are manually played samples, not deterministic replays. XFB copies and changed framebuffer generations are proxies, not independent measurements of display FPS. Approximately 60 swaps/s included repeated presentations.
+
+The opt-in compact EFB readback transfers at most 76,800 bytes instead of 2,703,360 per initial snapshot (97.16% less), retaining the full GPU snapshot for exact fallback. At least 2,160 captures matched the original readback on the owner's NVIDIA system. In a separate verification-off gameplay run, mean readback wait fell from 2.342 to 2.025 ms; overall XFB throughput was essentially unchanged (56.22 vs 56.16/s), while frequent-readback intervals improved from 53.96 to 55.48/s. Different workloads prevent attributing a causal FPS gain. The fallback expansion is covered by local tests but was not exercised in owner gameplay.
+
+The SMAA smoke test confirms correct activation and visible gameplay, not a controlled comparison of AA performance. Consistent 60 FPS, frame pacing and lower-end hardware support remain targets, not claims.
+
+See [renderer profiling](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_RENDERER_PERF.md), [graphics research](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_PC_GRAPHICS_RESEARCH.md) and [input research](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_PC_INPUT.md) for measurements and verification limits.
 
 ## Development and technical documentation
 
@@ -140,6 +160,8 @@ Do not upload original game data, game-derived executables, generated code, full
 This is an unofficial fan research project, not affiliated with Electronic Arts, Nintendo or the original developers. All original game rights belong to their respective owners.
 
 Public downloads contain independently authored tools, replacement artwork and documentation, not original game executables, extracted assets, generated game-derived C++ or compiled game binaries. Owners must supply their own legally obtained game data. No new project-wide license is granted by this README; upstream components retain their respective licenses.
+
+SMAA uses the [MIT-licensed reference implementation](https://github.com/iryoku/smaa), with its upstream copyright and license retained.
 
 Thanks to the [WiiKit](https://github.com/vs-sr-dev/wiikit), [NWiiRecomp](https://github.com/NWiiRecomp/NWiiRecomp) and [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) developers, the wider reverse-engineering community, and everyone testing the port.
 
