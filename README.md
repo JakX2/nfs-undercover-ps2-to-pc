@@ -49,7 +49,8 @@ Faithful original behavior is the baseline. Optional PC enhancements should pres
 | Graphical local-build installer | Owner installation successful; clean-PC compatibility pending |
 | Full career progression, saves, police pursuits and customization | Broader validation required |
 | Independent multiplayer controllers and original split-screen modes | Not yet qualified |
-| Photo mode, enhanced vehicle detail and unified soundtrack | Research / planned |
+| Enhanced vehicle detail and extended scenery/traffic distance | Implemented and owner-tested on the development branch; not in Alpha 0.1 |
+| Corrected motion blur coverage | Owner-verified at 16:9 on the development branch; permanent settings integration pending |
 | Public download | [Alpha 0.1 pre-alpha test](https://github.com/JakX2/nfs-undercover-ps2-to-pc/releases/tag/v0.1.0-prealpha.1) |
 
 Working racing and frontend execution do not establish that every game mode, translated instruction or resource path is supported.
@@ -62,29 +63,31 @@ The current roadmap focuses on the next development milestone. Priorities are su
 
 | Feature | Status |
 | --- | --- |
-| Unified High Quality preset | Partially implemented |
-| Extended world draw distance | Pending |
-| Extended vehicle draw distance | Pending |
-| Unified soundtrack across districts | Planned |
-| Custom soundtrack support | Planned |
-| GX rendering stability | Needs improvement |
-| Performance optimization | Ongoing |
-| Widescreen improvements | Partially implemented |
-| Fix stray `MISSING STRING` text during main-menu song changes | Fixed; owner Windows test passed on development branch |
-| Controller improvements | Partially implemented |
+| Unified High Quality preset | Nearly complete; consolidate existing enhancements into one selectable preset |
+| Extended world draw distance | Implemented and owner Windows tested; up to 2× scenery distance |
+| Extended vehicle draw and spawn distance | Implemented and owner Windows tested; up to 2× civilian traffic spawn radius |
+| GX rendering stability | Active priority; remaining rendering issues and regression testing |
+| Performance optimization | Ongoing; consistent 60 FPS remains a target |
+| Widescreen improvements | Complete for the current 16:9 milestone; adjustable HUD and corrected motion blur coverage verified in owner testing |
+| Fix stray `MISSING STRING` text during song changes | Fixed in main menu, EA Trax and Career submenu; owner Windows tests passed on development branch |
+| Controller support and improvements | Active priority; existing mapping implemented, broader controller validation pending |
 | Porsche 911 GT2 livery selector in the launcher (original Wii / PS2-style) | Implemented; owner Windows test passed on development branch |
 | Debug car customization menu (F1 toggle) | Implemented; owner Windows test passed on development branch |
 
 The High Quality preset includes ongoing player, traffic, opponent and police vehicle detail restoration. Owner Windows tests have confirmed LOD_A body selection for eight traffic types and LOD_B body selection for six opponent types and the standard police cruiser in supported configurations. Complete fleet coverage, damage and customization compatibility, higher-detail wheels, visual fidelity and performance still need validation.
 
-Preserve original-quality settings and original gameplay behavior. Rendering stability and compatibility testing continue alongside new features.
+The 2× scenery and civilian traffic settings are verified in native Windows free roam. These changes do not increase every world-streaming or physics-object activation limit. The traffic rendering result is based on owner observations; an independent vehicle rendering cutoff has not been measured. Corrected motion blur extends the inset first pass to the viewport; permanent launcher/F1 mode integration remains pending. These improvements are on the development branch, not the public Alpha 0.1 download.
 
-### After the current priorities
+Preserve original-quality settings and original gameplay behavior. Prioritize controller support, rendering stability, performance and compatibility before adding further optional enhancements.
 
-- **Photo mode and free camera:** investigate the original camera and pause systems, camera controls, HUD hiding and screenshots.
+### Optional future work
+
+- **Unified soundtrack across districts:** deferred; investigation found identical original playlist banks and a saved-preference-dependent track pool. District-specific restrictions are not yet established by the current traces.
+- **Custom soundtrack support:** deferred; not required for a faithful native port.
+- **Further visual enhancements:** investigate remaining dynamic object pop-in and world streaming only where useful.
 - **Installation utility:** improve the existing graphical installer, simplify game extraction and local setup, and validate installation on clean PCs.
 
-These are subsequent development targets, not guaranteed features of the next release.
+These are optional future improvements, not requirements for the next release. Photo mode and free camera are not planned; the focus is on preserving the original console feature set.
 
 ## Performance
 
@@ -140,4 +143,4 @@ Public downloads contain independently authored tools, replacement artwork and d
 
 Thanks to the [WiiKit](https://github.com/vs-sr-dev/wiikit), [NWiiRecomp](https://github.com/NWiiRecomp/NWiiRecomp) and [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) developers, the wider reverse-engineering community, and everyone testing the port.
 
-*Roadmap updated December 5, 2026.*
+*Roadmap updated December 6, 2026.*
