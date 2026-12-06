@@ -44,3 +44,5 @@ include("${CMAKE_CURRENT_LIST_DIR}/pc_eatrax_trace.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/pc_scenery_distance.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/pc_traffic_spawn.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/pc_vignette.cmake")
