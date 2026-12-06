@@ -10,13 +10,15 @@
 
 namespace uc_blur_coverage {
 enum class Mode { original, trace, extend };
+// Corrected coverage is the normal PC mode. Explicit research values
+// retain the original behavior or read-only trace; unknown values fail closed.
+inline Mode parse_mode(const char* s) {
+    if(!s || std::strcmp(s,"extend")==0) return Mode::extend;
+    if(std::strcmp(s,"trace")==0) return Mode::trace;
+    return Mode::original;
+}
 inline Mode mode() {
-    static const Mode m=[] {
-        const char* s=std::getenv("UC_PC_BLUR_COVERAGE");
-        if(s && std::strcmp(s,"trace")==0) return Mode::trace;
-        if(s && std::strcmp(s,"extend")==0) return Mode::extend;
-        return Mode::original;
-    }();
+    static const Mode m=parse_mode(std::getenv("UC_PC_BLUR_COVERAGE"));
     return m;
 }
 // Report the selected mode and the first occurrence of each gate state.
