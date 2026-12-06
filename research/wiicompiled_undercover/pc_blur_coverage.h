@@ -19,6 +19,26 @@ inline Mode mode() {
     }();
     return m;
 }
+// Report the selected mode and the first occurrence of each gate state.
+inline void entry(uint32_t original,uint32_t selected) {
+    static const bool configured=[] {
+        const auto m=mode();
+        std::fprintf(stderr,"UC_BLUR_MODE mode=%s\n",m==Mode::extend?"extend":m==Mode::trace?"trace":"original");
+        return true;
+    }();
+    (void)configured;
+    if(mode()==Mode::original) return;
+    const unsigned bit=1u<<((original==2?2u:0u)|(selected==2?1u:0u));
+    static std::atomic<unsigned> seen{0};
+    if(!(seen.fetch_or(bit,std::memory_order_relaxed)&bit))
+        std::fprintf(stderr,"UC_BLUR_GATE original=%u selected=%u\n",unsigned(original),unsigned(selected));
+}
+inline void rejected(unsigned reason,uint32_t view,uint32_t effect,uint32_t detail=0) {
+    static std::atomic<unsigned> seen{0};
+    const unsigned bit=1u<<reason;
+    if(!(seen.fetch_or(bit,std::memory_order_relaxed)&bit))
+        std::fprintf(stderr,"UC_BLUR_REJECT reason=%u view=%08X effect=%u detail=%u\n",reason,unsigned(view),unsigned(effect),unsigned(detail));
+}
 inline bool ram(uint32_t p,uint32_t n) {
     return !(p&3u) && ((p>=0x80000000u && p<0x81800000u && n<=0x81800000u-p) ||
         (p>=0x90000000u && p<0x94000000u && n<=0x94000000u-p));
@@ -61,11 +81,15 @@ inline void report(uint32_t stage,uint32_t sub,Rect q,Rect t,uint32_t feedback,b
 template<class R,class W>
 inline Saved before(Mode m,uint32_t view,uint32_t poly,uint32_t effect,uint32_t stage,uint32_t sub,R read,W write) {
     Saved s;
-    if(m==Mode::original || effect!=103 || !ram(view,84) || !ram(poly,144) || read(view+8)!=1) return s;
+    if(m==Mode::original) return s;
+    if(effect!=103) { rejected(0,view,effect); return s; }
+    if(!ram(view,84) || !ram(poly,144)) { rejected(1,view,effect); return s; }
+    const uint32_t id=read(view+8);
+    if(id!=1) { rejected(2,view,effect,id); return s; }
     const uint32_t target=read(view+80);
-    if(!ram(target,40)) return s;
+    if(!ram(target,40)) { rejected(3,view,effect,target); return s; }
     const uint32_t x=read(target+12),y=read(target+16),w=read(target+20),h=read(target+24);
-    if(x>1024 || y>1024 || w>1024 || h>1024) return s;
+    if(x>1024 || y>1024 || w>1024 || h>1024) { rejected(4,view,effect); return s; }
     const Rect t{float(x),float(y),float(x+w),float(y+h)};
     std::array<float,8> v{};
     for(unsigned i=0;i<4;++i) for(unsigned j=0;j<2;++j) {
