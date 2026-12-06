@@ -52,19 +52,23 @@ static bool uc_efb_gather(std::vector<uint32_t>& colors,std::vector<uint32_t>& d
     glBindTextureUnit(8,efb_col); glBindTextureUnit(9,efb_dep);
     glBindSampler(8,0); glBindSampler(9,0);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,uc_efb_buffer);
+    const auto uc_gpu_start=uc_sync_active()?Clock::now():Clock::time_point{};
     uc_dispatch_compute((EFB_W+15)/16,(EFB_H+15)/16,1);
     uc_memory_barrier(GL_BUFFER_UPDATE_BARRIER_BIT);
     uc_get_buffer(uc_efb_buffer,0,words.size()*sizeof(uint32_t),words.data());
+    if(uc_sync_active()) uc_efb_gpu.add(uc_sync::elapsed(uc_gpu_start));
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,0);
     glBindTextureUnit(8,0); glBindTextureUnit(9,0); glUseProgram(GLuint(prev));
     // Preserve the reference framebuffer binding and pixel packing state.
     glBindFramebuffer(GL_READ_FRAMEBUFFER,efb_fbo); glPixelStorei(GL_PACK_ALIGNMENT,1);
     if(glGetError()!=GL_NO_ERROR) { uc_efb_enabled=false; rt_log("UC_EFB_GATHER GL error; using reference"); return false; }
+    const auto uc_convert_start=uc_sync_active()?Clock::now():Clock::time_point{};
     colors.resize(EFB_W*EFB_H); depth.resize(EFB_W*EFB_H);
     for(size_t i=0;i<colors.size();++i) {
         colors[i]=words[2*i];
         float z; std::memcpy(&z,&words[2*i+1],4);
         depth[i]=uint32_t(std::clamp(z,0.0f,1.0f)*16777215.0f);
     }
+    if(uc_sync_active()) uc_efb_convert.add(uc_sync::elapsed(uc_convert_start));
     return true;
 }
