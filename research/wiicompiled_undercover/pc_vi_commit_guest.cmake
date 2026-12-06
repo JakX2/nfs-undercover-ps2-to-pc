@@ -15,10 +15,14 @@ function(_uc_commit_replace var old new)
     set(${var} "${result}" PARENT_SCOPE)
 endfunction()
 # The upstream hardware lock serializes DI acknowledgement and retrace publication.
+# Compose with dsp_restart.cmake, which has already replaced the pinned hw.cpp.
 get_target_property(hw_sources wiikit_hw SOURCES)
 set(hw_original "${WIIKIT_RUNTIME}/hw.cpp")
-if(NOT hw_original IN_LIST hw_sources)
-    message(FATAL_ERROR "VI commit: unexpected hardware source layout")
+if(DEFINED _uc_hw_generated)
+    set(hw_original "${_uc_hw_generated}")
+endif()
+if(NOT hw_original IN_LIST hw_sources OR NOT EXISTS "${hw_original}")
+    message(FATAL_ERROR "VI commit: unexpected hardware source layout (expected ${hw_original}; target sources: ${hw_sources})")
 endif()
 file(READ "${hw_original}" hw)
 _uc_commit_replace(hw [=[    vi[off / 2] = v;]=] [=[    uc_vi_commit::acknowledge(off,vi[off / 2],v);
