@@ -1,0 +1,15 @@
+#include "pc_sync_stats.h"
+uint64_t rec_total=0;
+uint32_t gx_efb_peek(uint32_t a){
+    static std::mutex mx;
+    static std::vector<uint32_t> argb, z;
+    static uint64_t at = UINT64_MAX;
+    std::lock_guard<std::mutex> l(mx);
+    if(at!=rec_total){
+        if (!video_efb_read(argb, z)) return 0;
+        at=rec_total;
+    }
+    uint32_t x=a>>2&0x3ff,y=a>>12&0x3ff;
+    if(x>=640||y>=528)return 0;
+    return (a & 0x400000u ? z : argb)[y * 640 + x];
+}
