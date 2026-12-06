@@ -53,10 +53,8 @@ function(uc_patch_traffic_spawn)
     set(injection [=[
     {
         static const double factor = [] {
-            const char* mode = std::getenv("UC_TRAFFIC_SPAWN_DISTANCE");
-            double value = 1.0;
-            if (mode && std::strcmp(mode, "1.25") == 0) value = 1.25;
-            if (mode && std::strcmp(mode, "1.5") == 0) value = 1.5;
+            const double value = uc_distance_override("UC_TRAFFIC_SPAWN_DISTANCE",
+                uc_pc_settings.traffic_spawn_distance, true);
             std::fprintf(stderr, "UC_TRAFFIC_SPAWN factor=%.2f\n", value);
             return value;
         }();
@@ -74,7 +72,7 @@ function(uc_patch_traffic_spawn)
     }]=])
     string(REPLACE "${anchor}" "${anchor}${injection}" patched "${fn}")
     string(REPLACE "${fn}" "${patched}" source "${source}")
-    string(PREPEND source "#include <cstdlib>\n#include <cstring>\n#include <cstdio>\n")
+    string(PREPEND source "#include \"pc_settings.h\"\n#include <cstdio>\n")
     set(output "${CMAKE_CURRENT_BINARY_DIR}/uc_pc_traffic_spawn.cpp")
     file(CONFIGURE OUTPUT "${output}" CONTENT "${source}" @ONLY)
     list(REMOVE_ITEM sources "${owner}")
@@ -83,4 +81,4 @@ function(uc_patch_traffic_spawn)
     target_include_directories(recomp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_LIST_DIR}")
 endfunction()
 uc_patch_traffic_spawn()
-message(STATUS "UC_PC_TRAFFIC_SPAWN: optional 1.25/1.5 civilian spawn-radius scaling")
+message(STATUS "UC_PC_TRAFFIC_SPAWN: optional 1.25/1.5/2/2.5 civilian spawn-radius scaling")
