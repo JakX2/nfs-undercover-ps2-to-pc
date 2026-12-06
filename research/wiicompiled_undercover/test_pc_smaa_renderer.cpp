@@ -6,7 +6,7 @@
 #include <unordered_map>
 using GLuint=unsigned;using GLint=int;
 constexpr unsigned GL_TEXTURE_MIN_FILTER=1,GL_TEXTURE_MAG_FILTER=2,GL_LINEAR=3,GL_TEXTURE_WRAP_S=4,GL_TEXTURE_WRAP_T=5,GL_CLAMP_TO_EDGE=6,GL_BLEND=7,GL_COLOR_LOGIC_OP=8,GL_DEPTH_TEST=9,GL_CULL_FACE=10,GL_TRIANGLES=11,GL_COLOR_ATTACHMENT0=12,GL_COLOR_BUFFER_BIT=13,GL_SCISSOR_TEST=14,GL_STENCIL_TEST=15,GL_FRAMEBUFFER_SRGB=16,GL_TEXTURE_2D=17,GL_RG8=18,GL_R8=19,GL_RGBA8=20,GL_RG=21,GL_RED=22,GL_UNSIGNED_BYTE=23,GL_UNPACK_ALIGNMENT=24,GL_FRAMEBUFFER=25,GL_FRAMEBUFFER_COMPLETE=26,GL_NO_ERROR=0;
-struct {bool smaa=false;} uc_pc_settings;
+struct {bool smaa=false;int brightness=100;} uc_pc_settings;
 const char* FULLSCREEN_VS="vertex",*uc_smaa_reference="// reference\n";
 const unsigned char areaTexBytes[160*560*2]{},searchTexBytes[64*16]{};
 GLuint copy_fbo=1,vao=2,empty_vao=3,next_id=10,framebuffer=0,active_vao=vao,program=0;
@@ -37,6 +37,7 @@ void glBindSampler(unsigned u,GLuint s){samplers.at(u)=s;}
 void glBindTextureUnit(unsigned u,GLuint t){bound.at(u)=t;}
 void glViewport(int x,int y,int w,int h){viewport={x,y,w,h};}
 void glUseProgram(GLuint p){program=p;}
+void glProgramUniform1i(GLuint p,GLint loc,int value){assert(p==program&&loc==15&&value==uc_pc_settings.brightness);}
 void glProgramUniform4i(GLuint p,GLint loc,int x,int y,int w,int h){assert(p==program&&loc==1);rect={x,y,w,h};}
 void glClearColor(float,float,float,float){}
 void glClear(unsigned){assert(framebuffer&&attachment[framebuffer]);++clears;}
