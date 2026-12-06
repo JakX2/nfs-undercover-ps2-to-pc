@@ -322,3 +322,7 @@ clang++ -std=c++17 -Wall -Wextra -Werror test_pc_fxaa.cpp -o /tmp/uc-fxaa-test
 cmake -DTEST_DIR=/tmp/uc-fxaa-hook -DCXX=clang++ -P test_pc_fxaa_hook.cmake
 ```
 Owner A/B: keep the current 3x scale, 16x AF, output resolution, vehicle and distance settings identical, choose off then fxaa with a restart. Confirm UC_FXAA requested=1 effective=1 and UC_FXAA applied source=... output=...; compare vehicle outlines, fences, signs and HUD, motion blur, menu appearance and FPS. If too soft, retain off or tune the filter only after comparison. Next consolidate quality presets and measure performance with matched settings.
+
+## 2026-12-06: Windows FXAA activation and gameplay validation
+
+Owner supplied a native Windows gameplay screenshot and runtime log after testing revision 20fb0ca. RTX 4060 Laptop GPU, OpenGL 4.5, swap interval 1, EFB scale 3 (1920x1584). UC_FXAA requested=1 effective=1 and UC_FXAA applied source=1920x1440 output=1920x1080 confirm successful initialization and presentation. UC_AF requested=16 effective=16.0 and first eligible application also logged. Scenery and traffic factors remain 2.00; corrected blur coverage still applies. Screenshot shows free roam with the rear-view mirror and HUD visible, no obvious presentation corruption. This establishes native activation and visible gameplay, not a controlled AA quality comparison or measured performance cost. Keep AA optional/off by default; no new renderer code or release artifact changed. Next consolidate graphics presets and profile frame throughput.
