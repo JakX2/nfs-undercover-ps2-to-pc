@@ -1,6 +1,6 @@
 # RX9E69: eMotionBlurEffect already returns 0 unless DrawSmear == 2.
 # Override only the loaded register, not the game's persistent global.
-option(UC_PC_BLUR_COVERAGE "Enable optional motion blur coverage experiment" OFF)
+option(UC_PC_BLUR_COVERAGE "Enable corrected motion blur coverage for PC host builds" ${UC_PC_HOST})
 if(UC_PC_BLUR_COVERAGE AND NOT UC_PC_HOST)
     message(FATAL_ERROR "UC_PC_BLUR_COVERAGE requires UC_PC_HOST")
 endif()
