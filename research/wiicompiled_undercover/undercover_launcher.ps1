@@ -136,6 +136,10 @@ Add-Choice 'antialiasing' 'Anti-aliasing (restart)' @('off','fxaa','smaa') 'off'
 Add-Choice 'texture_filtering' 'Texture filtering (restart)' @('original','trilinear') 'original' 610
 Add-Choice 'brightness' 'Brightness % (restart)' @('70','80','90','100','110','120','130','140','150') '100' 647
 Add-Choice 'control_device' 'Control scheme (restart)' @('Keyboard','Wii Classic Controller') 'keyboard' 684
+$controls['keyboard_preset'].Enabled = ([string]$controls['control_device'].SelectedItem -ceq 'Keyboard')
+$controls['control_device'].Add_SelectedIndexChanged({
+    $controls['keyboard_preset'].Enabled = ([string]$controls['control_device'].SelectedItem -ceq 'Keyboard')
+})
 $presetLabel = New-Object Windows.Forms.Label
 $presetLabel.Text = 'Graphics preset'
 $presetLabel.Location = New-Object Drawing.Point(18,22)
