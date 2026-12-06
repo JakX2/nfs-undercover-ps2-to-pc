@@ -13,7 +13,7 @@ int main() {
         text=n;
         auto p=get();assert(std::strcmp(p.data(),n)==0);
         assert(uc_song_overlay_context(p,false)==(text=="FeMainMenu.fng"));
-        assert(uc_song_overlay_context(p,true)==(text=="FeMainMenu.fng"||text=="FEJukebox.fng"));
+        assert(uc_song_overlay_context(p,true)==(text=="FeMainMenu.fng"||text=="FEJukebox.fng"||text=="FeMainMenu_Sub.fng"));
     }
     for (const std::string& n:{std::string(96,'a'),std::string("FeMainMenu.fng\n"),std::string("../x")}) {text=n;assert(get()[0]==0);}
     text="FeMainMenu.fng";
