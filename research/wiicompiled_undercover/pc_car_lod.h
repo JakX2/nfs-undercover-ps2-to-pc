@@ -33,6 +33,14 @@ inline Mode mode() {
     }();
     return value;
 }
+// The normal high-detail policy must not perform diagnostic model surveys.
+inline bool detail_trace_enabled(Mode m) {
+    static const bool enabled=[] {
+        const char* s=std::getenv("UC_PC_CAR_LOD_TRACE");
+        return s && std::strcmp(s,"1")==0;
+    }();
+    return m==Mode::trace || enabled;
+}
 inline bool ram(uint32_t a, uint32_t n) {
     return !(a & 3u) && ((a >= 0x80000000u && a < 0x81800000u && n <= 0x81800000u-a) ||
                          (a >= 0x90000000u && a < 0x94000000u && n <= 0x94000000u-a));
@@ -110,6 +118,7 @@ bool expand(Mode m, uint32_t ride, uint32_t info, Read read, Write write) {
     if (ai_a) write(ride+8,0); // Keep the alternate minimum at B.
     else if (ai || police) write(ride+8,1); // Alternate range already starts at B.
     else if (change) { const uint32_t min=traffic?traffic_min(m,type):0u; write(ride+8,min); write(ride+16,min); }
+    if (!detail_trace_enabled(m)) return change;
     // A busy frontend must not exhaust the traffic initialization log budget.
     static std::atomic<unsigned> logs[9]{};
     auto& count=logs[usage<8?usage:8];
@@ -525,7 +534,7 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
                         }
                     }
                 }
-                trace_traffic(car,ride,s.body,s.tire,read);
+                if (detail_trace_enabled(m)) trace_traffic(car,ride,s.body,s.tire,read);
                 return s;
             }
             s=traffic_select(car,body,tire,body_bucket,tire_bucket,force_body,force_tire,read,traffic_min(m,read(ride)));
@@ -549,11 +558,11 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
                 const uint32_t type=read(ride);
                 if (known_tire_a_hash(type)) {
                     s.tire=tire_a_known(car,ride,read);
-                    trace_known_tire(type,s.tire,ride,read);
+                    if (detail_trace_enabled(m)) trace_known_tire(type,s.tire,ride,read);
                 }
             }
         }
-        trace_traffic(car,ride,s.body,s.tire,read);
+        if (detail_trace_enabled(m)) trace_traffic(car,ride,s.body,s.tire,read);
         return s;
     }
     if (widened_ai_b(m,car,read) || widened_police_b(m,car,read)) return ai_b_select(car,read(ride),body,tire,body_bucket,force_body,force_tire,read);
@@ -565,6 +574,7 @@ template<class Read> Selection select(Mode m, uint32_t car, uint32_t body, uint3
     if (body!=0) return s; // original distance-based switch to B is retained
     const auto models=inspect(car,read);
     if (!models.valid || !models.b || models.missing || !models.different) s.body=1;
+    if (!detail_trace_enabled(m)) return s;
     static std::atomic<unsigned> logs{0};
     if (logs.load(std::memory_order_relaxed)<32 && logs.fetch_add(1,std::memory_order_relaxed)<32)
         std::fprintf(stderr,"UC_CAR_LOD render type=%u A=%u B=%u missing=%u different=%u valid=%u selected=%u\n",
