@@ -1,0 +1,89 @@
+#include "pc_sync_stats.h"
+#include <cassert>
+#include <cstdlib>
+#include <deque>
+#include <condition_variable>
+#include <stdexcept>
+#include <thread>
+#include <atomic>
+#include <vector>
+using Clock=std::chrono::steady_clock;
+using GLuint=unsigned;using GLint=int;
+constexpr int EFB_W=640,EFB_H=528;
+constexpr unsigned GL_CURRENT_PROGRAM=1,GL_SHADER_STORAGE_BUFFER=2,GL_BUFFER_UPDATE_BARRIER_BIT=3,GL_READ_FRAMEBUFFER=4,GL_PACK_ALIGNMENT=5,GL_NO_ERROR=0,GL_RGBA=6,GL_UNSIGNED_BYTE=7,GL_DEPTH_COMPONENT=8,GL_FLOAT=9;
+int S=2;bool opt_enabled=true;
+struct {bool enabled=true;} opt;
+struct Chunk {std::vector<uint8_t> data;int frames;bool readback=false;uint32_t copy=0;Clock::time_point uc_enqueued{}; };
+std::deque<Chunk> q;std::mutex qmx,rb_mx;std::condition_variable rb_cv;
+bool rb_ready=false;std::vector<uint32_t>*rb_argb,*rb_z;
+uc_sync::Duration uc_efb_gpu,uc_efb_convert;bool uc_sync_active(){return true;}
+template<class... T> void rt_log(const char*,T...){}
+[[noreturn]] void rt_die(const char* msg){throw std::runtime_error(msg);}
+std::vector<uint32_t> gpu(EFB_W*EFB_H*2);
+unsigned live=1,dispatches=0,reads=0;size_t bytes_read=0;
+bool corrupt_next=false,fail_capture=false;unsigned gl_error=0;
+GLuint efb_col=1,efb_dep=2,efb_fbo=3;
+static uint32_t color_at(unsigned x,unsigned y,unsigned frame){return 0xff000000u|((frame&255)<<16)|((y&255)<<8)|(x&255);}
+static float z_at(unsigned x,unsigned y,unsigned frame){return float((x+y+frame)%1024)/1023.0f;}
+void uc_dispatch_compute(unsigned,unsigned,unsigned){++dispatches;for(unsigned y=0;y<EFB_H;++y)for(unsigned x=0;x<EFB_W;++x){size_t i=(size_t(y)*EFB_W+x)*2;gpu[i]=color_at(x,y,live);float z=z_at(x,y,live);std::memcpy(&gpu[i+1],&z,4);}}
+void uc_memory_barrier(unsigned){}
+void uc_get_buffer(unsigned,size_t off,size_t bytes,void* dest){++reads;bytes_read+=bytes;assert(off+bytes<=gpu.size()*4);std::memcpy(dest,gpu.data()+off/4,bytes);if(corrupt_next){static_cast<uint32_t*>(dest)[0]^=1;corrupt_next=false;}if(fail_capture){gl_error=1;fail_capture=false;}}
+void uc_get_integer(unsigned,GLint* p){*p=17;}
+void glUseProgram(GLuint){}void glProgramUniform1i(GLuint,int,int){}void glBindTextureUnit(unsigned,GLuint){}void glBindSampler(unsigned,GLuint){}void glBindBufferBase(unsigned,unsigned,GLuint){}void glBindFramebuffer(unsigned,GLuint){}void glPixelStorei(unsigned,int){}
+unsigned glGetError(){unsigned e=gl_error;gl_error=0;return e;}
+void glReadPixels(int,int,int w,int h,unsigned fmt,unsigned,void* dest){for(int y=0;y<h;++y)for(int x=0;x<w;++x){size_t i=size_t(y)*w+x;if(fmt==GL_RGBA){auto v=color_at(x/S,y/S,live);auto* p=static_cast<uint8_t*>(dest)+4*i;p[0]=v>>16;p[1]=v>>8;p[2]=v;p[3]=v>>24;}else static_cast<float*>(dest)[i]=z_at(x/S,y/S,live);}}
+#include "efb_gather.h"
+void efb_readback() {
+    std::lock_guard<std::mutex> l(rb_mx);
+    rb_argb->resize(EFB_W*EFB_H);rb_z->resize(EFB_W*EFB_H);
+    for(unsigned y=0;y<EFB_H;++y)for(unsigned x=0;x<EFB_W;++x){size_t i=size_t(y)*EFB_W+x;(*rb_argb)[i]=color_at(x,y,live);(*rb_z)[i]=uc_efb::depth_word(z_at(x,y,live));}
+    rb_ready=true;rb_cv.notify_all();
+}
+bool video_efb_read(std::vector<uint32_t>& argb, std::vector<uint32_t>& z) {
+    if(!opt.enabled)return false;
+    std::unique_lock<std::mutex> l(rb_mx);
+    rb_argb=&argb;
+    rb_z = &z;
+    rb_ready = false;
+    {std::lock_guard<std::mutex> ql(qmx);
+        q.push_back(Chunk{{}, 0, true});
+    }
+    while(!rb_ready)rb_cv.wait(l);
+    return true;
+}
+bool video_copy_read(int){return false;}
+void copy_readback(unsigned){}
+void process(Chunk c){if (c.copy) copy_readback(c.copy); else efb_readback();}
+// GX hook fixture is transformed independently and included after the renderer.
+#include "gx_fixture.inc"
+static uint32_t peek(unsigned x,unsigned y,bool depth){return (depth?0x400000u:0)|(y<<12)|(x<<2);}
+static uint32_t request(uint32_t a,bool expect_queue){
+    std::atomic<bool> done=false;uint32_t v=0;
+    std::thread t([&]{v=gx_efb_peek(a);done=true;});
+    unsigned serviced=0;
+    while(!done){Chunk c;bool found=false;{std::lock_guard<std::mutex> l(qmx);if(!q.empty()){c=q.front();q.pop_front();found=true;}}if(found){process(c);++serviced;}else std::this_thread::yield();}
+    t.join();assert(serviced==unsigned(expect_queue));return v;
+}
+int main(){
+    const bool active=uc_compact_requested&&!uc_efb_verify;
+    ++rec_total;
+    assert(request(peek(23,100,true),true)==uc_efb::depth_word(z_at(23,100,1)));
+    assert(dispatches==unsigned(active));
+    assert(bytes_read==(active?76800u:0u));
+    live=2; // The live EFB changes but the current cached generation remains identical.
+    assert(request(peek(24,93,true),false)==uc_efb::depth_word(z_at(24,93,1)));
+    assert(request(peek(0,107,false),false)==color_at(0,107,1));
+    assert(request(peek(639,108,false),active)==color_at(639,108,1));
+    assert(dispatches==unsigned(active));
+    assert(bytes_read==(active?76800u+2703360u:0u));
+    assert(request(peek(1,527,true),false)==uc_efb::depth_word(z_at(1,527,1)));
+    ++rec_total;assert(request(peek(0,0,true),true)==uc_efb::depth_word(z_at(0,0,2)));
+    assert(dispatches==2u*unsigned(active));
+    assert(request(peek(640,0,true),false)==0);
+    live=3;++rec_total;assert(request(peek(1,5,false),true)==color_at(1,5,3));
+    assert(dispatches==2u*unsigned(active));
+    if(active && uc_compact_verify){corrupt_next=true;live=4;++rec_total;assert(request(peek(5,527,true),true)==uc_efb::depth_word(z_at(5,527,4)));assert(uc_compact_disabled&&!uc_efb_enabled);assert(request(peek(0,0,false),false)==color_at(0,0,4));}
+    else if(active){fail_capture=true;live=4;++rec_total;assert(request(peek(5,527,true),true)==uc_efb::depth_word(z_at(5,527,4)));assert(uc_compact_disabled);assert(request(peek(0,0,false),false)==color_at(0,0,4));}
+    // Lost-generation expansion must not substitute a newer live EFB.
+    if(active){uc_efb::Slice bad=uc_efb::around(2,999);bool rejected=false;try{uc_compact_expand(&bad);}catch(const std::runtime_error&){rejected=true;}assert(rejected);}
+}
