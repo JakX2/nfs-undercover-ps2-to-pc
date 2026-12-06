@@ -1,0 +1,87 @@
+#include "pc_sync_stats.h"
+#include <cassert>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <vector>
+#include <unordered_map>
+#include <atomic>
+#include <cmath>
+using Clock=std::chrono::steady_clock;
+using GLuint=unsigned;
+bool profile=true,g_vperf_on=true;
+bool uc_sync_active(){return profile;}
+uc_sync::Selection uc_vi_selection;
+struct Tex { GLuint name=0; int w=0,h=0,levels=0; uint64_t uc_generation=0; };
+struct Chunk {std::vector<uint8_t> data;int frames;bool readback=false;Clock::time_point uc_enqueued{};};
+std::deque<Chunk> q;std::mutex qmx;
+std::unordered_map<uint32_t,Tex> xfbs;
+std::atomic<uint32_t> xfb_addr{1},retraces{0};
+uint32_t seen=0;uint64_t frames_then=0;
+struct {uint64_t frames=0;} cnt;
+bool swap_ok=true;int win=0;std::vector<int> events;
+void rt_log(const char*,...){}
+bool SDL_GL_SwapWindow(int){events.push_back(3);return swap_ok;}
+void copy(unsigned address){auto& t=xfbs[address];t.name=address;t.w=640;t.h=480;
+        ++cnt.frames;
+        t.uc_generation=cnt.frames; // also used by optional SMAA intermediate cache
+}
+void present(){
+    uint64_t uc_present_generation=0;
+    auto it = xfbs.find(xfb_addr.load());
+    if(it!=xfbs.end()){
+        const auto& t=it->second;int dw=640,dh=480;
+        if(g_vperf_on && t.name && t.w>0 && t.h>0 && dw>0 && dh>0)
+            uc_present_generation=t.uc_generation;
+    }
+    const bool uc_swap_ok=SDL_GL_SwapWindow(win);
+    (void)uc_swap_ok;(void)uc_present_generation;
+}
+void submit(std::vector<uint8_t> rec,int frames){
+    q.push_back(Chunk{std::move(rec), frames});
+}
+void warm_start(){}
+void start(){
+    warm_start();
+
+    auto t0 = Clock::now(), t_title = t0;
+    (void)t_title;
+}
+void tick(){bool busy=false;
+        for(int k=0;k<16;++k){Chunk c;{
+                std::lock_guard<std::mutex> lk(qmx);
+                if (q.empty()) break;
+                c = std::move(q.front());
+                q.pop_front();
+            }
+            if(c.readback){events.push_back(2);
+                busy = true; continue;
+            }
+            auto te = Clock::now();
+            (void)te;events.push_back(1);copy(c.data[0]);
+            busy=true;if(retraces.load()!=seen)break;
+        }
+        uint32_t r=retraces.load();if(r!=seen){seen=r;present();busy=true;}(void)busy;
+}
+void report(){double s=1;(void)s;
+            frames_then = cnt.frames;
+}
+int main(){start();copy(1);present();events.clear();
+    // Pending retrace and a repeated target: execute FIFO head to produce new data.
+    submit({1},1);++retraces;tick();assert((events==std::vector<int>{1,3}));
+    assert(q.empty());events.clear();copy(1);submit({2},1);++retraces;tick();
+    const bool enabled=uc_vi_ready_first;
+    if(enabled){assert((events==std::vector<int>{3})&&q.size()==1);tick();assert((events==std::vector<int>{3,1}));}
+    else assert((events==std::vector<int>{1,3}));
+    events.clear();copy(1);q.push_back(Chunk{{},0,true});++retraces;tick();
+    if(enabled){assert((events==std::vector<int>{3})&&q.size()==1);tick();assert((events==std::vector<int>{3,2}));}
+    else assert((events==std::vector<int>{2,3}));
+    events.clear();xfb_addr=9;submit({9},1);++retraces;tick();assert((events==std::vector<int>{1,3}));
+    events.clear();copy(9);swap_ok=false;++retraces;tick();assert(uc_vi_state.previous_generation!=xfbs[9].uc_generation);swap_ok=true;
+    // No profiling: correctness still tracks last successful image when enabled.
+    profile=g_vperf_on=false;submit({2},1);++retraces;tick();
+    if(enabled){assert(q.size()==1&&uc_vi_state.previous_generation==xfbs[9].uc_generation);tick();}
+    assert(q.empty());auto c=uc_vi_state.take();assert(c.early_normal==unsigned(enabled)&&c.early_readback==unsigned(enabled));
+    assert(c.readback_pending==unsigned(!enabled));assert(c.queue_n==3&&c.selected_n==6);
+    report();assert(frames_then==cnt.frames);
+}
