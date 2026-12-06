@@ -4,6 +4,13 @@
 #include <unordered_map>
 using namespace uc_blur_coverage;
 int main() {
+    assert(parse_mode(nullptr)==Mode::extend);
+    assert(parse_mode("extend")==Mode::extend);
+    assert(parse_mode("trace")==Mode::trace);
+    assert(parse_mode("original")==Mode::original);
+    assert(parse_mode("")==Mode::original);
+    assert(parse_mode("invalid")==Mode::original);
+    assert(mode()==parse_mode(std::getenv("UC_PC_BLUR_COVERAGE")));
     Rect out{};
     const Rect t{0,0,640,480};
     assert(expand({8,9,632,471},t,out));
