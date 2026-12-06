@@ -14,7 +14,7 @@ if(UC_PC_HOST)
     _uc_fxaa_replace([=[GLuint copy_prog;]=] [=[GLuint copy_prog;
 GLuint uc_fxaa_program=0, uc_fxaa_sampler=0;
 GLint uc_fxaa_rect=-1;]=])
-    _uc_fxaa_replace([=[    copy_prog = link(FULLSCREEN_VS, COPY_FS);]=] [=[    if(uc_pc_settings.fxaa) {
+    _uc_fxaa_replace([=[    copy_prog = link(FULLSCREEN_VS, COPY_FS);]=] [=[    if(uc_pc_settings.fxaa || uc_pc_settings.brightness!=100) {
         uc_fxaa_program=link(FULLSCREEN_VS,uc_fxaa::fragment);
         if(uc_fxaa_program) {
             uc_fxaa_rect=glGetUniformLocation(uc_fxaa_program,"output_rect");
@@ -30,7 +30,8 @@ GLint uc_fxaa_rect=-1;]=])
         }
     }
     rt_log("UC_FXAA requested=%d effective=%d",int(uc_pc_settings.fxaa),
-        int(uc_fxaa_program && uc_fxaa_sampler && uc_fxaa_rect>=0));
+        int(uc_pc_settings.fxaa && uc_fxaa_program && uc_fxaa_sampler && uc_fxaa_rect>=0));
+    rt_log("UC_BRIGHTNESS percent=%d",uc_pc_settings.brightness);
     copy_prog = link(FULLSCREEN_VS, COPY_FS);]=])
     _uc_fxaa_replace([=[        glNamedFramebufferTexture(copy_fbo, GL_COLOR_ATTACHMENT0, t.name, 0);
         glBlitNamedFramebuffer(copy_fbo, 0, 0, 0, t.w, t.h, dx, dy + dh, dx + dw, dy,   // top row first
@@ -42,6 +43,8 @@ GLint uc_fxaa_rect=-1;]=])
             glDisable(GL_CULL_FACE);
             glUseProgram(uc_fxaa_program);
             glProgramUniform4i(uc_fxaa_program,uc_fxaa_rect,dx,dy,dw,dh);
+            glProgramUniform1i(uc_fxaa_program,15,uc_pc_settings.brightness);
+            glProgramUniform1i(uc_fxaa_program,16,int(!uc_pc_settings.fxaa));
             glBindTextureUnit(0,t.name);
             glBindSampler(0,uc_fxaa_sampler);
             glBindVertexArray(empty_vao);
@@ -51,7 +54,8 @@ GLint uc_fxaa_rect=-1;]=])
             static bool logged=false;
             if(!logged) {
                 logged=true;
-                rt_log("UC_FXAA applied source=%dx%d output=%dx%d",t.w,t.h,dw,dh);
+                if(uc_pc_settings.fxaa) rt_log("UC_FXAA applied source=%dx%d output=%dx%d",t.w,t.h,dw,dh);
+                else rt_log("UC_BRIGHTNESS applied percent=%d",uc_pc_settings.brightness);
             }
         } else {
             glNamedFramebufferTexture(copy_fbo, GL_COLOR_ATTACHMENT0, t.name, 0);
