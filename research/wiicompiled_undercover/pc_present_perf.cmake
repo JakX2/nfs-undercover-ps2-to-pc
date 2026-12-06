@@ -1,0 +1,31 @@
+# Reporting only; no extra GL synchronization or change to frame pacing.
+function(_uc_present_replace old new)
+    string(FIND "${_uc_video}" "${old}" first)
+    string(FIND "${_uc_video}" "${old}" last REVERSE)
+    if(first LESS 0 OR NOT first EQUAL last)
+        message(FATAL_ERROR "Presentation statistics anchor mismatch: ${old}")
+    endif()
+    string(REPLACE "${old}" "${new}" result "${_uc_video}")
+    set(_uc_video "${result}" PARENT_SCOPE)
+endfunction()
+_uc_present_replace([=[#include "renderer_shader_key.h"]=] [=[#include "renderer_shader_key.h"
+#include "pc_present_stats.h"]=])
+_uc_present_replace([=[struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0; };]=] [=[struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0; uint64_t uc_generation=0; };
+UcPresentStats uc_present_stats;]=])
+_uc_present_replace([=[        ++cnt.frames;]=] [=[        ++cnt.frames;
+        if(g_vperf_on) t.uc_generation=cnt.frames;]=])
+_uc_present_replace([=[    ++cnt.presents;]=] [=[    ++cnt.presents;
+    uint64_t uc_present_generation=0;]=])
+_uc_present_replace([=[        int dw = (int)std::lround(r.w), dh = (int)std::lround(r.h);]=] [=[        int dw = (int)std::lround(r.w), dh = (int)std::lround(r.h);
+        if(g_vperf_on && t.name && t.w>0 && t.h>0 && dw>0 && dh>0)
+            uc_present_generation=t.uc_generation;]=])
+_uc_present_replace([=[    SDL_GL_SwapWindow(win);]=] [=[    const bool uc_swap_ok=SDL_GL_SwapWindow(win);
+    if(g_vperf_on) uc_present_stats.record(uc_swap_ok,uc_present_generation);]=])
+_uc_present_replace([=[            frames_then = cnt.frames;]=] [=[            if(g_vperf_on) {
+                const auto p=uc_present_stats.take();
+                rt_log("UC_PRESENT_PERF interval_ms=%.3f xfb_copies=%llu swaps=%llu changed=%llu repeats=%llu empty=%llu failed=%llu",
+                    1000.0*s,(unsigned long long)(cnt.frames-frames_then),
+                    (unsigned long long)p.swaps,(unsigned long long)p.changed,(unsigned long long)p.repeats,
+                    (unsigned long long)p.empty,(unsigned long long)p.failed);
+            }
+            frames_then = cnt.frames;]=])
