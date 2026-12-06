@@ -50,6 +50,8 @@ if(UC_PC_HOST)
     # Inline assignment keeps the original instruction comment on the same line.
     string(REPLACE "${_uc_fx_load}" "${_uc_fx_load} c.r[0] = uc_pc_smear_mode(c.r[0]);" _uc_fx_patched "${_uc_fx_fn}")
     if(UC_PC_BLUR_COVERAGE)
+        set(_uc_blur_gate "${_uc_fx_load} c.r[0] = uc_pc_smear_mode(c.r[0]);")
+        string(REPLACE "${_uc_blur_gate}" "${_uc_fx_load} { const uint32_t original_smear=c.r[0]; c.r[0]=uc_pc_smear_mode(original_smear); uc_blur_coverage::entry(original_smear,c.r[0]); }" _uc_fx_patched "${_uc_fx_patched}")
         set(_uc_blur_call [=[    c.lr = 0x80172170u; f_8016D5D4(c);]=])
         string(FIND "${_uc_fx_patched}" "${_uc_blur_call}" _uc_blur_first)
         string(FIND "${_uc_fx_patched}" "${_uc_blur_call}" _uc_blur_last REVERSE)
