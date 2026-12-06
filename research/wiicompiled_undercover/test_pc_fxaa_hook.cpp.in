@@ -1,0 +1,40 @@
+#include "pc_settings.h"
+#include <cassert>
+using GLuint=unsigned; using GLint=int;
+GLuint copy_prog;
+GLuint copy_fbo=1,vao=2,empty_vao=3;
+const char* FULLSCREEN_VS="vertex"; const char* COPY_FS="copy";
+constexpr unsigned GL_TEXTURE_MIN_FILTER=1, GL_TEXTURE_MAG_FILTER=2, GL_LINEAR=3, GL_TEXTURE_WRAP_S=4, GL_TEXTURE_WRAP_T=5,GL_CLAMP_TO_EDGE=6, GL_BLEND=7,GL_COLOR_LOGIC_OP=8,GL_DEPTH_TEST=9,GL_CULL_FACE=10,GL_TRIANGLES=11,GL_COLOR_ATTACHMENT0=12,GL_COLOR_BUFFER_BIT=13;
+int linked=0, draws=0, blits=0, bound_vao=vao, bound_sampler=0, parameter_calls=0;
+bool fail_link=false, fail_uniform=false, fail_sampler=false;
+GLuint link(const char*,const char* s){++linked;return s==COPY_FS?1:fail_link?0:4;}
+GLint glGetUniformLocation(GLuint,const char*){return fail_uniform?-1:2;}
+void glCreateSamplers(int,GLuint* s){*s=fail_sampler?0:5;}
+void glSamplerParameteri(GLuint,unsigned,unsigned){++parameter_calls;}
+void glViewport(int x,int y,int w,int h){assert(x==10&&y==20&&w==100&&h==60);}
+void glDisable(unsigned){}
+void glUseProgram(GLuint p){assert(p==4);}
+void glProgramUniform4i(GLuint p,GLint loc,int x,int y,int w,int h){assert(p==4&&loc==2&&x==10&&y==20&&w==100&&h==60);}
+void glBindTextureUnit(unsigned unit,GLuint n){assert(unit==0&&n==6);}
+void glBindSampler(unsigned unit,GLuint s){assert(unit==0);bound_sampler=s;}
+void glBindVertexArray(GLuint a){bound_vao=a;}
+void glDrawArrays(unsigned mode,int first,int count){assert(mode==GL_TRIANGLES&&first==0&&count==3&&bound_vao==int(empty_vao)&&bound_sampler==5);++draws;}
+void glNamedFramebufferTexture(GLuint,unsigned,GLuint,int){}
+void glBlitNamedFramebuffer(GLuint,GLuint,int,int,int,int,int,int,int,int,unsigned,unsigned){++blits;}
+template<class... T> void rt_log(const char*,T...){}
+void setup(){
+    copy_prog = link(FULLSCREEN_VS, COPY_FS);
+}
+void present(){
+    struct {GLuint name;int w,h;} t{6,64,64}; int dx=10,dy=20,dw=100,dh=60;
+        glNamedFramebufferTexture(copy_fbo, GL_COLOR_ATTACHMENT0, t.name, 0);
+        glBlitNamedFramebuffer(copy_fbo, 0, 0, 0, t.w, t.h, dx, dy + dh, dx + dw, dy,   // top row first
+                               GL_COLOR_BUFFER_BIT, GL_LINEAR);
+}
+int main(){
+    setup();present();assert(linked==1&&draws==0&&blits==1&&parameter_calls==0);
+    uc_pc_settings.fxaa=true;fail_link=true;setup();present();assert(draws==0&&blits==2);
+    fail_link=false;fail_uniform=true;setup();present();assert(draws==0&&blits==3);
+    fail_uniform=false;fail_sampler=true;setup();present();assert(draws==0&&blits==4);
+    fail_sampler=false;setup();present();assert(draws==1&&blits==4&&parameter_calls==4&&bound_vao==int(vao)&&bound_sampler==0);
+}
