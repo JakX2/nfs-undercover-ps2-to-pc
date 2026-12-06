@@ -67,11 +67,12 @@ def render_tests(work,reference):
     for k,v in [(0x2801,0x2601),(0x2800,0x2601),(0x2802,0x812F),(0x2803,0x812F)]:par(samp,k,v)
     for u in range(3):gl('glBindSampler',None,U,U)(u,samp)
     clearcolor=gl('glClearColor',None,F,F,F,F);clear=gl('glClear',None,U);bind=gl('glBindFramebuffer',None,U,U)
-    def render(image):
+    def render(image, reuse=False):
      upload(src,0,0,0,64,64,0x1908,0x1401,image.ctypes.data)
-     att(fbo,0x8CE0,color,0);gl('glBlitNamedFramebuffer',None,U,U,I,I,I,I,I,I,I,I,U,U)(copy,fbo,0,0,64,64,0,0,64,64,0x4000,0x2601)
+     if not reuse: att(fbo,0x8CE0,color,0);gl('glBlitNamedFramebuffer',None,U,U,I,I,I,I,I,I,I,I,U,U)(copy,fbo,0,0,64,64,0,0,64,64,0x4000,0x2601)
      bind(0x8D40,0);clearcolor(0,0,0,1);clear(0x4000)
      for i,(target,inputs) in enumerate([(edges,[color,0,0]),(weights,[edges,area,search]),(None,[color,weights,0])]):
+      if reuse and i<2: continue
       if target:
        bind(0x8D40,fbo);att(fbo,0x8CE0,target,0);assert gl('glCheckNamedFramebufferStatus',U,U,U)(fbo,0x8D40)==0x8CD5;clearcolor(0,0,0,0);clear(0x4000);x=y=0
       else:bind(0x8D40,0);x=y=8
@@ -91,6 +92,15 @@ def render_tests(work,reference):
      assert np.max(np.abs(b[:,:,:3].astype(np.int32)-expected))<=1
      a[:32]=(0,0,0,255);a[32:]=(255,255,255,255);assert np.array_equal(a,render(a))
     print('SMAA brightness pass at 70,100,150')
+
+    # Retain exactly the resampled color and blend weights, then redraw
+    # the final window buffer rather than assuming it survived a swap.
+    y,x=np.indices((64,64));a[:,:,:3]=np.where((2*x>y+24)[:,:,None],255,20)
+    for level in (70,100,150):
+     gl('glProgramUniform1i',None,U,I,I)(programs[2],15,level)
+     full=render(a);repeat=render(a,True)
+     assert np.array_equal(full,repeat)
+    print('SMAA retained intermediates pixel-identical for all three brightness levels')
 
 if __name__=="__main__":
     main()
