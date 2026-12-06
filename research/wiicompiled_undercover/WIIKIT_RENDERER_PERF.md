@@ -55,3 +55,27 @@ Selection: match complete perf, UC_RENDER_PERF and UC_PRESENT_PERF intervals aft
 | Zero-readback intervals copies/s | 58.09 | 58.74 | 57.86 | 58.39 |
 
 No failed swaps in complete records, no copy-to-RAM readback requests in selected intervals. Presentation accounting and matching XFB counts reconcile for all selected records. At 2x vs 4x, 4x pixel count and only 3.4% lower copy throughput. At 3x about 0.5% lower throughput than 2x. Scene and thermal variation not controlled, so no evidence that 2x is intrinsically faster than 1x. EFB readback cost is a meaningful candidate, but synchronous readback timing includes queued GPU work and cannot be treated as exclusively transfer overhead. Other CPU/renderer work overlaps; do not sum these times into a critical path. No-readback intervals can still fall short of 60. Changed generations are not monitor-level displayed FPS; approximately 60 swaps/s with fewer changed generations warrants producer/VI scheduling investigation. Existing window title copy counter is misleading during movie bursts. Do not remove pacing or skip readbacks to improve counters. Next isolate one factor at a time (queue depth 1 vs 2, graphics options held fixed; EFB request and wait breakdown, producer/VI cadence; texture hash and generated CPU sampling). Use an external presentation capture for independent frame pacing evidence. No new code or public Alpha changes.
+
+## 2026-12-06: 3x EFB queue-depth follow-up
+
+Owner supplied a follow-up log for the requested 3x, two queued frames configuration. The log confirms 1920x1584 EFB, 1920x1080 output, swap interval 0, 16x AF, FXAA, trilinear, 2x scenery/traffic and enabled corrected blur; queue depth itself is not printed, so the comparison uses the owner-described setting. Same post-traffic-init selection as above (discard first five complete matched intervals, exclude incomplete final report).
+
+| Metric | 3x queue 1 | 3x queue 2 |
+|---|---:|---:|
+| Complete intervals | 77 | 80 |
+| Seconds | 77.07 | 80.05 |
+| XFB copies/s | 56.25 | 55.65 |
+| Changed presentations/s | 52.16 | 51.07 |
+| Successful swaps/s | 59.95 | 59.82 |
+| Repeated swaps (%) | 13.0 | 14.6 |
+| Effective copy interval ms | 17.78 | 17.97 |
+| Vertex ms/copy | 1.99 | 1.99 |
+| Texture ms/copy | 2.71 | 2.83 |
+| Renderer ms/copy | 2.95 | 2.95 |
+| Present ms/copy | 0.54 | 0.55 |
+| EFB ms/request | 2.293 | 2.363 |
+| EFB ms/copy | 1.512 | 1.650 |
+| Frequent readback (>=0.8/copy) copies/s | 55.31 | 54.72 |
+| Zero-readback intervals copies/s | 57.86 | 57.95 |
+
+Queue-2 selected records: 4455 copies, 4789 successful swaps, 4088 changed, 701 repeats, zero empty or failed swaps, zero copy-to-RAM requests. All matching interval counts and presentation accounting reconcile. Reported game-thread renderer queue wait rounds to 0.0 ms/copy throughout selected intervals; this does not exclude other synchronous wait paths. One-second copy throughput ranges 44.0–61.0. No measurable benefit from increasing queue depth in this sample; ~1.1% lower copy throughput and ~2.1% lower changed rate may reflect uncontrolled route/traffic/thermal variation rather than causal regression. Keep queue 1 as the working low-latency baseline; no need for deeper-queue tests unless new evidence of queue backpressure emerges. Prioritize instrumentation of synchronous EFB requests (producer wait, renderer service, GPU completion/readback) and VI/XFB selection cadence before optimizing. No runtime source, public release, or owner raw logs changed.
