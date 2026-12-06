@@ -137,7 +137,8 @@ inline bool uc_pc_frontend_text_apply(uint32_t object, uint32_t output,
     if ((object & 3u) || (output & 1u) || !uc_pc_control_ram(object,104) ||
         !uc_pc_control_ram(output,2048) || read32(object+24)!=2u) return false;
     const char* label = nullptr;
-    if (read32(object+100)==0x5dd496d8u &&
+    const char* custom=std::getenv("UC_PC_CUSTOM_KEYS");
+    if ((!custom || std::strcmp(custom,"1")!=0) && read32(object+100)==0x5dd496d8u &&
         uc_pc_text_equals(output,"Press the A Button to continue",read16))
         label = "Press Enter to Continue";
     else if (uc_pc_text_equals(output,"Loading. Please do not touch the Power Button or RESET.",read16))
