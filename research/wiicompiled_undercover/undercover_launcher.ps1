@@ -71,7 +71,7 @@ Add-Choice 'scale' 'Internal resolution scale' @('auto','1','2','3','4') '2' 92
 Add-Choice 'vsync' 'VSync' @('off','on','adaptive') 'off' 129
 Add-Choice 'aspect' 'Console aspect setting (not a fix)' @('console','4:3','16:9') 'console' 166
 Add-Choice 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 203
-Add-Choice 'motion_blur' 'Motion blur (experimental)' @('on','off') 'on' 240
+Add-Choice 'motion_blur' 'Motion blur' @('on','off') 'on' 240
 Add-Choice 'speedbreaker_tint' 'Speedbreaker tint (experimental)' @('on','off') 'on' 277
 Add-Choice 'hud_position' 'HUD position (16:9 only)' @('original','wide','edge') 'original' 314
 Add-Choice 'keyboard_preset' 'Keyboard controls (for switch)' @('arrows','wasd') 'arrows' 351
