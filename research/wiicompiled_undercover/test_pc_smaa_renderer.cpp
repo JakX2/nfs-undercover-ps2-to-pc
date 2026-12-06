@@ -1,5 +1,7 @@
 // Exercise the real renderer helper against a strict synthetic GL state model.
 #include "pc_smaa_shader.h"
+#include "pc_smaa_reuse.h"
+#include <cstdlib>
 #include <cassert>
 #include <array>
 #include <cstring>
@@ -46,18 +48,40 @@ void glDrawArrays(unsigned mode,int first,int count){assert(mode==GL_TRIANGLES&&
 template<class... T> void rt_log(const char*,T...){}
 #include "pc_smaa_renderer.h"
 int main(int argc,char** argv){assert(argc==2);auto mode=std::string(argv[1]);
-    assert(!uc_smaa_init());assert(!uc_smaa_present(100,64,48,8,10,80,60));assert(!allocations&&!links);
+    assert(!uc_smaa_init());assert(!uc_smaa_present(100,1,64,48,8,10,80,60));assert(!allocations&&!links);
     uc_pc_settings.smaa=true;if(mode=="link")fail_link=2;
     uc_smaa_ready=uc_smaa_init();
-    if(mode=="link"){assert(!uc_smaa_ready&&!uc_smaa_present(100,64,48,8,10,80,60));return 0;}
+    if(mode=="link"){assert(!uc_smaa_ready&&!uc_smaa_present(100,1,64,48,8,10,80,60));return 0;}
     assert(uc_smaa_ready&&links==3&&uploads==2&&allocations==2);
     if(mode=="fbo")fail_fbo=true;
     if(mode=="draw")fail_draw=true;
-    bool ok=uc_smaa_present(100,64,48,8,10,80,60);
-    if(mode=="fbo"||mode=="draw"){assert(!ok&&uc_smaa_failed&&!framebuffer&&active_vao==vao);assert(!uc_smaa_present(100,64,48,8,10,80,60));return 0;}
+    bool ok=uc_smaa_present(100,1,64,48,8,10,80,60);
+    if(mode=="fbo"||mode=="draw"){assert(!ok&&uc_smaa_failed&&!framebuffer&&active_vao==vao);assert(!uc_smaa_present(100,1,64,48,8,10,80,60));return 0;}
     assert(ok&&draws==3&&blits==1&&clears==2&&allocations==5&&framebuffer==0&&active_vao==vao);
     assert((viewport==std::array<int,4>{8,10,80,60}));for(unsigned u=0;u<3;++u)assert(!bound[u]&&!samplers[u]);
-    assert(uc_smaa_present(100,64,48,8,10,80,60)&&allocations==5&&draws==6);
-    assert(uc_smaa_present(100,64,48,2,3,100,70)&&allocations==8&&draws==9&&textures.size()==5);
-    assert(!uc_smaa_present(100,64,48,0,0,0,70));
+    const bool enabled=uc_smaa_reuse_enabled;
+    auto check=[&](uint64_t gen,int x,int y,int w,int h,bool reuse){
+        const int d=draws,b=blits,c=clears;
+        assert(uc_smaa_present(100,gen,64,48,x,y,w,h));
+        assert(draws-d==(reuse?1:3)&&blits-b==(reuse?0:1)&&clears-c==(reuse?0:2));
+        assert(framebuffer==0&&active_vao==vao);
+        for(unsigned u=0;u<3;++u)assert(!bound[u]&&!samplers[u]);
+    };
+    check(1,8,10,80,60,enabled);
+    uc_pc_settings.brightness=150;
+    check(1,3,4,80,60,enabled); // origin/brightness are final-pass-only
+    check(2,3,4,80,60,false); // same texture overwritten by a new copy
+    check(1,3,4,80,60,false); // VI selected an older XFB; one-entry cache
+    check(1,2,3,100,70,false); // resized output invalidates the targets
+    assert(allocations==8&&textures.size()==5);
+    check(1,2,3,100,70,enabled);
+    check(0,2,3,100,70,false);check(0,2,3,100,70,false); // unknown identity never hits
+    assert(!uc_smaa_present(100,1,64,48,0,0,0,70));
+    check(3,2,3,100,70,false);
+    auto stats=uc_smaa_cache.take();assert(stats.full+stats.reused==10&&stats.reused==(enabled?3u:0u));
+    assert(uc_smaa_cache.take().full==0);
+    check(3,2,3,100,70,enabled); // taking stats does not invalidate
+    fail_draw=true;assert(!uc_smaa_present(100,3,64,48,2,3,100,70));
+    assert(!uc_smaa_cache.key.valid()&&uc_smaa_failed);
+    assert(!uc_smaa_present(100,3,64,48,2,3,100,70));
 }
