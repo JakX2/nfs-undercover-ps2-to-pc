@@ -19,7 +19,7 @@ $root = Join-Path ([IO.Path]::GetTempPath()) ('uc-launcher-test-' + [Guid]::NewG
 try {
     $config = Join-Path $root 'undercover_pc.ini'
     $selections = @{
-        window='1600x900'; fullscreen='off'; scale='3'; vsync='on'; aspect='16:9'; anisotropy='16'; antialiasing='fxaa'; texture_filtering='trilinear';
+        window='1600x900'; fullscreen='off'; scale='3'; vsync='on'; aspect='16:9'; anisotropy='16'; antialiasing='fxaa'; texture_filtering='trilinear'; brightness='120'; gamepad='classic';
         frames_ahead='2'; motion_blur='on'; speedbreaker_tint='off'; hud_position='edge';
         keyboard_preset='arrows'; vehicle_detail='High Quality';
         porsche_livery='Original Wii (red/blue)'; scenery_distance='2'; traffic_spawn_distance='1.5'
@@ -30,10 +30,10 @@ try {
     }
     function Assert-Saved($scenery,$traffic,$af,$aa,$tf) {
         $saved = [IO.File]::ReadAllLines($config)
-        foreach ($expected in @("scenery_distance = $scenery","traffic_spawn_distance = $traffic","anisotropy = $af","antialiasing = $aa","texture_filtering = $tf",'# keep comment','input = auto','gamepad = classic')) {
+        foreach ($expected in @("scenery_distance = $scenery","traffic_spawn_distance = $traffic","anisotropy = $af","antialiasing = $aa","texture_filtering = $tf",'# keep comment','input = auto','gamepad = classic','brightness = 120')) {
             if (@($saved | Where-Object { $_ -ceq $expected }).Count -ne 1) { throw "Missing or duplicate: $expected" }
         }
-        foreach ($key in @('scenery_distance','traffic_spawn_distance','anisotropy','antialiasing','texture_filtering')) {
+        foreach ($key in @('scenery_distance','traffic_spawn_distance','anisotropy','antialiasing','texture_filtering','brightness','gamepad')) {
             if (@($saved | Where-Object { $_ -match "^\s*$key\s*=" }).Count -ne 1) { throw "Duplicate $key" }
         }
     }
@@ -85,6 +85,10 @@ try {
     $controls['antialiasing'].SelectedItem = 'smaa'
     if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'SMAA selection not detected as custom' }
     $controls['antialiasing'].SelectedItem = 'fxaa'
+    $controls['keyboard_preset'].SelectedItem = 'custom'
+    Save-Config
+    if (-not ([IO.File]::ReadAllLines($config) -ccontains 'keyboard_preset = custom')) { throw 'Custom profile not saved' }
+    $controls['keyboard_preset'].SelectedItem = 'arrows'
     $controls['anisotropy'].SelectedItem = '8'
     if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'Manual edit not detected' }
     Set-GraphicsPreset $controls 'Custom'
