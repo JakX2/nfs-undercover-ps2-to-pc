@@ -29,3 +29,29 @@ Keep audio enabled, same control mode, same game settings; no capture
 or verbose stack diagnostics. Turn profiling off for normal play.
 Runtime supports --window WxH, --fullscreen, --aspect 16:9|4:3 and
 --frames-ahead N; none changes the game-specific projection or LOD.
+
+## 2026-12-06: owner scale 1–4 comparison with enhanced graphics
+
+Owner supplied four Windows logs for revision 5d57cbf. RTX 4060 Laptop GPU, OpenGL 4.5 NVIDIA 621.24, 1920x1080 output, VSync off, 16x AF, FXAA, trilinear filtering, 2x scenery and traffic, corrected blur. Launcher screenshot shows fullscreen and one queued frame (not independently logged per run). No new runtime change in this entry.
+
+Selection: match complete perf, UC_RENDER_PERF and UC_PRESENT_PERF intervals after UC_TRAFFIC_SPAWN applied; discard first five complete intervals after that marker. Include subsequent complete intervals through log end; no separate route or pause timestamps, so this is a post-initialization gameplay proxy, not a deterministic benchmark. Ignore truncated final intervals and startup/movie copy bursts. Aggregate counts over actual elapsed seconds, frame-weight rounded per-frame timing reports. No owner raw logs or proprietary data committed.
+
+| Metric | 1x | 2x | 3x | 4x |
+|---|---:|---:|---:|---:|
+| Complete intervals | 84 | 81 | 77 | 77 |
+| Seconds | 84.06 | 81.06 | 77.07 | 77.08 |
+| XFB copies/s | 55.29 | 56.54 | 56.25 | 54.63 |
+| Changed presentations/s | 51.47 | 51.93 | 52.16 | 50.74 |
+| Successful swaps/s | 59.94 | 59.93 | 59.95 | 59.93 |
+| Repeated swaps (%) | 14.1 | 13.3 | 13.0 | 15.3 |
+| Effective copy interval ms | 18.09 | 17.69 | 17.78 | 18.30 |
+| Vertex ms/copy | 2.06 | 2.01 | 1.99 | 2.02 |
+| Texture ms/copy | 2.82 | 2.82 | 2.71 | 2.78 |
+| Renderer ms/copy | 3.07 | 2.99 | 2.95 | 3.01 |
+| Present ms/copy | 0.56 | 0.55 | 0.54 | 0.57 |
+| EFB ms/request | 2.206 | 1.806 | 2.293 | 2.854 |
+| EFB ms/copy | 1.519 | 1.102 | 1.512 | 1.914 |
+| Frequent readback (>=0.8/copy) copies/s | 54.11 | 55.23 | 55.31 | 52.95 |
+| Zero-readback intervals copies/s | 58.09 | 58.74 | 57.86 | 58.39 |
+
+No failed swaps in complete records, no copy-to-RAM readback requests in selected intervals. Presentation accounting and matching XFB counts reconcile for all selected records. At 2x vs 4x, 4x pixel count and only 3.4% lower copy throughput. At 3x about 0.5% lower throughput than 2x. Scene and thermal variation not controlled, so no evidence that 2x is intrinsically faster than 1x. EFB readback cost is a meaningful candidate, but synchronous readback timing includes queued GPU work and cannot be treated as exclusively transfer overhead. Other CPU/renderer work overlaps; do not sum these times into a critical path. No-readback intervals can still fall short of 60. Changed generations are not monitor-level displayed FPS; approximately 60 swaps/s with fewer changed generations warrants producer/VI scheduling investigation. Existing window title copy counter is misleading during movie bursts. Do not remove pacing or skip readbacks to improve counters. Next isolate one factor at a time (queue depth 1 vs 2, graphics options held fixed; EFB request and wait breakdown, producer/VI cadence; texture hash and generated CPU sampling). Use an external presentation capture for independent frame pacing evidence. No new code or public Alpha changes.
