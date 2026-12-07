@@ -72,3 +72,34 @@ Owner requested the original Wii Remote, GameCube and Wii Classic diagrams plus 
 Original GameCube support is present in the private RX9E69 ELF (SHA256 fd9681f2b06e961667bcad2eea6aaf6c762e0f30d666376d1ebb5f2946455ab0): ActualReadJoystickData at 8034cd24 calls PADRead (8052e98c) then PADClamp (8052dcd0); PlatformInitJoystick (8034d080) also calls PADRead. The status array at 806569b0 has four 12-byte entries, button halfword at +0, stick bytes +2..5, trigger/analog bytes +6..9 and signed error byte +10. Original polling uses PADReset (8052e61c). The pinned WiiKit runtime has Classic and core Remote WPAD paths, but no PADRead host service in runtime/hooks.txt, hw.cpp, wpad.cpp or services_stub.cpp. A genuine GameCube mode needs an SDL-to-PADStatus bridge, correct detection/reset and controller-selection behavior, preserving original PADClamp. Do not claim a Classic-to-GameCube icon substitution provides GameCube input. Existing Wii Remote PadState has keyboard/mouse buttons, pointer, shake and limited synthetic tilt; it does not implement genuine horizontal motion steering or physical Wiimote sensor integration. Neither Wii Remote nor GameCube is exposed as a supported selectable mode yet. Next priority is GameCube PAD service and guest controller detection, then Wii motion path; retain original in-game artwork for each.
 
 Validation: exact pc_settings.h blob 33e738eb25a33705a7c1d08b73935cca47d318f7, pc_input_device.h 1e5489ea47fcadbcef8c6393d82245a1f454ca36 and test_pc_input_device.cpp b3ef03aabc8191925c8670b50b6c36ce14bc58c2 passed Clang C++17 -Wall -Wextra -Werror ASan/UBSan, along with existing brightness/config test. Tested explicit scheme precedence over old input/gamepad in both orders, legacy compatibility, unsupported and duplicate selections rejected, keyboard title gate and preset migration behavior at parser level. Launcher source and final environment handoff read back; updated test_launcher_settings.ps1 covers persistence. Windows PowerShell, WinForms, real Wii Classic controller gameplay and actual guest prompt behavior remain unverified. No original binaries, artwork or translated shards committed. Graphics settings and public Alpha unchanged.
+
+## 2026-12-07: explicit PC gamepad profiles and resolution labels
+
+The owner requested Xbox, PS4, original Wii options and keyboard. Launcher
+now exposes Xbox and PS4 profiles in addition to Keyboard (arrows/WASD)
+and Wii Classic Controller. Xbox/PS4 use the existing SDL normalized
+positional PC racing mapping through the verified Classic ABI path:
+south/east accept/back, west handbrake, north nitrous, shoulders ZL/ZR,
+left/right triggers brake/throttle (analog values plus digital threshold).
+Both profiles use the first SDL gamepad on channel 1, not a hardware-brand
+filter; the names describe the intended layout. Start/Back, d-pad, sticks,
+hotplug and rumble retain upstream implementation. Original Classic
+artwork/prompts are kept for all gamepads; brand-specific glyphs, actual
+proportional guest trigger response, and physical pad tests remain open.
+The original Wii Remote and GameCube PAD modes are not exposed as working
+options: actual WPAD motion and PAD service work is still required.
+
+Explicit xbox/ps4 settings select input=pad and racing_pad=true regardless
+of old input/gamepad keys. Existing keyboard and Classic INI values are
+unchanged. Internal scale dropdown uses visible labels 480p/960p/1440p/
+1920p at 1x/2x/3x/4x, alongside exact EFB sizes 640x528, 1280x1056,
+1920x1584, 2560x2112. The p labels describe the typical 480-line image
+scaled by the multiplier, not the output resolution or the full EFB.
+Auto and original numeric INI tokens remain unchanged; presets use the
+same mapping. Output size remains separate. No shader, game logic or
+performance-default changes.
+
+Validation: standalone profile parser/label/gate test passed Clang C++17
+with -Wall -Wextra -Werror ASan/UBSan locally. Extended settings-parser
+and PowerShell persistence fixtures included; the full Windows launcher,
+native game integration and actual gamepad behavior are not tested here.

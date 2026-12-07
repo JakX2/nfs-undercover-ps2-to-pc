@@ -8,7 +8,7 @@ if ($errors.Count) { throw ($errors | Out-String) }
 $fn = $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -ceq 'Save-Config'}, $true)
 if ($fn.Count -ne 1) { throw 'Save-Config not uniquely found' }
 . ([scriptblock]::Create($fn[0].Extent.Text))
-foreach ($name in @('Get-GraphicsPreset','Get-CurrentGraphicsPreset','Set-GraphicsPreset')) {
+foreach ($name in @('Get-EfbScaleLabel','Get-EfbScaleToken','Get-ControlDeviceLabel','Get-ControlDeviceToken','Get-GraphicsPreset','Get-CurrentGraphicsPreset','Set-GraphicsPreset')) {
     $def = $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -ceq $name}, $true)
     if ($def.Count -ne 1) { throw "Missing or duplicate preset function: $name" }
     . ([scriptblock]::Create($def[0].Extent.Text))
@@ -19,7 +19,7 @@ $root = Join-Path ([IO.Path]::GetTempPath()) ('uc-launcher-test-' + [Guid]::NewG
 try {
     $config = Join-Path $root 'undercover_pc.ini'
     $selections = @{
-        window='1600x900'; fullscreen='off'; scale='3'; vsync='on'; aspect='16:9'; anisotropy='16'; antialiasing='fxaa'; texture_filtering='trilinear'; brightness='120'; control_device='Keyboard';
+        window='1600x900'; fullscreen='off'; scale=(Get-EfbScaleLabel '3'); vsync='on'; aspect='16:9'; anisotropy='16'; antialiasing='fxaa'; texture_filtering='trilinear'; brightness='120'; control_device='Keyboard';
         frames_ahead='2'; motion_blur='on'; speedbreaker_tint='off'; hud_position='edge';
         keyboard_preset='arrows'; vehicle_detail='High Quality';
         porsche_livery='Original Wii (red/blue)'; scenery_distance='2'; traffic_spawn_distance='1.5'
@@ -60,7 +60,7 @@ try {
     Assert-Saved '1.5' '2' 'original' 'off' 'original'
     # Exercise the actual preset functions without requiring WinForms.
     $choices = @{
-        scale=@('auto','1','2','3','4'); anisotropy=@('original','2','4','8','16');
+        scale=@(@('auto','1','2','3','4') | ForEach-Object { Get-EfbScaleLabel $_ }); anisotropy=@('original','2','4','8','16');
         texture_filtering=@('original','trilinear'); antialiasing=@('off','fxaa','smaa');
         vehicle_detail=@('Default','High Quality'); scenery_distance=@('1','1.5','2');
         traffic_spawn_distance=@('1','1.25','1.5','2'); motion_blur=@('on','off')
@@ -88,6 +88,17 @@ try {
     $controls['control_device'].SelectedItem = 'Wii Classic Controller'
     Save-Config
     if (-not ([IO.File]::ReadAllLines($config) -ccontains 'control_device = wii_classic')) { throw 'Wii Classic selection not saved' }
+    foreach ($token in @('xbox','ps4')) {
+        $controls['control_device'].SelectedItem = Get-ControlDeviceLabel $token
+        Save-Config
+        if (-not ([IO.File]::ReadAllLines($config) -ccontains "control_device = $token")) { throw "Controller selection not saved: $token" }
+    }
+    foreach ($token in @('auto','1','2','3','4')) {
+        $controls['scale'].SelectedItem = Get-EfbScaleLabel $token
+        if ((Get-EfbScaleToken $controls['scale'].SelectedItem) -cne $token) { throw "Scale label roundtrip failed: $token" }
+        Save-Config
+        if (-not ([IO.File]::ReadAllLines($config) -ccontains "scale = $token")) { throw "Scale token not saved: $token" }
+    }
     $controls['control_device'].SelectedItem = 'Keyboard'
     $controls['anisotropy'].SelectedItem = '8'
     if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'Manual edit not detected' }

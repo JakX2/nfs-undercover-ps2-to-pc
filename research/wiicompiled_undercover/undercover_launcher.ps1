@@ -42,12 +42,44 @@ $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
 $controls = @{}
+# Display labels are separate from persisted runtime tokens.
+function Get-EfbScaleLabel([string]$token) {
+    switch -CaseSensitive ($token) {
+        'auto' { 'Auto (based on output)' }
+        '1' { '1x - 480p (640x528 EFB)' }
+        '2' { '2x - 960p (1280x1056 EFB)' }
+        '3' { '3x - 1440p (1920x1584 EFB)' }
+        '4' { '4x - 1920p (2560x2112 EFB)' }
+        default { throw 'Invalid internal EFB scale' }
+    }
+}
+function Get-EfbScaleToken([string]$label) {
+    foreach ($token in @('auto','1','2','3','4')) {
+        if ($label -ceq (Get-EfbScaleLabel $token)) { return $token }
+    }
+    throw 'Invalid internal EFB scale selection'
+}
+function Get-ControlDeviceLabel([string]$token) {
+    switch -CaseSensitive ($token) {
+        'keyboard' { 'Keyboard' }
+        'wii_classic' { 'Wii Classic Controller' }
+        'xbox' { 'Xbox Controller (PC mapping)' }
+        'ps4' { 'PS4 Controller (PC mapping)' }
+        default { throw 'Invalid control device setting' }
+    }
+}
+function Get-ControlDeviceToken([string]$label) {
+    foreach ($token in @('keyboard','wii_classic','xbox','ps4')) {
+        if ($label -ceq (Get-ControlDeviceLabel $token)) { return $token }
+    }
+    throw 'Invalid control scheme'
+}
 # Presets are explicit shortcuts; the individual settings remain the source of truth.
 function Get-GraphicsPreset([string]$name) {
     switch -CaseSensitive ($name) {
-        'Original' { return @{scale='1';anisotropy='original';texture_filtering='original';antialiasing='off';vehicle_detail='Default';scenery_distance='1';traffic_spawn_distance='1';motion_blur='on'} }
-        'Performance' { return @{scale='2';anisotropy='4';texture_filtering='trilinear';antialiasing='off';vehicle_detail='Default';scenery_distance='1';traffic_spawn_distance='1';motion_blur='on'} }
-        'High Quality' { return @{scale='3';anisotropy='16';texture_filtering='trilinear';antialiasing='fxaa';vehicle_detail='High Quality';scenery_distance='2';traffic_spawn_distance='2';motion_blur='on'} }
+        'Original' { return @{scale=(Get-EfbScaleLabel '1');anisotropy='original';texture_filtering='original';antialiasing='off';vehicle_detail='Default';scenery_distance='1';traffic_spawn_distance='1';motion_blur='on'} }
+        'Performance' { return @{scale=(Get-EfbScaleLabel '2');anisotropy='4';texture_filtering='trilinear';antialiasing='off';vehicle_detail='Default';scenery_distance='1';traffic_spawn_distance='1';motion_blur='on'} }
+        'High Quality' { return @{scale=(Get-EfbScaleLabel '3');anisotropy='16';texture_filtering='trilinear';antialiasing='fxaa';vehicle_detail='High Quality';scenery_distance='2';traffic_spawn_distance='2';motion_blur='on'} }
         'Custom' { return @{} }
         default { throw 'Unknown graphics preset' }
     }
@@ -87,13 +119,8 @@ function Add-Choice($key,$label,$choices,$fallback,$y) {
     foreach ($v in $choices) { [void]$c.Items.Add($v) }
     $current = if ($values.ContainsKey($key)) { [string]$values[$key] } else { $fallback }
     if ($key -ceq 'keyboard_preset' -and $current -ceq 'custom') { $current = 'arrows' }
-    if ($key -ceq 'control_device') {
-        $current = switch -CaseSensitive ($current) {
-            'keyboard' { 'Keyboard' }
-            'wii_classic' { 'Wii Classic Controller' }
-            default { throw 'Invalid control device setting' }
-        }
-    }
+    if ($key -ceq 'scale') { $current = Get-EfbScaleLabel $current }
+    if ($key -ceq 'control_device') { $current = Get-ControlDeviceLabel $current }
     if ($key -ceq 'vehicle_detail') {
         $current = switch -CaseSensitive ($current) {
             'default' { 'Default' }
@@ -119,7 +146,7 @@ function Add-Choice($key,$label,$choices,$fallback,$y) {
 }
 Add-Choice 'window' 'Output / window resolution' @('854x480','1280x720','1600x900','1920x1080','2560x1440','3840x2160') '1600x900' 18
 Add-Choice 'fullscreen' 'Fullscreen' @('off','on') 'off' 55
-Add-Choice 'scale' 'Internal EFB scale' @('auto','1','2','3','4') '2' 92
+Add-Choice 'scale' 'Internal render resolution' @(@('auto','1','2','3','4') | ForEach-Object { Get-EfbScaleLabel $_ }) '2' 92
 Add-Choice 'vsync' 'VSync' @('off','on','adaptive') 'off' 129
 Add-Choice 'aspect' 'Console aspect setting (not a fix)' @('console','4:3','16:9') 'console' 166
 Add-Choice 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 203
@@ -135,7 +162,7 @@ Add-Choice 'anisotropy' 'Anisotropic filtering (restart)' @('original','2','4','
 Add-Choice 'antialiasing' 'Anti-aliasing (restart)' @('off','fxaa','smaa') 'off' 573
 Add-Choice 'texture_filtering' 'Texture filtering (restart)' @('original','trilinear') 'original' 610
 Add-Choice 'brightness' 'Brightness % (restart)' @('70','80','90','100','110','120','130','140','150') '100' 647
-Add-Choice 'control_device' 'Control scheme (restart)' @('Keyboard','Wii Classic Controller') 'keyboard' 684
+Add-Choice 'control_device' 'Control scheme (restart)' @(@('keyboard','xbox','ps4','wii_classic') | ForEach-Object { Get-ControlDeviceLabel $_ }) 'keyboard' 684
 $controls['keyboard_preset'].Enabled = ([string]$controls['control_device'].SelectedItem -ceq 'Keyboard')
 $controls['control_device'].Add_SelectedIndexChanged({
     $controls['keyboard_preset'].Enabled = ([string]$controls['control_device'].SelectedItem -ceq 'Keyboard')
@@ -163,18 +190,15 @@ foreach ($key in (Get-GraphicsPreset 'High Quality').Keys) {
 }
 $form.Controls.Add($graphicsPreset)
 $note = New-Object Windows.Forms.Label
-$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Output size differs from internal rendering. Internal scale, filtering, HUD, keyboard, vehicle detail, livery, aspect and distances require restart."
+$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Output size differs from internal rendering. Gamepad profiles currently use Classic prompts. Internal rendering, controls and other marked settings require restart."
 $note.Location = New-Object Drawing.Point(18,758)
 $note.Size = New-Object Drawing.Size(480,54)
 $form.Controls.Add($note)
 function Save-Config {
     $changes = @{}
     foreach ($key in $controls.Keys) { $changes[$key] = [string]$controls[$key].SelectedItem }
-    $changes.control_device = switch -CaseSensitive ($changes.control_device) {
-        'Keyboard' { 'keyboard' }
-        'Wii Classic Controller' { 'wii_classic' }
-        default { throw 'Invalid control scheme' }
-    }
+    $changes.scale = Get-EfbScaleToken $changes.scale
+    $changes.control_device = Get-ControlDeviceToken $changes.control_device
     $changes.vehicle_detail = switch -CaseSensitive ($changes.vehicle_detail) {
         'Default' { 'default' }
         'High Quality' { 'high' }
@@ -188,7 +212,7 @@ function Save-Config {
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');control_device=@('keyboard','wii_classic');brightness=@('70','80','90','100','110','120','130','140','150');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa','smaa');texture_filtering=@('original','trilinear')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');control_device=@('keyboard','wii_classic','xbox','ps4');brightness=@('70','80','90','100','110','120','130','140','150');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa','smaa');texture_filtering=@('original','trilinear')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
@@ -218,11 +242,7 @@ function Save-Config {
 function Start-Undercover {
     $preset = [string]$controls['keyboard_preset'].SelectedItem
     if ($preset -cnotin @('arrows','wasd')) { throw 'Invalid keyboard preset' }
-    $device = switch -CaseSensitive ([string]$controls['control_device'].SelectedItem) {
-        'Keyboard' { 'keyboard' }
-        'Wii Classic Controller' { 'wii_classic' }
-        default { throw 'Invalid control scheme' }
-    }
+    $device = Get-ControlDeviceToken ([string]$controls['control_device'].SelectedItem)
     $keys = if ($preset -ceq 'wasd' -and $device -ceq 'keyboard') { $wasdKeys } else { $arrowKeys }
     if ($device -ceq 'keyboard' -and $preset -ceq 'wasd') {
         $wasdArt = Join-Path $Root 'undercover_keyboard_wasd.rgba'
@@ -316,10 +336,10 @@ function Start-Undercover {
     foreach ($key in @('UC_PC_CONTROL_ART','UC_PC_BACKSPACE_ART','UC_PC_PROMPT_ART','UC_PC_AUTOSAVE_ART')) { $psi.EnvironmentVariables.Remove($key) }
     $psi.EnvironmentVariables.Remove('UC_PC_CUSTOM_KEYS')
     $psi.EnvironmentVariables['UC_PC_CONTROL_DEVICE'] = $device
-    if ($device -ceq 'wii_classic') {
+    if ($device -cne 'keyboard') {
         $psi.EnvironmentVariables['UC_PC_CONTROL_TEXT'] = '0'
         $psi.EnvironmentVariables['UC_PC_AUTOSAVE_NOTICE'] = '0'
-        Write-Host 'UC_LAUNCH_INPUT Wii Classic Controller (original prompts, SDL gamepad)'
+        Write-Host ("UC_LAUNCH_INPUT {0} (original Classic prompts, SDL gamepad)" -f (Get-ControlDeviceLabel $device))
     } elseif ($preset -ceq 'wasd') {
         $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $wasdArt
         $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $wasdPrompts

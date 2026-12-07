@@ -150,7 +150,7 @@ inline UcPcSettings uc_read_settings(std::istream& in) {
     if(in.bad() || (!in.eof() && in.fail())) throw std::runtime_error("settings read failed");
     // Explicit device selection wins over old input/gamepad settings in any order.
     if(c.control_device!=UcControlDevice::legacy) {
-        c.racing_pad=false;
+        c.racing_pad=uc_pc_racing_device(c.control_device);
         c.input=c.control_device==UcControlDevice::keyboard?2:1;
     }
     return c;
