@@ -1,6 +1,7 @@
 // Included in the renderer's anonymous namespace, immediately after efb_gather.h.
 // The existing compute dispatch captures ALL native samples into its SSBO.
 // Only the CPU transfer is restricted. No live-EFB resampling on cache misses.
+static const bool uc_rect_requested=[] { const char* s=std::getenv("UC_EFB_RECT"); return s && std::strcmp(s,"1")==0; }();
 static const bool uc_compact_requested=[] { const char* s=std::getenv("UC_EFB_COMPACT"); return s && std::strcmp(s,"1")==0; }();
 static const bool uc_compact_verify=[] { const char* s=std::getenv("UC_EFB_COMPACT_VERIFY"); return s && std::strcmp(s,"1")==0; }();
 static bool uc_compact_disabled=false;
@@ -51,10 +52,14 @@ static void uc_compact_decode() {
 static bool uc_compact_capture(uc_efb::Slice* out,uint32_t hint) {
     if(!out || !uc_compact_requested || uc_compact_disabled || !uc_efb_enabled || uc_efb_verify || S<=1 || !uc_efb::depth_hint(hint)) return false;
     if(!uc_efb_init()) { uc_compact_disabled=true; rt_log("UC_EFB_COMPACT init failed; using full readback"); return false; }
-    const auto slice=uc_efb::around((hint>>12)&0x3ffu,uc_compact_epoch);
+    const auto slice=uc_rect_requested
+        ?uc_efb::around_xy((hint>>2)&0x3ffu,(hint>>12)&0x3ffu,uc_compact_epoch)
+        :uc_efb::around((hint>>12)&0x3ffu,uc_compact_epoch);
     uc_compact_words.resize(slice.bytes()/4);
     GLint prev=0; uc_get_integer(GL_CURRENT_PROGRAM,&prev);
     glUseProgram(uc_efb_program); glProgramUniform1i(uc_efb_program,0,S);
+    glProgramUniform1i(uc_efb_program,1,int(slice.left|(slice.first<<16)));
+    glProgramUniform1i(uc_efb_program,2,slice.packed()?int(slice.columns|(slice.rows<<16)):0);
     glBindTextureUnit(8,efb_col); glBindTextureUnit(9,efb_dep);
     glBindSampler(8,0); glBindSampler(9,0);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,uc_efb_buffer);
@@ -78,6 +83,8 @@ static bool uc_compact_capture(uc_efb::Slice* out,uint32_t hint) {
         ++uc_compact_matches;
     }
     uc_compact_retained=slice.generation;
+    if(!uc_compact_captures && uc_rect_requested)
+        rt_log("UC_EFB_RECT enabled=1 initial_bytes=%u max_bytes=%u",unsigned(slice.bytes()),unsigned(uc_efb::packed_bytes));
     ++uc_compact_captures; uc_compact_bytes+=slice.bytes();
     if(uc_compact_captures==1 || ((uc_sync_active() || uc_compact_verify) && uc_compact_captures%120==0)) uc_compact_report();
     uc_compact_publish(*out,slice,uc_compact_color,uc_compact_depth); return true;

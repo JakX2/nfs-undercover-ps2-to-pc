@@ -5,14 +5,26 @@ layout(local_size_x=16, local_size_y=16) in;
 layout(binding=8) uniform sampler2D col;
 layout(binding=9) uniform sampler2D dep;
 layout(location=0) uniform int scale;
+layout(location=1) uniform int packed_origin;
+layout(location=2) uniform int packed_extent;
 layout(std430,binding=0) writeonly buffer Output { uvec2 pixels[]; };
 void main() {
     ivec2 p=ivec2(gl_GlobalInvocationID.xy);
     if(p.x>=640 || p.y>=528) return;
     ivec2 s=p*scale;
     uvec4 c=uvec4(round(texelFetch(col,s,0)*255.0));
-    pixels[p.y*640+p.x]=uvec2((c.a<<24)|(c.r<<16)|(c.g<<8)|c.b,
-                            floatBitsToUint(texelFetch(dep,s,0).r));
+    uvec2 value=uvec2((c.a<<24)|(c.r<<16)|(c.g<<8)|c.b,
+                      floatBitsToUint(texelFetch(dep,s,0).r));
+    pixels[p.y*640+p.x]=value;
+    // Keep the entire same-generation snapshot. Also pack the hinted
+    // rectangle into a non-overlapping tail for a single small transfer.
+    if(packed_extent!=0) {
+        ivec2 origin=ivec2(packed_origin&65535,packed_origin>>16);
+        ivec2 extent=ivec2(packed_extent&65535,packed_extent>>16);
+        ivec2 q=p-origin;
+        if(all(greaterThanEqual(q,ivec2(0))) && all(lessThan(q,extent)))
+            pixels[640*528+q.y*extent.x+q.x]=value;
+    }
 }
 )GLSL";
 static bool uc_efb_enabled = [] { const char* s=std::getenv("UC_EFB_GATHER"); return s && std::strcmp(s,"1")==0; }();
@@ -38,7 +50,7 @@ static bool uc_efb_init() {
     glGetProgramiv(p,GL_LINK_STATUS,&ok);
     if(!ok) { glDeleteProgram(p); return false; }
     glCreateBuffers(1,&uc_efb_buffer);
-    glNamedBufferStorage(uc_efb_buffer,EFB_W*EFB_H*8,nullptr,0);
+    glNamedBufferStorage(uc_efb_buffer,EFB_W*EFB_H*8+15*15*8,nullptr,0);
     uc_efb_program=p;
     rt_log("UC_EFB_GATHER enabled=1 verify=%d", int(uc_efb_verify));
     return true;
@@ -49,6 +61,7 @@ static bool uc_efb_gather(std::vector<uint32_t>& colors,std::vector<uint32_t>& d
     static std::vector<uint32_t> words(EFB_W*EFB_H*2);
     GLint prev=0; uc_get_integer(GL_CURRENT_PROGRAM,&prev);
     glUseProgram(uc_efb_program); glProgramUniform1i(uc_efb_program,0,S);
+    glProgramUniform1i(uc_efb_program,2,0); // full snapshot, no packed tail
     glBindTextureUnit(8,efb_col); glBindTextureUnit(9,efb_dep);
     glBindSampler(8,0); glBindSampler(9,0);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,uc_efb_buffer);
