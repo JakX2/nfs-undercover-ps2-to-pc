@@ -1,0 +1,73 @@
+# Optional owner-local PSA completion via the original boot-flow handler.
+option(UC_PC_SKIP_PSA "Build scoped PC controller instruction dismissal" OFF)
+if(UC_PC_SKIP_PSA)
+    get_target_property(psa_sources recomp SOURCES)
+    set(psa_owner "")
+    set(tick_anchor "void f_801CC7B8(PPCContext& c) {")
+    set(button_anchor "void f_801CCDBC(PPCContext& c) {")
+    foreach(src IN LISTS psa_sources)
+        get_filename_component(name "${src}" NAME)
+        if(NOT name MATCHES "^(recomp_[0-9]+|uc_[A-Za-z0-9_]+)[.]cpp$")
+            continue()
+        endif()
+        if(IS_ABSOLUTE "${src}")
+            set(path "${src}")
+        else()
+            set(path "${CMAKE_CURRENT_SOURCE_DIR}/${src}")
+        endif()
+        file(READ "${path}" candidate)
+        string(REPLACE "\r\n" "\n" candidate "${candidate}")
+        string(FIND "${candidate}" "${tick_anchor}" first)
+        if(first LESS 0)
+            continue()
+        endif()
+        string(FIND "${candidate}" "${tick_anchor}" last REVERSE)
+        if(NOT psa_owner STREQUAL "" OR NOT first EQUAL last)
+            message(FATAL_ERROR "PSA: ambiguous tick owner")
+        endif()
+        set(psa_owner "${src}")
+        set(psa_source "${candidate}")
+    endforeach()
+    if(psa_owner STREQUAL "")
+        message(FATAL_ERROR "PSA: original tick missing")
+    endif()
+    foreach(kind IN ITEMS tick button)
+        string(FIND "${psa_source}" "${${kind}_anchor}" first)
+        string(FIND "${psa_source}" "${${kind}_anchor}" last REVERSE)
+        if(first LESS 0 OR NOT first EQUAL last)
+            message(FATAL_ERROR "PSA: unexpected ${kind} owner")
+        endif()
+        string(SUBSTRING "${psa_source}" ${first} -1 tail)
+        string(FIND "${tail}" "\n}\n" end)
+        if(end LESS 0)
+            message(FATAL_ERROR "PSA: missing function boundary")
+        endif()
+        math(EXPR length "${end}+2")
+        string(SUBSTRING "${tail}" 0 ${length} body)
+        string(SHA256 ${kind}_sha "${body}")
+    endforeach()
+    if(NOT tick_sha STREQUAL "831ebd01ec5b6cea937b3fd8b6d7c9b2541142d50584eec0d19f939a9733188e" OR
+       NOT button_sha STREQUAL "f48cef1e3661ab29a9268bb5ac7f7e1f3c8f4ca62d6930467a4dce4342f6b20a")
+        message(FATAL_ERROR "PSA: boot-flow function identity mismatch")
+    endif()
+    string(REPLACE "${tick_anchor}" [=[void f_801CC7B8(PPCContext& c) {
+    if (uc_psa_enabled() && !(c.r[3]&3u) &&
+        uc_pc_control_ram(c.r[3],8u) && ld32(c.r[3]+4u)==15u) {
+        static UcPsaOnce once;
+        if (once.take(true,15u,uc_pc_package_in_control(
+                [](uint32_t a){return ld32(a);},
+                [](uint32_t a){return ld8(a);},"FePSAScreen.fng"))) {
+            std::fprintf(stderr,"UC_PC_PSA_SKIP invoking original completion\n");
+            f_801CCDBC(c);
+            return;
+        }
+    }]=] psa_source "${psa_source}")
+    string(PREPEND psa_source "#include \"pc_psa_skip.h\"\n#include \"pc_control_text.h\"\n")
+    set(output "${CMAKE_CURRENT_BINARY_DIR}/uc_pc_psa_skip.cpp")
+    file(CONFIGURE OUTPUT "${output}" CONTENT "${psa_source}" @ONLY)
+    list(REMOVE_ITEM psa_sources "${psa_owner}")
+    set_property(TARGET recomp PROPERTY SOURCES "${psa_sources}")
+    target_sources(recomp PRIVATE "${output}")
+    target_include_directories(recomp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_LIST_DIR}")
+    message(STATUS "PC PSA: verified boot-flow completion patch")
+endif()

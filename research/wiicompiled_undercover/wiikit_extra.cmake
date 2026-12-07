@@ -53,4 +53,6 @@ include("${CMAKE_CURRENT_LIST_DIR}/pc_vignette.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/pc_vi_commit_guest.cmake")
 
+include("${CMAKE_CURRENT_LIST_DIR}/pc_psa_skip.cmake")
+
 include("${CMAKE_CURRENT_LIST_DIR}/pc_input_trace.cmake")
