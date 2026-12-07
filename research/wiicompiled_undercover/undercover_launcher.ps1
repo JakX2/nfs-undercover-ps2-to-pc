@@ -1,7 +1,7 @@
 # Windows PowerShell 5.1 / WinForms. Owner-local development launcher.
 param([string]$Root = 'C:\UC-private', [string]$RuntimeBin = '',
     [ValidateSet('default','no-bulk','no-parser','no-records','reference')][string]$GxProfile = 'default',
-    [switch]$LodResearch, [string]$HeroProbe = '', [switch]$DistanceResearch, [switch]$PerformanceLog)
+    [switch]$LodResearch, [string]$HeroProbe = '', [switch]$DistanceResearch, [switch]$PerformanceLog, [switch]$LayoutSelfTest)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -35,13 +35,50 @@ $iconPath = Join-Path $Root 'nfsuc.ico'
 if ([IO.File]::Exists($iconPath)) {
     try { $form.Icon = New-Object Drawing.Icon($iconPath) } catch { Write-Warning 'Launcher icon could not be loaded.' }
 }
-$clientHeight = [Math]::Min(804, [Math]::Max(300, [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height - 80))
-$form.ClientSize = New-Object Drawing.Size(520,$clientHeight)
-$form.AutoScroll = $true
+$clientHeight = [Math]::Min(510, [Math]::Max(300, [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height - 100))
+$form.ClientSize = New-Object Drawing.Size(620,$clientHeight)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
 $controls = @{}
+$defaults = @{}
+$tips = New-Object Windows.Forms.ToolTip
+$tips.AutoPopDelay = 15000
+$tips.InitialDelay = 500
+$tips.ReshowDelay = 150
+$tips.ShowAlways = $true
+$tabs = New-Object Windows.Forms.TabControl
+$tabs.Location = New-Object Drawing.Point(12,12)
+$tabs.Size = New-Object Drawing.Size(596,($clientHeight-108))
+$tabs.Anchor = 'Top, Bottom, Left, Right'
+$form.Controls.Add($tabs)
+function New-SettingsPage([string]$title) {
+    $page = New-Object Windows.Forms.TabPage
+    $page.Text = $title
+    $page.AutoScroll = $true
+    $page.AutoScrollMargin = New-Object Drawing.Size(0,8)
+    $tabs.TabPages.Add($page)
+    return $page
+}
+function New-SettingsGroup($page,[string]$title,[int]$top,[int]$rows) {
+    $group = New-Object Windows.Forms.GroupBox
+    $group.Text = $title
+    $group.Location = New-Object Drawing.Point(10,$top)
+    $group.Size = New-Object Drawing.Size(550,(30+34*$rows))
+    $page.Controls.Add($group)
+    return $group
+}
+$general = New-SettingsPage 'General'
+$graphics = New-SettingsPage 'Graphics'
+$inputPage = New-SettingsPage 'Controls'
+$advanced = New-SettingsPage 'Advanced'
+$displayGroup = New-SettingsGroup $general 'Display' 10 5
+$presentationGroup = New-SettingsGroup $general 'Presentation' 220 2
+$imageGroup = New-SettingsGroup $graphics 'Image quality' 10 4
+$worldGroup = New-SettingsGroup $graphics 'World detail' 186 3
+$inputGroup = New-SettingsGroup $inputPage 'Input' 10 2
+$timingGroup = New-SettingsGroup $advanced 'Timing and compatibility' 10 2
+$extrasGroup = New-SettingsGroup $advanced 'Experimental and extras' 118 2
 # Display labels are separate from persisted runtime tokens.
 function Get-EfbScaleLabel([string]$token) {
     switch -CaseSensitive ($token) {
@@ -105,19 +142,7 @@ function Set-GraphicsPreset($settings,[string]$name) {
     }
     foreach ($key in $preset.Keys) { $settings[$key].SelectedItem = $preset[$key] }
 }
-function Add-Choice($key,$label,$choices,$fallback,$y) {
-    $y += 37 # reserve the first row for the graphics preset shortcut
-    $l = New-Object Windows.Forms.Label
-    $l.Text = $label
-    $l.Location = New-Object Drawing.Point(18,($y+4))
-    $l.Size = New-Object Drawing.Size(230,24)
-    $form.Controls.Add($l)
-    $c = New-Object Windows.Forms.ComboBox
-    $c.Location = New-Object Drawing.Point(250,$y)
-    $c.Size = New-Object Drawing.Size(246,24)
-    $c.DropDownStyle = 'DropDownList'
-    foreach ($v in $choices) { [void]$c.Items.Add($v) }
-    $current = if ($values.ContainsKey($key)) { [string]$values[$key] } else { $fallback }
+function Convert-ChoiceLabel([string]$key,[string]$current) {
     if ($key -ceq 'keyboard_preset' -and $current -ceq 'custom') { $current = 'arrows' }
     if ($key -ceq 'scale') { $current = Get-EfbScaleLabel $current }
     if ($key -ceq 'control_device') { $current = Get-ControlDeviceLabel $current }
@@ -139,42 +164,67 @@ function Add-Choice($key,$label,$choices,$fallback,$y) {
     if ($key -cin @('scenery_distance','traffic_spawn_distance') -and $current -cin @('2.5','3')) {
         $current = '2'
     }
+    return $current
+}
+function Add-Choice($parent,$key,$label,$choices,$fallback,[int]$row,[string]$help) {
+    $y = 23 + 34*$row
+    $l = New-Object Windows.Forms.Label
+    $l.Text = $label
+    $l.Location = New-Object Drawing.Point(14,($y+4))
+    $l.Size = New-Object Drawing.Size(220,24)
+    $parent.Controls.Add($l)
+    $c = New-Object Windows.Forms.ComboBox
+    $c.Location = New-Object Drawing.Point(240,$y)
+    $c.Size = New-Object Drawing.Size(294,24)
+    $c.DropDownStyle = 'DropDownList'
+    foreach ($v in $choices) { [void]$c.Items.Add($v) }
+    $defaults[$key] = Convert-ChoiceLabel $key $fallback
+    $current = if ($values.ContainsKey($key)) { [string]$values[$key] } else { $fallback }
+    $current = Convert-ChoiceLabel $key $current
     if (-not $c.Items.Contains($current)) { [void]$c.Items.Add($current) }
     $c.SelectedItem = $current
-    $form.Controls.Add($c)
+    $parent.Controls.Add($c)
     $controls[$key] = $c
+    $tips.SetToolTip($l,$help)
+    $tips.SetToolTip($c,$help)
 }
-Add-Choice 'window' 'Output / window resolution' @('854x480','1280x720','1600x900','1920x1080','2560x1440','3840x2160') '1600x900' 18
-Add-Choice 'fullscreen' 'Fullscreen' @('off','on') 'off' 55
-Add-Choice 'scale' 'Internal render resolution' @(@('auto','1','2','3','4') | ForEach-Object { Get-EfbScaleLabel $_ }) '2' 92
-Add-Choice 'vsync' 'VSync' @('off','on','adaptive') 'off' 129
-Add-Choice 'aspect' 'Console aspect setting (not a fix)' @('console','4:3','16:9') 'console' 166
-Add-Choice 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 203
-Add-Choice 'motion_blur' 'Motion blur' @('on','off') 'on' 240
-Add-Choice 'speedbreaker_tint' 'Speedbreaker tint (experimental)' @('on','off') 'on' 277
-Add-Choice 'hud_position' 'HUD position (16:9 only)' @('original','wide','edge') 'original' 314
-Add-Choice 'keyboard_preset' 'Keyboard controls (restart)' @('arrows','wasd') 'arrows' 351
-Add-Choice 'vehicle_detail' 'Vehicle detail (restart required)' @('Default','High Quality') 'default' 388
-Add-Choice 'porsche_livery' 'Porsche 911 GT2 livery (restart)' @('Original Wii (red/blue)','Original PS2 (red/black)') 'wii' 425
-Add-Choice 'scenery_distance' 'Scenery distance (restart)' @('1','1.5','2') '1' 462
-Add-Choice 'traffic_spawn_distance' 'Traffic spawn distance (restart)' @('1','1.25','1.5','2') '1' 499
-Add-Choice 'anisotropy' 'Anisotropic filtering (restart)' @('original','2','4','8','16') 'original' 536
-Add-Choice 'antialiasing' 'Anti-aliasing (restart)' @('off','fxaa','smaa') 'off' 573
-Add-Choice 'texture_filtering' 'Texture filtering (restart)' @('original','trilinear') 'original' 610
-Add-Choice 'brightness' 'Brightness % (restart)' @('70','80','90','100','110','120','130','140','150') '100' 647
-Add-Choice 'control_device' 'Control scheme (restart)' @(@('keyboard','xbox','ps4','wii_classic') | ForEach-Object { Get-ControlDeviceLabel $_ }) 'keyboard' 684
+# All controls share the original config table, regardless of tab ownership.
+Add-Choice $displayGroup 'window' 'Resolution' @('854x480','1280x720','1600x900','1920x1080','2560x1440','3840x2160') '1600x900' 1 'Output or window size. This is separate from internal rendering resolution.'
+Add-Choice $displayGroup 'fullscreen' 'Fullscreen' @('off','on') 'off' 2 'Start in fullscreen mode. F11 toggles fullscreen in-game.'
+Add-Choice $displayGroup 'vsync' 'VSync' @('off','on','adaptive') 'off' 3 'Synchronize presentation with the display to reduce tearing.'
+Add-Choice $displayGroup 'scale' 'Internal resolution' @(@('auto','1','2','3','4') | ForEach-Object { Get-EfbScaleLabel $_ }) '2' 4 'Scale the original Wii render buffer. Higher values improve clarity and increase GPU work. Requires restart.'
+Add-Choice $presentationGroup 'brightness' 'Brightness (%)' @('70','80','90','100','110','120','130','140','150') '100' 0 '100 is the original brightness. Requires restart.'
+Add-Choice $presentationGroup 'hud_position' 'HUD position' @('original','wide','edge') 'original' 1 'Adjust HUD placement for 16:9 only.'
+Add-Choice $imageGroup 'antialiasing' 'Anti-aliasing' @('off','fxaa','smaa') 'off' 0 'Post-process edge smoothing. Requires restart.'
+Add-Choice $imageGroup 'anisotropy' 'Anisotropic filtering' @('original','2','4','8','16') 'original' 1 'Improve texture clarity at oblique angles. Requires restart.'
+Add-Choice $imageGroup 'texture_filtering' 'Texture filtering' @('original','trilinear') 'original' 2 'Original filtering or trilinear filtering. Requires restart.'
+Add-Choice $imageGroup 'motion_blur' 'Motion blur' @('on','off') 'on' 3 'Enable or disable the original motion blur effect.'
+Add-Choice $worldGroup 'vehicle_detail' 'Vehicle detail' @('Default','High Quality') 'default' 0 'High Quality retains higher vehicle detail. Requires restart.'
+Add-Choice $worldGroup 'scenery_distance' 'Scenery distance' @('1','1.5','2') '1' 1 'Scale scenery visibility thresholds. Higher values may reduce performance. Requires restart.'
+Add-Choice $worldGroup 'traffic_spawn_distance' 'Traffic spawn distance' @('1','1.25','1.5','2') '1' 2 'Scale civilian traffic spawn radius. This does not guarantee more vehicles. Requires restart.'
+Add-Choice $inputGroup 'control_device' 'Control scheme' @(@('keyboard','xbox','ps4','wii_classic') | ForEach-Object { Get-ControlDeviceLabel $_ }) 'keyboard' 0 'Choose the input device and mapping. Requires restart.'
+Add-Choice $inputGroup 'keyboard_preset' 'Keyboard layout' @('arrows','wasd') 'arrows' 1 'Choose arrow keys or WASD. WASD requires its private prompt artwork. Requires restart.'
+Add-Choice $timingGroup 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 0 'Control how many frames may be queued ahead. Lower values may reduce latency.'
+Add-Choice $timingGroup 'aspect' 'Console aspect' @('console','4:3','16:9') 'console' 1 'Original console aspect setting, not a general aspect ratio or FOV fix.'
+Add-Choice $extrasGroup 'speedbreaker_tint' 'Speedbreaker tint' @('on','off') 'on' 0 'Experimental toggle for the Speedbreaker visual tint.'
+Add-Choice $extrasGroup 'porsche_livery' 'Porsche 911 GT2 livery' @('Original Wii (red/blue)','Original PS2 (red/black)') 'wii' 1 'PS2 colors require private replacement artwork. Requires restart.'
+$inputNote = New-Object Windows.Forms.Label
+$inputNote.Text = 'Gamepad profiles currently use Classic Controller prompts.'
+$inputNote.Location = New-Object Drawing.Point(24,122)
+$inputNote.Size = New-Object Drawing.Size(520,38)
+$inputPage.Controls.Add($inputNote)
 $controls['keyboard_preset'].Enabled = ([string]$controls['control_device'].SelectedItem -ceq 'Keyboard')
 $controls['control_device'].Add_SelectedIndexChanged({
     $controls['keyboard_preset'].Enabled = ([string]$controls['control_device'].SelectedItem -ceq 'Keyboard')
 })
 $presetLabel = New-Object Windows.Forms.Label
 $presetLabel.Text = 'Graphics preset'
-$presetLabel.Location = New-Object Drawing.Point(18,22)
-$presetLabel.Size = New-Object Drawing.Size(230,24)
-$form.Controls.Add($presetLabel)
+$presetLabel.Location = New-Object Drawing.Point(14,27)
+$presetLabel.Size = New-Object Drawing.Size(220,24)
+$displayGroup.Controls.Add($presetLabel)
 $graphicsPreset = New-Object Windows.Forms.ComboBox
-$graphicsPreset.Location = New-Object Drawing.Point(250,18)
-$graphicsPreset.Size = New-Object Drawing.Size(246,24)
+$graphicsPreset.Location = New-Object Drawing.Point(240,23)
+$graphicsPreset.Size = New-Object Drawing.Size(294,24)
 $graphicsPreset.DropDownStyle = 'DropDownList'
 foreach ($name in @('Original','Performance','High Quality','Custom')) { [void]$graphicsPreset.Items.Add($name) }
 $graphicsPreset.SelectedItem = Get-CurrentGraphicsPreset $controls
@@ -188,11 +238,26 @@ $graphicsPreset.Add_SelectionChangeCommitted({
 foreach ($key in (Get-GraphicsPreset 'High Quality').Keys) {
     $controls[$key].Add_SelectionChangeCommitted({ $graphicsPreset.SelectedItem = Get-CurrentGraphicsPreset $controls })
 }
-$form.Controls.Add($graphicsPreset)
+$displayGroup.Controls.Add($graphicsPreset)
+$presetLabel.TabIndex = 0
+$graphicsPreset.TabIndex = 1
+foreach ($key in @('window','fullscreen','vsync','scale')) {
+    $controls[$key].TabIndex = 2 + [array]::IndexOf(@('window','fullscreen','vsync','scale'),$key)*2
+}
+$tips.SetToolTip($presetLabel,'Shortcut for settings on General and Graphics. Individual settings are saved, not the preset name.')
+$tips.SetToolTip($graphicsPreset,'Shortcut for settings on General and Graphics. Individual settings are saved, not the preset name.')
+function Reset-LauncherSettings {
+    foreach ($key in $defaults.Keys) {
+        if (-not $controls[$key].Items.Contains($defaults[$key])) { throw "Default option unavailable: $key" }
+    }
+    foreach ($key in $defaults.Keys) { $controls[$key].SelectedItem = $defaults[$key] }
+    $graphicsPreset.SelectedItem = Get-CurrentGraphicsPreset $controls
+}
 $note = New-Object Windows.Forms.Label
-$note.Text = "F1: graphics settings. F10: exit game. F11: fullscreen. Output size differs from internal rendering. Gamepad profiles currently use Classic prompts. Internal rendering, controls and other marked settings require restart."
-$note.Location = New-Object Drawing.Point(18,758)
-$note.Size = New-Object Drawing.Size(480,54)
+$note.Text = "Some settings require restarting the game. Hover over a setting for details.`r`nIn-game: F1 graphics settings | F10 exit | F11 fullscreen"
+$note.Location = New-Object Drawing.Point(14,($clientHeight-90))
+$note.Size = New-Object Drawing.Size(592,38)
+$note.Anchor = 'Bottom, Left, Right'
 $form.Controls.Add($note)
 function Save-Config {
     $changes = @{}
@@ -378,18 +443,70 @@ function Start-Undercover {
     }
     [void][Diagnostics.Process]::Start($psi)
 }
+$reset = New-Object Windows.Forms.Button
+$reset.Text = 'Restore defaults'
+$reset.Location = New-Object Drawing.Point(12,($clientHeight-46))
+$reset.Size = New-Object Drawing.Size(135,34)
+$reset.Anchor = 'Bottom, Left'
+$reset.Add_Click({
+    if ([Windows.Forms.MessageBox]::Show($form,'Restore all launcher settings to defaults? Changes are not saved until Save or Play.','Restore defaults','YesNo','Question') -eq [Windows.Forms.DialogResult]::Yes) {
+        try { Reset-LauncherSettings } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') }
+    }
+})
+$form.Controls.Add($reset)
 $save = New-Object Windows.Forms.Button
-$save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,824)
-$save.Size = New-Object Drawing.Size(125,34)
+$save.Text = 'Save'
+$save.Location = New-Object Drawing.Point(302,($clientHeight-46))
+$save.Size = New-Object Drawing.Size(94,34)
+$save.Anchor = 'Bottom, Right'
 $save.Add_Click({ try { Save-Config; [void][Windows.Forms.MessageBox]::Show('Settings saved.','Undercover') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
+$cancel = New-Object Windows.Forms.Button
+$cancel.Text = 'Cancel'
+$cancel.Location = New-Object Drawing.Point(404,($clientHeight-46))
+$cancel.Size = New-Object Drawing.Size(94,34)
+$cancel.Anchor = 'Bottom, Right'
+$cancel.DialogResult = 'Cancel'
+$cancel.Add_Click({ $form.Close() })
+$form.Controls.Add($cancel)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,824)
-$play.Size = New-Object Drawing.Size(125,34)
+$play.Location = New-Object Drawing.Point(506,($clientHeight-46))
+$play.Size = New-Object Drawing.Size(102,34)
+$play.Anchor = 'Bottom, Right'
 $play.Add_Click({ try { Start-Undercover; $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($play)
 $form.AcceptButton = $play
+$form.CancelButton = $cancel
+if ($LayoutSelfTest) {
+    try {
+        $expected = @{
+            General=@('window','fullscreen','vsync','scale','brightness','hud_position')
+            Graphics=@('antialiasing','anisotropy','texture_filtering','motion_blur','vehicle_detail','scenery_distance','traffic_spawn_distance')
+            Controls=@('control_device','keyboard_preset')
+            Advanced=@('frames_ahead','aspect','speedbreaker_tint','porsche_livery')
+        }
+        if ($tabs.TabPages.Count -ne 4 -or $controls.Count -ne 19 -or $defaults.Count -ne 19) { throw 'Unexpected launcher control count' }
+        foreach ($name in $expected.Keys) {
+            foreach ($key in $expected[$name]) {
+                if ($controls[$key].Parent.Parent.Text -cne $name) { throw "Incorrect tab: $key" }
+            }
+        }
+        foreach ($name in @('Original','Performance','High Quality')) {
+            Set-GraphicsPreset $controls $name
+            if ((Get-CurrentGraphicsPreset $controls) -cne $name) { throw "Preset failed: $name" }
+        }
+        $controls['control_device'].SelectedItem = 'Xbox Controller (PC mapping)'
+        if ($controls['keyboard_preset'].Enabled) { throw 'Keyboard layout must be disabled for gamepad' }
+        Reset-LauncherSettings
+        foreach ($key in $defaults.Keys) {
+            if ([string]$controls[$key].SelectedItem -cne $defaults[$key]) { throw "Reset failed: $key" }
+        }
+        if (-not $controls['keyboard_preset'].Enabled) { throw 'Default keyboard layout must be enabled' }
+        Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 19 settings, 3 presets, reset and input gating; no save or launch)'
+    } finally { $tips.Dispose(); $form.Dispose() }
+    return
+}
 [void]$form.ShowDialog()
+$tips.Dispose()
 $form.Dispose()
