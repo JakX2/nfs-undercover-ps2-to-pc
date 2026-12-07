@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(VisibilityFixture LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(UC_PC_HOST ON)
+add_executable(recomp recomp_0.cpp recomp_1.cpp main.cpp)
+include("${CMAKE_CURRENT_LIST_DIR}/../pc_visibility_trace.cmake")
