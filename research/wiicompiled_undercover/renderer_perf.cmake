@@ -60,6 +60,34 @@ bool dump_ps = false;]=] _uc_video "${_uc_video}")
     if(UC_PC_VI_COMMIT_SYNC)
         include("${CMAKE_CURRENT_LIST_DIR}/pc_vi_commit_video.cmake")
     endif()
+    # WiiKit terminates from the renderer with _Exit, bypassing LLVM's
+    # atexit profile writer. Keep the existing shutdown semantics; explicitly
+    # dump only in a training build. Keep the call site in both PGO modes
+    # and exclude the cold helper from instrumentation.
+    if(UC_PC_PGO STREQUAL "train" OR UC_PC_PGO STREQUAL "use")
+        string(FIND "${_uc_video}" "std::_Exit(0);" _uc_pgo_exit)
+        if(_uc_pgo_exit EQUAL -1)
+            message(FATAL_ERROR "PGO renderer shutdown anchor missing")
+        endif()
+        string(REPLACE [=[std::_Exit(0);]=] [=[uc_pgo_flush_before_exit();
+            std::_Exit(0);]=] _uc_video "${_uc_video}")
+        string(PREPEND _uc_video [=[#include <cstdio>
+#if defined(UC_PGO_TRAIN)
+extern "C" int __llvm_profile_dump(void);
+#endif
+static __attribute__((no_profile_instrument_function,noinline)) void uc_pgo_flush_before_exit() noexcept {
+#if defined(UC_PGO_TRAIN)
+    const int status = __llvm_profile_dump();
+    std::fprintf(stderr, "UC_PGO_FLUSH status=%d\n", status);
+    std::fflush(stderr);
+#endif
+}
+]=])
+        if(UC_PC_PGO STREQUAL "train")
+            target_compile_definitions(wiikit_hw PRIVATE UC_PGO_TRAIN=1)
+        endif()
+        message(STATUS "UC_PC_PGO: explicit renderer shutdown flush (train only)")
+    endif()
     set(_uc_video_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_video_perf.cpp")
     file(CONFIGURE OUTPUT "${_uc_video_generated}" CONTENT "${_uc_video}" @ONLY)
     get_target_property(_uc_video_sources wiikit_hw SOURCES)
