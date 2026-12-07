@@ -163,5 +163,71 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
                 uc_control_apply_live();
             if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F12 && !e.key.repeat)]=] _uc_video "${_uc_video}")
     string(PREPEND _uc_video "#include \"pc_prompt_art.h\"\n#include \"pc_hero_probe.h\"\n#include \"pc_settings.h\"\n")
+    if(UC_PC_PAD_PANEL)
+        set(_uc_panel_exec [=[void exec(const std::vector<uint8_t>& data) {]=])
+        string(FIND "${_uc_video}" "${_uc_panel_exec}" _uc_panel_first)
+        string(FIND "${_uc_video}" "${_uc_panel_exec}" _uc_panel_last REVERSE)
+        if(_uc_panel_first LESS 0 OR NOT _uc_panel_first EQUAL _uc_panel_last)
+            message(FATAL_ERROR "Pad panel exec anchor mismatch")
+        endif()
+        string(REPLACE "${_uc_panel_exec}" [=[
+bool uc_panel_upload(Tex& t, uint32_t id, int w, int h, int levels,
+                     const uint8_t*& p, const uint8_t* end) {
+    if (!uc_pad_panel_enabled()) return false;
+    static const auto panel=uc_load_control_art("UC_PC_PAD_PANEL_PATH",uc_panel_bytes);
+    if (panel.empty()) return false;
+    // Track the last successfully submitted panel texture; retire readiness
+    // if the renderer reuses that ID for an unrelated upload.
+    static uint32_t active_id=0;
+    static bool active=false;
+    const auto retire=[&] {
+        if (active && active_id==id) {
+            active=false;
+            uc_pad_panel_uploaded.store(false,std::memory_order_release);
+        }
+    };
+    if (w!=256 || h!=256 || levels<1 || levels>9 || p>end ||
+        size_t(end-p)<256u*256u*4u ||
+        uc_art_hash(p,256u*256u*4u)!=0xbc1b2ac103088bcaULL) {
+        retire();
+        return false;
+    }
+    size_t original_bytes=0;
+    for(int l=0;l<levels;++l) original_bytes+=size_t(std::max(1,w>>l))*std::max(1,h>>l)*4;
+    if(size_t(end-p)<original_bytes) {retire();return false;}
+    const auto box=uc_panel_bounds(p);
+    auto pixels=uc_panel_fit(panel.data(),panel.size(),box);
+    if(pixels.empty()) {retire();return false;}
+    // Use the original texture ID and normalized UVs, retaining its
+    // level count. Consume exactly the original GX command payload.
+    ensure_tex(t,uc_panel_atlas,uc_panel_atlas,levels);
+    int side=uc_panel_atlas;
+    for(int l=0;l<levels;++l) {
+        glTextureSubImage2D(t.name,l,0,0,side,side,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+        if(l+1<levels) {pixels=uc_panel_half(pixels,side);side/=2;}
+    }
+    p+=original_bytes;
+    active_id=id;active=true;
+    uc_pad_panel_uploaded.store(true,std::memory_order_release);
+    rt_log("UC_PAD_PANEL uploaded id=%08X original_bbox=%d,%d,%d,%d atlas=%d levels=%d",id,box.x0,box.y0,box.x1,box.y1,uc_panel_atlas,levels);
+    return true;
+}
+
+void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
+        set(_uc_panel_upload [=[            ensure_tex(t, w, h, levels);
+            const uint8_t* art = nullptr;]=])
+        string(FIND "${_uc_video}" "${_uc_panel_upload}" _uc_panel_first)
+        string(FIND "${_uc_video}" "${_uc_panel_upload}" _uc_panel_last REVERSE)
+        if(_uc_panel_first LESS 0 OR NOT _uc_panel_first EQUAL _uc_panel_last)
+            message(FATAL_ERROR "Pad panel upload anchor mismatch")
+        endif()
+        string(REPLACE "${_uc_panel_upload}" [=[            if (uc_panel_upload(t,id,w,h,levels,p,end)) {
+                map_src[m]=id;
+                break;
+            }
+            ensure_tex(t, w, h, levels);
+            const uint8_t* art = nullptr;]=] _uc_video "${_uc_video}")
+        string(PREPEND _uc_video "#include \"pc_pad_panel.h\"\n")
+    endif()
     message(STATUS "UC_PC_CONTROL_OVERRIDE enabled (private artwork and UC_PC_PROMPT_ART, F8 live test)")
 endif()

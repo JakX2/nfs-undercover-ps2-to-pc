@@ -334,6 +334,7 @@ function Start-Undercover {
         $psi.EnvironmentVariables['UC_GX_RECORDS'],$psi.EnvironmentVariables['UC_PC_CAR_LOD'],
         $psi.EnvironmentVariables['UC_PC_CAR_TIRE_LOD'])
     foreach ($key in @('UC_PC_CONTROL_ART','UC_PC_BACKSPACE_ART','UC_PC_PROMPT_ART','UC_PC_AUTOSAVE_ART')) { $psi.EnvironmentVariables.Remove($key) }
+    $psi.EnvironmentVariables.Remove('UC_PC_PAD_PANEL_PATH')
     $psi.EnvironmentVariables.Remove('UC_PC_CUSTOM_KEYS')
     $psi.EnvironmentVariables['UC_PC_CONTROL_DEVICE'] = $device
     if ($device -cne 'keyboard') {
@@ -349,7 +350,15 @@ function Start-Undercover {
             $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $padPrompts
             Write-Host ("UC_LAUNCH_PAD_ART {0}: experimental menu-oriented prompts" -f $device)
         }
-        Write-Host ("UC_LAUNCH_INPUT {0} (controller diagram pending, SDL gamepad)" -f (Get-ControlDeviceLabel $device))
+        if ($device -cin @('xbox','ps4') -and $psi.EnvironmentVariables['UC_PC_PAD_PANEL'] -ceq '1' -and $psi.EnvironmentVariables['UC_PC_MW_PRESET'] -ceq '1') {
+            $panel = Join-Path $Root ("undercover_pc_panel_{0}.rgba" -f $device)
+            if (-not [IO.File]::Exists($panel) -or (Get-Item -LiteralPath $panel).Length -ne 2097152) {
+                throw "Missing or invalid controls panel: $panel"
+            }
+            $psi.EnvironmentVariables['UC_PC_PAD_PANEL_PATH'] = $panel
+            Write-Host ("UC_LAUNCH_PAD_PANEL {0}: experimental baked controls diagram" -f $device)
+        }
+        Write-Host ("UC_LAUNCH_INPUT {0} (SDL gamepad)" -f (Get-ControlDeviceLabel $device))
     } elseif ($preset -ceq 'wasd') {
         $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $wasdArt
         $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $wasdPrompts

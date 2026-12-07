@@ -27,12 +27,16 @@ option(UC_PC_MW_PRESET "Build experimental context-aware Xbox/PS4 presets" OFF)
 if(UC_PC_MW_PRESET AND NOT UC_PC_HOST)
     message(FATAL_ERROR "MW preset requires UC_PC_HOST=ON")
 endif()
+option(UC_PC_PAD_PANEL "Build experimental baked Xbox/PS4 controls panel" OFF)
 include("${CMAKE_CURRENT_LIST_DIR}/renderer_perf.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/gx_fastpath.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/pc_control_text.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/pc_autosave_cleanup.cmake")
+if(UC_PC_PAD_PANEL AND (NOT UC_PC_CONTROL_TEXT OR NOT UC_PC_CONTROL_OVERRIDE OR NOT UC_PC_MW_PRESET OR NOT UC_RENDERER_PERF))
+    message(FATAL_ERROR "Pad panel requires control text, control override, MW preset and renderer perf options")
+endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/pc_title_cleanup.cmake")
 
