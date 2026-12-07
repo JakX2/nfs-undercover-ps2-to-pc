@@ -43,3 +43,50 @@ GetWriteWatch tests exercised overlapping ranges and exact snapshot
 comparisons, including a deliberately unreported write that still returned
 different via memcmp. Real Windows API behavior and the private integrated
 Windows game build are unverified.
+
+## Phase 2: pre/post shadow timing
+
+Owner log perf-write-watch.log verified: 5850784 exact comparisons,
+521387295328 requested bytes, 30862.115 ms inclusive comparison time;
+3421532 write-watch calls, 2658.893 ms in API; 2899806 eligible checks,
+700310 candidates, 147143102976 candidate bytes, zero false-clean or
+errors. These are whole-session counters, not bandwidth or measured
+savings. The original post-comparison candidate count is not evidence
+of safe skipping before the comparison.
+
+New runtime UC_GX_WRITE_WATCH_PHASE2=1 (also requires existing
+UC_GX_WRITE_WATCH=1 and UC_GX_SNAPSHOTS=1). Preserve phase 1 when unset.
+For eligible existing snapshots, poll/mark/check before memcmp; if
+pre-clean, time exact comparison then poll again. Non-clean and failed
+prechecks still perform exact comparison, without second poll. Always
+return the original exact result. No changes to guest writes or save
+ordering. Poll uses existing combined GetWriteWatch RESET and shared
+page epochs. The extra poll intentionally adds diagnostic overhead.
+No comparison is skipped. Existing API totals remain; old eligible
+and candidate fields are phase-1-only and zero in phase 2.
+
+UC_GX_WRITE_WATCH_PHASE2 shutdown counters:
+attempted/eligible = token/range-qualified attempts and successful
+pre-polls; candidates = pre-clean; candidate_bytes = requested bytes;
+pre_ms = all attempted pre-probe time (including epoch scan and API);
+exact_ms = measured memcmp time on pre-clean candidates only;
+post_ms = all second-probe time; mismatch = pre-clean but memcmp differed;
+post_dirty/post_failed = second probe dirty/unavailable;
+stable = pre-clean and exact same and post-clean; stable_bytes and
+stable_exact_ms describe this subset; stable_mismatch = both probes
+clean but exact differed. Candidate partition:
+candidates = post_dirty + post_failed + stable + stable_mismatch.
+Any mismatch is evidence against an unconditional pre-clean skip;
+even zero mismatches cannot establish safety for all writers. Compare
+stable_exact_ms to pre_ms for a rough prospective cost estimate,
+not a measured net gain (save tracking, write-watch page faults,
+clock overhead and scheduling changes not included).
+
+Use matched route/settings and exit normally. Build options unchanged.
+No full Windows integration test yet. Locally compiled actual new
+portable classifier and randomized test with Clang C++17
+-Wall -Wextra -Werror -O2 and O1 ASan/UBSan, both 200000 cases passed.
+Header git blob 3223da5a0a1570ce508735442a7d08f97b2930a6; test
+268aa8c09329a4e7f00ed13e8de6a430cb376467. Windows wrapper edits checked
+against existing source anchors, not executed locally. This milestone
+does not claim an FPS increase.

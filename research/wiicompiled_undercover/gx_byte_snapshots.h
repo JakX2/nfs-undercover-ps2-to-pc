@@ -27,10 +27,14 @@ public:
     Match compare(uint32_t key, const uint8_t* src, size_t size) const {
         auto it = entries.find(key);
         if (it == entries.end()) return Match::missing;
-        bool same = it->second.size == size && !std::memcmp(it->second.bytes.get(), src, size);
+        bool same = false;
+        if (it->second.size == size) {
 #ifdef UC_GX_WRITE_WATCH
-        uc_gx_write_watch().check(it->second.token,src,size,same);
+            same = uc_gx_write_watch().compare(it->second.token,src,size,it->second.bytes.get());
+#else
+            same = !std::memcmp(it->second.bytes.get(),src,size);
 #endif
+        }
         return same ? Match::same : Match::different;
     }
     bool save(uint32_t key, const uint8_t* src, size_t size) {

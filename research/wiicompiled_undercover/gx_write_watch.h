@@ -1,5 +1,6 @@
 #pragma once
 #include "gx_write_watch_epochs.h"
+#include "gx_write_watch_shadow.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -21,6 +22,8 @@ class UcGxWriteWatch {
     struct Range { size_t first, count; };
     bool active = [] { const char* s = std::getenv("UC_GX_WRITE_WATCH"); return s && std::strcmp(s,"1")==0; }();
     UcWriteWatchEpochs epochs{active ? (size_t(1)<<20) : 0};
+    const bool phase2 = [] { const char* s = std::getenv("UC_GX_WRITE_WATCH_PHASE2"); return s && std::strcmp(s,"1")==0; }();
+    UcWatchShadow shadow;
     std::vector<void*> addresses;
     uint64_t queries=0, query_ns=0, eligible=0, candidates=0, candidate_bytes=0, false_clean=0, errors=0;
     bool range(const uint8_t* src, size_t n, Range& out) const {
@@ -68,7 +71,33 @@ public:
             if (!same) ++false_clean;
         }
     }
+    bool compare(Token token,const uint8_t* src,size_t n,const uint8_t* saved) {
+        auto exact=[&]{return !std::memcmp(saved,src,n);};
+        if (!active) return exact();
+        if (!phase2) {
+            const bool same=exact();
+            check(token,src,n,same);
+            return same;
+        }
+        Range r{};
+        if (token.src!=src || token.size!=n || !range(src,n,r)) return exact();
+        // RESET is performed by GetWriteWatch itself, never a separate call.
+        // Overlapping snapshots retain the shared page epochs.
+        auto probe=[&] {
+            if (!active || !poll(r)) return UcWatchProbe::unavailable;
+            return epochs.clean(r.first,r.count,token.epoch)?UcWatchProbe::clean:UcWatchProbe::dirty;
+        };
+        return shadow.compare(n,probe,exact);
+    }
     void report() const {
+        if (phase2 && shadow.attempted) {
+            const auto& s=shadow;
+            std::fprintf(stderr,"UC_GX_WRITE_WATCH_PHASE2 attempted=%llu eligible=%llu candidates=%llu candidate_bytes=%llu pre_ms=%.3f exact_ms=%.3f post_ms=%.3f mismatch=%llu post_dirty=%llu post_failed=%llu stable=%llu stable_bytes=%llu stable_exact_ms=%.3f stable_mismatch=%llu\n",
+                (unsigned long long)s.attempted,(unsigned long long)s.eligible,(unsigned long long)s.candidates,(unsigned long long)s.candidate_bytes,
+                s.pre_ns/1e6,s.exact_ns/1e6,s.post_ns/1e6,(unsigned long long)s.mismatch,
+                (unsigned long long)s.post_dirty,(unsigned long long)s.post_failed,(unsigned long long)s.stable,
+                (unsigned long long)s.stable_bytes,s.stable_ns/1e6,(unsigned long long)s.stable_mismatch);
+        }
         if (!queries && !errors) return;
         std::fprintf(stderr,"UC_GX_WRITE_WATCH queries=%llu query_ms=%.3f eligible=%llu candidates=%llu candidate_bytes=%llu false_clean=%llu errors=%llu active=%d\n",
             (unsigned long long)queries,query_ns/1e6,(unsigned long long)eligible,(unsigned long long)candidates,
