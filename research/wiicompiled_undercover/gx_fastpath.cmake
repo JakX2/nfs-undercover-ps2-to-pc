@@ -67,6 +67,7 @@ uint64_t uc_hash_mem(const uint8_t* p, size_t n, UcHashKind kind) {
     include("${CMAKE_CURRENT_LIST_DIR}/gx_snapshots.cmake")
     include("${CMAKE_CURRENT_LIST_DIR}/gx_parser.cmake")
     include("${CMAKE_CURRENT_LIST_DIR}/gx_records.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/gx_vertex_simd.cmake")
     include("${CMAKE_CURRENT_LIST_DIR}/gx_desync.cmake")
     include("${CMAKE_CURRENT_LIST_DIR}/pc_peek_perf.cmake")
     if(UC_RENDERER_PERF AND UC_EFB_GATHER)
