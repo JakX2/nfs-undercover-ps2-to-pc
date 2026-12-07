@@ -1,9 +1,15 @@
 # Read-only entry trace for owner-selected translated functions. Include last.
 set(UC_PC_INPUT_TRACE_FUNCTIONS "" CACHE STRING "Semicolon-separated guest function addresses for input context research")
-if(UC_PC_INPUT_TRACE_FUNCTIONS STREQUAL "")
+if(UC_PC_INPUT_TRACE_FUNCTIONS STREQUAL "" AND NOT UC_PC_MW_PRESET)
     return()
 endif()
 set(trace_ids ${UC_PC_INPUT_TRACE_FUNCTIONS})
+if(UC_PC_MW_PRESET)
+    list(TRANSFORM trace_ids TOUPPER)
+    if(NOT "802CED6C" IN_LIST trace_ids)
+        list(APPEND trace_ids "802CED6C")
+    endif()
+endif()
 list(LENGTH trace_ids trace_count)
 if(trace_count GREATER 32)
     message(FATAL_ERROR "Input trace: maximum 32 functions")
@@ -47,6 +53,13 @@ foreach(src IN LISTS trace_sources)
             endif()
             set(trace_seen_${id} TRUE)
             set(trace_insert "${anchor}\n    uc_input_trace<0x${id}u>(c.lr);")
+            if(id STREQUAL "802CED6C" AND UC_PC_MW_PRESET)
+                string(APPEND trace_insert [=[
+    if (uc_mw_pilot_enabled()) {
+        const bool driving=uc_mw_driving(c.r[13],[](uint32_t a){return ld32(a);});
+        uc_mw_publish(driving);
+    }]=])
+            endif()
             if(id STREQUAL "802CD790")
                 string(APPEND trace_insert [=[
     if (uc_input_trace_enabled()) {
@@ -66,6 +79,9 @@ foreach(src IN LISTS trace_sources)
     endforeach()
     if(changed)
         string(PREPEND source "#include \"pc_input_trace.h\"\n#include \"pc_input_observe.h\"\n#include \"pc_missing_string.h\"\n")
+        if(UC_PC_MW_PRESET)
+            string(PREPEND source "#include \"pc_mw_live.h\"\n")
+        endif()
         set(output "${CMAKE_CURRENT_BINARY_DIR}/uc_input_trace_${name}")
         file(CONFIGURE OUTPUT "${output}" CONTENT "${source}" @ONLY)
         list(REMOVE_ITEM trace_sources "${src}")

@@ -23,6 +23,21 @@ if(UC_PC_HOST)
         s.lt=p.lt; s.rt=p.rt;
     }
     stick(g, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, s.lx, s.ly);]=])
+    if(UC_PC_MW_PRESET)
+        _uc_pc_replace(_uc_video [=[#include "pc_gamepad.h"]=] [=[#include "pc_gamepad.h"
+#include "pc_mw_live.h"]=])
+        _uc_pc_replace(_uc_video [=[    return chan >= 0 && chan < 4 ? classic[chan] : ClassicState{};]=] [=[    if (chan < 0 || chan >= 4) return {};
+    auto state=classic[chan];
+    if (uc_pc_racing_device(uc_pc_settings.control_device) && uc_pc_settings.racing_pad && uc_mw_pilot_enabled()) {
+        static UcMwGate gates[4];
+        if (!state.connected) gates[chan]=UcMwGate{};
+        else {
+            const auto mapped=gates[chan].map(state.buttons,state.lt,state.rt,uc_mw_epoch.load(std::memory_order_acquire));
+            state.buttons=mapped.buttons; state.lt=mapped.lt; state.rt=mapped.rt;
+        }
+    }
+    return state;]=])
+    endif()
     _uc_pc_replace(_uc_video [=[    SDL_GL_SetSwapInterval(0);                   // VI paces the presents]=] [=[    int swap = uc_pc_settings.vsync;
     if (!SDL_GL_SetSwapInterval(swap) && swap != 0) {
         rt_log("UC_PC_HOST requested swap interval unavailable: %s; using original mode", SDL_GetError());

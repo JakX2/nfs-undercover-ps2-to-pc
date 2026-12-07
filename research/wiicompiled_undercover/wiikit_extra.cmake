@@ -23,6 +23,10 @@ endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/dsp_restart.cmake")
 
+option(UC_PC_MW_PRESET "Build experimental context-aware Xbox/PS4 presets" OFF)
+if(UC_PC_MW_PRESET AND NOT UC_PC_HOST)
+    message(FATAL_ERROR "MW preset requires UC_PC_HOST=ON")
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/renderer_perf.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/gx_fastpath.cmake")
