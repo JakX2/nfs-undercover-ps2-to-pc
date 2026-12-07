@@ -39,3 +39,17 @@ Four upstream renderer anchors checked unique against pinned video.cpp.
 Complete transformed renderer build and actual Windows appearance
 remain unverified. Runtime logs and screenshot needed. No original
 game data or translated sources committed.
+
+## Build fix after 5179075
+
+Owner CMake reported a presentation statistics Tex anchor mismatch:
+zoom inserted uc_panel before the presentation pass expected the base
+struct. Move the zoom include after presentation and before VI patches,
+and match the generation-bearing struct instead. Preserve the exact
+uc_generation suffix for VI-ready's uc_copy_at extension. Both enabled
+and disabled Tex paths were checked using the actual three replacement
+pairs; all six zoom anchors were checked against pinned video.cpp and
+the existing upload patch fragments. Re-ran the unchanged standalone
+zoom test under Clang ASan/UBSan successfully. This was an anchor
+composition check, not a full CMake or Windows build. No new artwork
+or runtime settings needed.

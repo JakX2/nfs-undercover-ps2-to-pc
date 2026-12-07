@@ -228,7 +228,6 @@ void exec(const std::vector<uint8_t>& data) {]=] _uc_video "${_uc_video}")
             ensure_tex(t, w, h, levels);
             const uint8_t* art = nullptr;]=] _uc_video "${_uc_video}")
         string(PREPEND _uc_video "#include \"pc_pad_panel.h\"\n")
-        include("${CMAKE_CURRENT_LIST_DIR}/pc_pad_panel_zoom.cmake")
     endif()
     message(STATUS "UC_PC_CONTROL_OVERRIDE enabled (private artwork and UC_PC_PROMPT_ART, F8 live test)")
 endif()

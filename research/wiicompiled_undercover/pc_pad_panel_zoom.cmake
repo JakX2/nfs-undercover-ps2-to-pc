@@ -10,8 +10,10 @@ function(_uc_panel_zoom_replace old new)
     set(_uc_video "${result}" PARENT_SCOPE)
 endfunction()
 
-_uc_panel_zoom_replace([=[struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0; };]=]
-                       [=[struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0; bool uc_panel = false; };]=])
+# Presentation owns the base Tex rewrite. Keep its generation suffix
+# intact for the later VI-ready patch.
+_uc_panel_zoom_replace([=[struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0; uint64_t uc_generation=0; };]=]
+                       [=[struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0; bool uc_panel = false; uint64_t uc_generation=0; };]=])
 _uc_panel_zoom_replace([=[    if (!uc_pad_panel_enabled()) return false;
     static const auto panel=uc_load_control_art("UC_PC_PAD_PANEL_PATH",uc_panel_bytes);]=]
                        [=[    t.uc_panel=false;
