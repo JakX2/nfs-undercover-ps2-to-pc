@@ -46,13 +46,26 @@ foreach(src IN LISTS trace_sources)
                 message(FATAL_ERROR "Input trace: duplicate owner for ${id}")
             endif()
             set(trace_seen_${id} TRUE)
-            string(REPLACE "${anchor}" "${anchor}\n    uc_input_trace<0x${id}u>(c.lr);" source "${source}")
+            set(trace_insert "${anchor}\n    uc_input_trace<0x${id}u>(c.lr);")
+            if(id STREQUAL "802CD790")
+                string(APPEND trace_insert [=[
+    if (uc_input_trace_enabled()) {
+        auto r32=[](uint32_t a){return ld32(a);};
+        auto r8=[](uint32_t a){return ld8(a);};
+        auto sample=uc_input_sample(c.r[13],c.r[4],r32,r8);
+        sample.package=uc_missing_package(r32,r8);
+        uc_input_observe(sample);
+    }]=])
+            elseif(id STREQUAL "801BA954" OR id STREQUAL "801BAA2C")
+                string(APPEND trace_insert "\n    UcInputPromptScope uc_prompt_scope{uc_input_trace_enabled(),0x${id}u,c.r[3],c.r[4],c.r[5],c.r[3]};")
+            endif()
+            string(REPLACE "${anchor}" "${trace_insert}" source "${source}")
             set(changed TRUE)
             message(STATUS "UC_INPUT_TRACE target=${id} owner=${name}")
         endforeach()
     endforeach()
     if(changed)
-        string(PREPEND source "#include \"pc_input_trace.h\"\n")
+        string(PREPEND source "#include \"pc_input_trace.h\"\n#include \"pc_input_observe.h\"\n#include \"pc_missing_string.h\"\n")
         set(output "${CMAKE_CURRENT_BINARY_DIR}/uc_input_trace_${name}")
         file(CONFIGURE OUTPUT "${output}" CONTENT "${source}" @ONLY)
         list(REMOVE_ITEM trace_sources "${src}")
