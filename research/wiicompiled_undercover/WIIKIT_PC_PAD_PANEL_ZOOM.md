@@ -53,3 +53,15 @@ the existing upload patch fragments. Re-ran the unchanged standalone
 zoom test under Clang ASan/UBSan successfully. This was an anchor
 composition check, not a full CMake or Windows build. No new artwork
 or runtime settings needed.
+
+## Owner visual verification
+
+Owner screenshots after 29f8572 confirm a successful Windows launch,
+PS4 title override, and visibly enlarged upright controller panel.
+The original title and Done prompt remain visible. At the tested 2.2x
+setting, texture edges and small labels look somewhat jagged. No new
+art/filtering changes requested in this pass. Shorten the PS4 title
+prompt to `Press X to continue`, leaving Xbox, keyboard and original
+controller paths untouched. Updated standalone frontend test passed
+Clang C++17 strict warnings and ASan/UBSan locally. Windows rebuild
+and new title text not yet verified.

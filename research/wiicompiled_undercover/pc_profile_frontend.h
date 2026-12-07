@@ -9,7 +9,7 @@ inline const char* uc_pc_title_prompt(const char* device, bool legacy_custom) {
     if (!device) return legacy_custom ? nullptr : "Press Enter to Continue";
     const std::string_view d(device);
     if (d=="keyboard") return "Press Enter to Continue";
-    if (d=="ps4") return "Press the Cross Button to continue";
+    if (d=="ps4") return "Press X to continue";
     // Xbox already uses the original A label. Do not rewrite it.
     return nullptr;
 }

@@ -2,7 +2,7 @@
 #include <cassert>
 #include <cstring>
 int main() {
-    assert(!std::strcmp(uc_pc_title_prompt("ps4",false),"Press the Cross Button to continue"));
+    assert(!std::strcmp(uc_pc_title_prompt("ps4",false),"Press X to continue"));
     assert(!std::strcmp(uc_pc_title_prompt("keyboard",false),"Press Enter to Continue"));
     assert(!std::strcmp(uc_pc_title_prompt(nullptr,false),"Press Enter to Continue"));
     assert(!uc_pc_title_prompt(nullptr,true));
