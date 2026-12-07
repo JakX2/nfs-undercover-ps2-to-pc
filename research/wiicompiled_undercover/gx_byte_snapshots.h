@@ -5,6 +5,7 @@
 #include <memory>
 #include <new>
 #include <unordered_map>
+#include "gx_exact_equal.h"
 #ifdef UC_GX_WRITE_WATCH
 #include "gx_write_watch.h"
 #endif
@@ -32,7 +33,7 @@ public:
 #ifdef UC_GX_WRITE_WATCH
             same = uc_gx_write_watch().compare(it->second.token,src,size,it->second.bytes.get());
 #else
-            same = !std::memcmp(it->second.bytes.get(),src,size);
+            same = uc_exact::equal(it->second.bytes.get(),src,size);
 #endif
         }
         return same ? Match::same : Match::different;

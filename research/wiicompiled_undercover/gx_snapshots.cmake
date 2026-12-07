@@ -65,6 +65,8 @@ struct TexKey {]=])
             if (upload && uc_snapshot_save(uc_tex_snapshots, e.id, src, total)) e.hash = 0;
         }]=])
     _uc_snapshot_replace([=[void gx_report() {]=] [=[void gx_report() {
+    if (uc_snapshots_on && uc_exact::requested())
+        rt_log("UC_GX_EXACT_AVX2 requested=1 supported=%d",int(uc_exact::supported()));
     if (uc_hash_profile && uc_snapshots_on) {
         for (int i = 0; i < 2; ++i) {
             auto& s = uc_snapshot_stats[i];

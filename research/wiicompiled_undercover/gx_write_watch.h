@@ -1,6 +1,7 @@
 #pragma once
 #include "gx_write_watch_epochs.h"
 #include "gx_write_watch_shadow.h"
+#include "gx_exact_equal.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -72,7 +73,7 @@ public:
         }
     }
     bool compare(Token token,const uint8_t* src,size_t n,const uint8_t* saved) {
-        auto exact=[&]{return !std::memcmp(saved,src,n);};
+        auto exact=[&]{return uc_exact::equal(saved,src,n);};
         if (!active) return exact();
         if (!phase2) {
             const bool same=exact();
