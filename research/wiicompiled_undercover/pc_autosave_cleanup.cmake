@@ -38,6 +38,16 @@ if(UC_PC_CONTROL_TEXT)
     # Skip only the two identified image draws, including their cached path.
     # Do not change visibility flags, input handling, or original load state.
     string(REPLACE "${_uc_intro_anchor}" [=[void f_801B3F04(PPCContext& c) {
+    if (uc_pad_layout_trace_enabled()) {
+        static thread_local UcPadLayoutTrace trace;
+        trace.observe(c.r[4],
+            [](uint32_t a){return ld32(a);},
+            [](uint32_t a){return ld8(a);},
+            [](const UcPadLayoutKey& k,bool full){
+                std::fprintf(stderr,"UC_PAD_LAYOUT guid=%08X object=%08X type=%u language=%08X%s\n",
+                    unsigned(k.guid),unsigned(k.hash),unsigned(k.type),unsigned(k.language),full?" limit":"");
+            });
+    }
     if (uc_pc_control_text_enabled() &&
         uc_pc_unused_control_candidate(c.r[4], [](uint32_t a) { return ld32(a); }) &&
         uc_pc_package_in_control([](uint32_t a) { return ld32(a); },
@@ -51,7 +61,7 @@ if(UC_PC_CONTROL_TEXT)
                                  [](uint32_t a) { return ld8(a); })) {
         return;
     }]=] _uc_intro_source "${_uc_intro_source}")
-    string(PREPEND _uc_intro_source "#include \"pc_control_text.h\"\n")
+    string(PREPEND _uc_intro_source "#include \"pc_control_text.h\"\n#include \"pc_pad_layout_trace.h\"\n")
     set(_uc_intro_generated "${CMAKE_CURRENT_BINARY_DIR}/uc_pc_autosave_cleanup.cpp")
     file(CONFIGURE OUTPUT "${_uc_intro_generated}" CONTENT "${_uc_intro_source}" @ONLY)
     list(REMOVE_ITEM _uc_intro_sources "${_uc_intro_owner}")
