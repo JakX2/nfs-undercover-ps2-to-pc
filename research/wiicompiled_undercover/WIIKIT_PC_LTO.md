@@ -47,3 +47,51 @@ original executable and configure UC_PC_LTO=off before next build.
 Only if stable and useful, optionally try all; leave PGO for later
 if time is limited. Do not select release defaults from a synthetic
 fixture or publish proprietary game-derived executable/assets.
+
+## Owner Windows gameplay validation, 2026-12-07
+
+Source: owner-private pasted console transcript 153804, containing both
+runtime and all builds/runs. Clang 23.1.6, nfs.exe link succeeded
+(23/23 runtime, 179/179 all). Both reached gameplay. Runtime shutdown
+summary present; all session transcript ends during gameplay, so
+normal exit and final AVX2 activation summary are not verified for all.
+Same visible settings: RTX 4060 Laptop GPU, x3 EFB, 1920x1080 high SMAA,
+16x AF trilinear, 16:9, 2x traffic/scenery, high vehicle detail,
+frames ahead 1, vsync 1, VI commit, SMAA reuse, EFB gather/rect enabled.
+AVX2 requested in inherited environment; vertex SIMD requested off.
+No visibility trace records in either LTO session.
+
+Method: complete perf/render/present/sync/VI commit intervals after
+traffic spawn, 20-80 rendered frames and vertex/texture >=1 ms.
+Fresh FPS = sum changed / sum interval seconds; repeat percentage =
+sum repeats / sum swaps; CPU/renderer ms weighted by rendered frames;
+GPU gather ms per gather request. This is a gameplay proxy, not a
+deterministic replay.
+
+| Metric | Runtime | All |
+|---|---:|---:|
+| Intervals | 191 | 109 |
+| Seconds | 191.166 | 109.105 |
+| Fresh frames | 11236 | 6497 |
+| Fresh FPS | 58.7761 | 59.5480 |
+| Repeats | 223 | 43 |
+| Repeat percent | 1.9461 | 0.6575 |
+| Vertex ms | 1.7928 | 1.6876 |
+| Texture ms | 2.2416 | 2.2548 |
+| Renderer ms | 3.0808 | 3.0553 |
+| EFB requests | 1099 | 1205 |
+| GPU gather ms/request | 1.9430 | 2.0051 |
+| VI timeouts | 0 | 0 |
+
+Frequent-EFB subset (>=40 requests/interval): runtime 16 intervals,
+58.705 FPS, 2.0833% repeats, 1.6154 ms vertex; all 19 intervals,
+59.0529 FPS, 1.4912% repeats, 1.5343 ms vertex.
+Zero-EFB subset: runtime 164 intervals, 58.7278 FPS, 2.0325% repeats,
+1.8195 ms vertex; all 83 intervals, 59.7490 FPS, 0.3213% repeats,
+1.7051 ms vertex.
+
+Full LTO leads these runs, but different routes, workload and
+durations confound causal attribution. Both are near the vsync cap.
+Keep runtime binary as fallback; full LTO is a provisional candidate,
+not final default until matched driving and normal shutdown tests.
+No raw owner log or proprietary game files included.
