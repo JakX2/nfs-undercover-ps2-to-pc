@@ -341,7 +341,15 @@ function Start-Undercover {
         if ($device -ceq 'wii_classic') {
             $psi.EnvironmentVariables['UC_PC_AUTOSAVE_NOTICE'] = '0'
         }
-        Write-Host ("UC_LAUNCH_INPUT {0} (Classic gameplay artwork pending, SDL gamepad)" -f (Get-ControlDeviceLabel $device))
+        if ($device -cin @('xbox','ps4') -and $psi.EnvironmentVariables['UC_PC_PAD_ART'] -ceq '1') {
+            $padPrompts = Join-Path $Root ("undercover_pc_prompts_{0}.rgba" -f $device)
+            if (-not [IO.File]::Exists($padPrompts) -or (Get-Item -LiteralPath $padPrompts).Length -ne 49140) {
+                throw "Missing or invalid gamepad artwork: $padPrompts"
+            }
+            $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $padPrompts
+            Write-Host ("UC_LAUNCH_PAD_ART {0}: experimental menu-oriented prompts" -f $device)
+        }
+        Write-Host ("UC_LAUNCH_INPUT {0} (controller diagram pending, SDL gamepad)" -f (Get-ControlDeviceLabel $device))
     } elseif ($preset -ceq 'wasd') {
         $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $wasdArt
         $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $wasdPrompts

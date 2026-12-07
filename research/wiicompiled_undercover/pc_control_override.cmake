@@ -71,7 +71,9 @@ const uint8_t* uc_control_select(const uint8_t* pixels, int w, int h) {
     const uint64_t hash = uc_art_hash(pixels,(size_t)w*h*4);
     if (w == 32 && h == 32) {
         const auto& pack = uc_prompt_pack();
-        if (const auto* art = uc_prompt_select(pack.data(),pack.size(),w,h,hash)) return art;
+        const auto device=uc_pc_settings.control_device;
+        const auto mask=uc_pc_racing_device(device)?uc_prompt_pc_pad_mask:uc_prompt_all_mask;
+        if (const auto* art = uc_prompt_select(pack.data(),pack.size(),w,h,hash,mask)) return art;
     }
     const auto& art = uc_control_art(w,h);
     if (art.empty()) return nullptr;

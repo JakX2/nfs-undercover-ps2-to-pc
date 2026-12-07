@@ -19,6 +19,10 @@ inline constexpr uint64_t uc_prompt_hashes[uc_prompt_count] = {
     0x5f662c333966ae35ULL, // Map L: Down
     0x39a282705a1b7ea0ULL  // Minus/Select: R
 };
+// Shared X/Y textures differ between the menu and MW driving maps.
+// A/B replacements are menu-oriented; this is not action-aware rendering.
+inline constexpr uint32_t uc_prompt_all_mask = (1u << uc_prompt_count)-1u;
+inline constexpr uint32_t uc_prompt_pc_pad_mask = uc_prompt_all_mask & ~((1u<<2)|(1u<<3));
 inline uint64_t uc_art_hash(const uint8_t* pixels, std::size_t size) {
     uint64_t hash = 0xcbf29ce484222325ULL;
     for (std::size_t i=0; i<size; ++i) {
@@ -28,9 +32,9 @@ inline uint64_t uc_art_hash(const uint8_t* pixels, std::size_t size) {
     return hash;
 }
 inline const uint8_t* uc_prompt_select(const uint8_t* data, std::size_t size,
-                                      int w, int h, uint64_t hash) {
+                                      int w, int h, uint64_t hash, uint32_t mask = uc_prompt_all_mask) {
     if (!data || (size != uc_prompt_size && size != uc_prompt_v2_size && size != uc_prompt_legacy_size) || w != 32 || h != 32) return nullptr;
     for (std::size_t i=0; i<size/uc_prompt_stride; ++i)
-        if (hash == uc_prompt_hashes[i]) return data + i * uc_prompt_stride;
+        if ((mask & (1u<<i)) && hash == uc_prompt_hashes[i]) return data + i * uc_prompt_stride;
     return nullptr;
 }
