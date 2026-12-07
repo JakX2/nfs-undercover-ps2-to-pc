@@ -338,8 +338,10 @@ function Start-Undercover {
     $psi.EnvironmentVariables['UC_PC_CONTROL_DEVICE'] = $device
     if ($device -cne 'keyboard') {
         $psi.EnvironmentVariables['UC_PC_CONTROL_TEXT'] = '0'
-        $psi.EnvironmentVariables['UC_PC_AUTOSAVE_NOTICE'] = '0'
-        Write-Host ("UC_LAUNCH_INPUT {0} (original Classic prompts, SDL gamepad)" -f (Get-ControlDeviceLabel $device))
+        if ($device -ceq 'wii_classic') {
+            $psi.EnvironmentVariables['UC_PC_AUTOSAVE_NOTICE'] = '0'
+        }
+        Write-Host ("UC_LAUNCH_INPUT {0} (Classic gameplay artwork pending, SDL gamepad)" -f (Get-ControlDeviceLabel $device))
     } elseif ($preset -ceq 'wasd') {
         $psi.EnvironmentVariables['UC_PC_CONTROL_ART'] = $wasdArt
         $psi.EnvironmentVariables['UC_PC_PROMPT_ART'] = $wasdPrompts

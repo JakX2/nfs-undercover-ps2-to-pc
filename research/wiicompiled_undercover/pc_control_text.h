@@ -4,6 +4,7 @@
 #include <cstring>
 #include <cstdio>
 #include "pc_input_device.h"
+#include "pc_profile_frontend.h"
 
 // RX9E69 controls screen: override only the two menu-action labels
 // whose object AND localization hashes were verified in the owner ELF.
@@ -139,9 +140,10 @@ inline bool uc_pc_frontend_text_apply(uint32_t object, uint32_t output,
         !uc_pc_control_ram(output,2048) || read32(object+24)!=2u) return false;
     const char* label = nullptr;
     const char* custom=std::getenv("UC_PC_CUSTOM_KEYS");
-    if (uc_keyboard_title(std::getenv("UC_PC_CONTROL_DEVICE"),custom && std::strcmp(custom,"1")==0) && read32(object+100)==0x5dd496d8u &&
+    const char* title=uc_pc_title_prompt(std::getenv("UC_PC_CONTROL_DEVICE"),custom && std::strcmp(custom,"1")==0);
+    if (title && read32(object+100)==0x5dd496d8u &&
         uc_pc_text_equals(output,"Press the A Button to continue",read16))
-        label = "Press Enter to Continue";
+        label = title;
     else if (uc_pc_text_equals(output,"Loading. Please do not touch the Power Button or RESET.",read16))
         label = "Loading. Please do not reset or switch off your computer.";
     else if (loading_active && uc_pc_autosave_notice_enabled() &&
