@@ -62,3 +62,5 @@ include("${CMAKE_CURRENT_LIST_DIR}/pc_psa_skip.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/pc_input_trace.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/pc_visibility_trace.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/pc_lto.cmake")
