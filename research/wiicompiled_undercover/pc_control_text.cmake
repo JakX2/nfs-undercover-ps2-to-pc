@@ -71,7 +71,8 @@ if(UC_PC_CONTROL_TEXT)
             static unsigned notices=0;
             if (notices<8) {
                 ++notices;
-                std::fprintf(stderr,"UC_SONG_OVERLAY suppressed fallback object=545570C6\n");
+                std::fprintf(stderr,"UC_SONG_OVERLAY suppressed fallback object=%08X\n",
+                    (unsigned)ld32(c.r[28]+16u));
             }
         }
     }
