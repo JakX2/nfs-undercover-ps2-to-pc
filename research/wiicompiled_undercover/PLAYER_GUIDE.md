@@ -13,7 +13,7 @@ Owner test system: Intel Core i5-12500H, NVIDIA GeForce RTX 4060 Laptop GPU, 64 
 
 ## Installation
 
-The offline installer packages an already-built native runtime and an importer. It does not require the player to install a compiler, MSYS2, Python, Git, CMake or Dolphin, and does not download the original game. This package has been built and installed successfully by the project owner. It remains an owner-local package pending redistribution-rights and dependency-license review. The earlier public installer instead builds the game locally from your own data; follow its separate instructions if using that download.
+The offline installer packages an already-built native runtime and an importer. It does not require the player to install a compiler, MSYS2, Python, Git, CMake or Dolphin, and does not download the original game. This package has been built and installed successfully by the project owner. The project owner reports having published the package after reviewing distribution rights; see [GitHub Releases](https://github.com/JakX2/nfs-undercover-ps2-to-pc/releases). The earlier public installer instead builds the game locally from your own data; follow its separate instructions if using that download.
 
 1. Obtain the installer from an authorized source, and check its SHA-256 against the publisher's manifest where provided. The current offline setup is unsigned; do not bypass security detections.
 2. Run the setup and choose a writable directory. The default is under Local AppData; a desktop directory with spaces also worked in owner tests.
