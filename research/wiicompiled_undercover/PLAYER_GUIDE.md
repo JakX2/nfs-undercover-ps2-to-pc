@@ -9,7 +9,7 @@ This guide describes the owner-tested native Wii-to-Windows build and its offlin
 - Enough disk space for the installed runtime and extracted game data. Import needs additional temporary space. Minimum CPU, GPU and RAM requirements have not been established.
 - Keyboard or compatible SDL gamepad. Individual models and adapters have not been comprehensively tested.
 
-Owner test system: Intel Core i5-12500H, NVIDIA GeForce RTX 4060 Laptop GPU, 64 GB RAM. This is a tested configuration, not a minimum requirement.
+Owner test systems include an Intel Core i5-12500H, NVIDIA GeForce RTX 4060 Laptop GPU, 64 GB RAM laptop and a second laptop with an NVIDIA GeForce GTX 460M (1.5 GB VRAM). The latter ran races at approximately 20–30 FPS on lowest settings, described by the tester as playable. These are tested configurations, not minimum requirements. See [legacy hardware test notes](LEGACY_HARDWARE.md) for the recorded observations and suggested low-end settings.
 
 ## Installation
 
@@ -70,7 +70,7 @@ Connect the controller before launching, leave the keyboard scheme selected for 
 | --- | --- |
 | Import fails | Confirm the supported RX9E69 Wii image/extracted DATA directory; keep the exact importer error. PS2, PC and other Wii regions are not qualified. |
 | Game fails to start | Launch via Undercover Settings or Play Undercover, verify game data, update the graphics driver if needed, and collect the console error. Do not copy random DLLs from the internet. |
-| Low FPS or stutter | Try Performance/Original, disable AA or reduce scenery/traffic distances. Lower output resolution alone may not resolve CPU/runtime bottlenecks. |
+| Low FPS or stutter | Try Performance/Original, 1× internal scale, lower output resolution, AA and motion blur off, original filtering and 1× scenery/traffic. Compare VSync off and on, keeping one queued frame. These are suggested settings, not the exact recorded GTX 460M configuration. Lower output resolution alone may not resolve CPU/runtime bottlenecks. |
 | Wii wrist-strap screen returns | Close the game and check that skip_wii_warnings = on in undercover_pc.ini. New installations default to on; older saved INIs are preserved on upgrade. |
 | MISSING STRING at top-right | The current tested native build suppresses two exact frontend fallback identities. Confirm you have the corrected executable and launch through the settings wrapper. Report other text problems rather than globally hiding strings. |
 | Wii controller prompts | Expected with current gamepad profiles, especially Player 2; mapping and prompt work remains. |
@@ -87,6 +87,6 @@ Include Windows version, CPU/GPU and driver, RAM, input device, disc ID/image fo
 
 ## Scope of verification
 
-Owner testing confirms Windows startup, frontend, driving, race completion in single player, audio, keyboard input, the corrected offline installer, warning-screen skip, overlay fixes, and a short local multiplayer race. Full career completion, save persistence across all modes, all controller types, broad GPU/CPU support, clean-machine installation and consistent frame pacing remain open. No completion percentage or final-release certification is implied.
+Owner testing confirms Windows startup, frontend, driving, race completion in single player, audio, keyboard input, the corrected offline installer, warning-screen skip, overlay fixes, a short local multiplayer race, and installation and playable racing on a second laptop with GTX 460M (1.5 GB VRAM). Full career completion, save persistence across all modes, all controller types, broad GPU/CPU support, clean-machine installation and consistent frame pacing remain open. No completion percentage or final-release certification is implied.
 
 See [developer setup](WINDOWS_LOCAL.md), [offline packaging](WIIKIT_OFFLINE_INSTALLER.md), [PC input research](WIIKIT_PC_INPUT.md) and [renderer profiling](WIIKIT_RENDERER_PERF.md).
