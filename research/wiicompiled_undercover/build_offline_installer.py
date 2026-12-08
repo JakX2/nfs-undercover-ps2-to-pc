@@ -52,6 +52,7 @@ def prepare(root, exe, extractor, payload, runtime, system_dir, read_imports, he
                (checked(extractor), Path("uc-disc-import.exe")),
                (checked(extractor.parent / "EXTRACTOR-LICENSES.txt"), Path("EXTRACTOR-LICENSES.txt")),
                (checked(here / "offline_start.ps1"), Path("offline_start.ps1")),
+               (checked(here / "third_party/smaa/LICENSE.txt"), Path("SMAA-LICENSE.txt")),
                (checked(here / "undercover_pc.ini"), Path("undercover_pc.ini"))]
     entries += [(checked(here / name), base / name) for name in LAUNCHER]
     for name, size in ART.items():
