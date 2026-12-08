@@ -24,7 +24,7 @@ For the offline package, supply your own matching North American Wii disc (RX9E6
 - A legally obtained, matching RX9E69 Wii game image or extracted game data.
 - Keyboard or compatible SDL gamepad; enough disk space for runtime, extracted data and temporary import files.
 
-Minimum CPU, GPU and RAM requirements are not established. The owner's tested system is an Intel Core i5-12500H, RTX 4060 Laptop GPU and 64 GB RAM. This is not a minimum specification.
+Minimum CPU, GPU and RAM requirements are not established. Owner tests include an Intel Core i5-12500H / RTX 4060 Laptop GPU / 64 GB RAM system and a second laptop with a GeForce GTX 460M (1.5 GB VRAM), which achieved playable racing at reduced settings. These are tested configurations, not minimum specifications.
 
 ## Features and current status
 
@@ -34,7 +34,7 @@ Minimum CPU, GPU and RAM requirements are not established. The owner's tested sy
 | Single-player racing, free roam and race completion | Owner-tested |
 | Original audio and soundtrack | Working in tested gameplay |
 | Local two-player split-screen | Car selection and in-race gameplay verified with keyboard and a physical controller; Player 2 bindings/prompts need work |
-| Offline installer and disc import | Corrected package installed and played on owner PC; separate clean-machine test pending |
+| Offline installer and disc import | Corrected package installed and played on two Windows laptops; controlled offline clean-machine test pending |
 | PC configuration launcher | General, Graphics, Controls and Advanced tabs; Play and Settings shortcuts |
 | Internal resolution | Auto or 1×–4× original EFB resolution |
 | Output resolution and fullscreen | Window choices through 3840×2160, widescreen, desktop-borderless fullscreen, VSync and frame queue options; wider hardware testing pending |
@@ -69,6 +69,18 @@ The default is Recommended, VSync on, one queued frame and vignette off. Output 
 Earlier owner tests improved from roughly 40 FPS to near 60 FPS in selected gameplay. The optimized PGO/AVX2 build reached approximately 59.94 changed framebuffer presentations per second in a manually played sample at 3× EFB, 16× AF, trilinear filtering, SMAA, 2× scenery/traffic and default vehicle detail. Changed framebuffer generations are a proxy, not a direct measurement of physical display refreshes. The latest overlay-corrected executable remains playable, but its performance has not been measured in a controlled comparison with the earlier build.
 
 Do not treat these results as guaranteed 60 FPS, a minimum system requirement, or split-screen performance data. CPU/runtime work, GPU readback, streaming and frame pacing can all influence the result. See the [renderer profiling notes](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_RENDERER_PERF.md) and [AVX2 research](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/WIIKIT_GX_EXACT_AVX2.md).
+
+### Legacy hardware test (December 8, 2026)
+
+The same released installer was successfully used on a second Windows laptop with an NVIDIA GeForce GTX 460M (1.5 GB VRAM).
+
+| Configuration | Reported FPS |
+| --- | ---: |
+| Original preset, 720p output, 1× internal resolution, VSync on | ~7 |
+| Lowest settings, unspecified scene | ~35 |
+| Lowest settings, racing | ~20–30 |
+
+The owner considered racing playable at 20–30 FPS. These are informal observations, not controlled benchmark results. The exact final settings, CPU, RAM and driver were not recorded. This demonstrates legacy GPU compatibility in one tested configuration, not a formal minimum requirement. See the [legacy hardware test notes](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/research/wiicompiled-undercover/research/wiicompiled_undercover/LEGACY_HARDWARE.md).
 
 ## Known limitations and future work
 
