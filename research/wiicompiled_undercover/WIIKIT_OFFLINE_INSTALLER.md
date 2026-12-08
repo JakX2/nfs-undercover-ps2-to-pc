@@ -10,7 +10,7 @@ Do not upload the installer, payload, profiles, or game-derived files.
 
 ## Build on the development PC (CLANG64)
 
-Use a known working nfs-pgo-all.exe and its corresponding generated symbols.
+Use the verified, overlay-corrected development executable at C:/UC-private/build-integrated/nfs.exe and its corresponding generated symbols. Preserve nfs-pgo-all.exe as the earlier performance reference; do not package it in place of the corrected executable. The installed copy can be removed without affecting this development path.
 The commands use the existing pinned WiiKit checkout and reuse the official
 Python 3.12 environment created for Nitro. If that environment is absent,
 create it with py.exe -3.12 -m venv C:/UC-private/extractor-venv instead.
@@ -21,7 +21,15 @@ Inno Setup 6.3+ and llvm-objdump.exe must already be installed.
     /c/Nitro/extractor-venv/Scripts/python.exe -m pip install -r offline-disc-import-requirements.txt
     /c/Nitro/extractor-venv/Scripts/python.exe build_offline_disc_importer.py --wiikit C:/UC-private/wiikit --output C:/UC-private/offline-extractor
     python -m unittest test_offline_installer.py -v
-    python build_offline_installer.py --root C:/UC-private --exe C:/UC-private/nfs-pgo-all.exe --extractor C:/UC-private/offline-extractor/dist/uc-disc-import.exe --payload C:/UC-private/offline-payload --output C:/UC-private/offline-output
+    python build_offline_installer.py --root C:/UC-private --exe C:/UC-private/build-integrated/nfs.exe --extractor C:/UC-private/offline-extractor/dist/uc-disc-import.exe --payload C:/UC-private/offline-payload-v2 --output C:/UC-private/offline-output-v2
+
+If the frozen importer is already built and self-tested, reuse it and skip the
+requirements/install-importer commands. No game recompilation is needed for
+repackaging a known-working executable. Use unused directory names if v2 exists.
+The builder prints UC_PAYLOAD_OK with the game executable SHA-256 and
+UC_INSTALLER_OK with the final installer path. The default INI is copied from
+the checkout, not from an existing installed game. The corrected default is
+skip_wii_warnings = on.
 
 Use fresh output paths each time. The extractor builder requires the pinned
 unmodified WiiKit checkout (a60fb59). If local tracked changes prevent the
@@ -35,7 +43,7 @@ optional icon/livery, symbols, and the selected executable are copied.
 Extractor licenses and SMAA notice are included; complete native DLL license
 review and redistribution rights remain unresolved.
 
-Expected private setup: C:/UC-private/offline-output/Undercover-PC-Preview-Setup.exe.
+Expected private setup for the command above: C:/UC-private/offline-output-v2/Undercover-PC-Preview-Setup.exe.
 It is unsigned. Install in a new user-writable directory, not the developer
 root. Windows 10/11 x64, OpenGL 4.5 driver and Windows PowerShell 5.1 are still
 required. Dynamic DLL dependencies and a clean-machine boot are not verified.
@@ -54,9 +62,23 @@ required. Dynamic DLL dependencies and a clean-machine boot are not verified.
 - Reinstall over the private preview and verify settings, imported game data
   and NAND survive. Uninstall must preserve those user-created files.
 - Test disconnected from the internet on a second Windows machine.
-- Do not claim multiplayer until a genuine two-player test is completed.
+- Two-player car selection and a brief split-screen race were owner-tested with keyboard and controller. Verify full multiplayer race completion, rematches, Player 2 bindings and prompts, and frame pacing.
 
-Status: source implementation and original-free regression cases added.
-Neither the new frozen helper, actual Inno compilation, installed Windows
-boot, nor image extraction have been executed in this session. The original
-PGO executable and native runtime source are unchanged.
+## Owner validation (December 8, 2026)
+
+The owner compiled the offline package, installed/imported game data and
+successfully launched and played it on Windows. The first package exposed
+a wrist-strap warning and remaining missing-string overlays. Default INI
+and scoped overlay fixes were committed, the corrected executable was
+owner-tested, and the installer was regenerated from that development build.
+The corrected installation log confirms UC_DISC_VERIFIED and suppression of
+both A6D27C83 and 545570C6; the owner also confirmed the warning is gone.
+Two-player car selection and split-screen racing work in a brief mixed-input
+test. Player 2 mapping remains a limitation. Controlled performance comparison,
+all input formats on other PCs, offline clean-machine testing, dependency-license
+review and upgrade/uninstall preservation are still outstanding.
+
+The original PGO reference should be retained separately. No public release
+number or completeness claim is assigned. The current installer template retains
+its existing internal AppVersion metadata; this is not a new public version.
+See [Player guide](PLAYER_GUIDE.md) for user-facing instructions.
