@@ -23,7 +23,16 @@ $wasdKeys = Join-Path $PSScriptRoot 'undercover_pc_keys_wasd.txt'
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { throw "Missing root: $Root" }
 $lines = if ([IO.File]::Exists($config)) { [IO.File]::ReadAllLines($config) } else { @('scale = 2','window = 1600x900','fullscreen = off','aspect = console','frames_ahead = 2','input = auto','vsync = off','gamepad = classic','wii_home_menu = off','skip_wii_warnings = on') }
 $values = @{}
+# Launcher-only preference: the native INI parser rejects unknown keys.
+$launcherVignettePattern = '^\s*#\s*launcher_vignette\s*=\s*(.*?)\s*$'
 foreach ($line in $lines) {
+    if ($line -match $launcherVignettePattern) {
+        if ($values.ContainsKey('vignette')) { throw 'Duplicate launcher vignette setting' }
+        $vignetteValue = $Matches[1]
+        if ($vignetteValue -cnotin @('on','off')) { throw 'Invalid launcher vignette setting: expected on or off' }
+        $values['vignette'] = $vignetteValue
+        continue
+    }
     if ($line -match '^\s*([^#;=\s]+)\s*=\s*(.*?)\s*$') {
         if ($values.ContainsKey($Matches[1])) { throw "Duplicate INI setting: $($Matches[1])" }
         $values[$Matches[1]] = $Matches[2]
@@ -74,8 +83,8 @@ $inputPage = New-SettingsPage 'Controls'
 $advanced = New-SettingsPage 'Advanced'
 $displayGroup = New-SettingsGroup $general 'Display' 10 5
 $presentationGroup = New-SettingsGroup $general 'Presentation' 220 2
-$imageGroup = New-SettingsGroup $graphics 'Image quality' 10 4
-$worldGroup = New-SettingsGroup $graphics 'World detail' 186 3
+$imageGroup = New-SettingsGroup $graphics 'Image quality' 10 5
+$worldGroup = New-SettingsGroup $graphics 'World detail' 220 3
 $inputGroup = New-SettingsGroup $inputPage 'Input' 10 2
 $timingGroup = New-SettingsGroup $advanced 'Timing and compatibility' 10 2
 $extrasGroup = New-SettingsGroup $advanced 'Experimental and extras' 118 2
@@ -199,6 +208,7 @@ Add-Choice $imageGroup 'antialiasing' 'Anti-aliasing' @('off','fxaa','smaa') 'of
 Add-Choice $imageGroup 'anisotropy' 'Anisotropic filtering' @('original','2','4','8','16') 'original' 1 'Improve texture clarity at oblique angles. Requires restart.'
 Add-Choice $imageGroup 'texture_filtering' 'Texture filtering' @('original','trilinear') 'original' 2 'Original filtering or trilinear filtering. Requires restart.'
 Add-Choice $imageGroup 'motion_blur' 'Motion blur' @('on','off') 'on' 3 'Enable or disable the original motion blur effect.'
+Add-Choice $imageGroup 'vignette' 'Vignette' @('off','on') 'off' 4 'Original vignette overlay. Off avoids the widescreen menu alignment issue. Requires restart.'
 Add-Choice $worldGroup 'vehicle_detail' 'Vehicle detail' @('Default','High Quality') 'default' 0 'High Quality retains higher vehicle detail. Requires restart.'
 Add-Choice $worldGroup 'scenery_distance' 'Scenery distance' @('1','1.5','2') '1' 1 'Scale scenery visibility thresholds. Higher values may reduce performance. Requires restart.'
 Add-Choice $worldGroup 'traffic_spawn_distance' 'Traffic spawn distance' @('1','1.25','1.5','2') '1' 2 'Scale civilian traffic spawn radius. This does not guarantee more vehicles. Requires restart.'
@@ -277,11 +287,19 @@ function Save-Config {
     if ($changes.window -notmatch '^(\d+)x(\d+)$') { throw 'Invalid window size' }
     $w = [int]$Matches[1]; $h = [int]$Matches[2]
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
-    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');control_device=@('keyboard','wii_classic','xbox','ps4');brightness=@('70','80','90','100','110','120','130','140','150');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa','smaa');texture_filtering=@('original','trilinear')}
+    $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');vignette=@('off','on');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');control_device=@('keyboard','wii_classic','xbox','ps4');brightness=@('70','80','90','100','110','120','130','140','150');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa','smaa');texture_filtering=@('original','trilinear')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
+    # Keep the new setting outside the native key/value schema.
+    $vignette = $changes['vignette']
+    $changes.Remove('vignette')
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
+    $vignetteWritten = $false
     foreach ($line in $lines) {
+        if ($line -match $launcherVignettePattern) {
+            if (-not $vignetteWritten) { $output.Add("# launcher_vignette = $vignette"); $vignetteWritten = $true }
+            continue
+        }
         if ($line -match '^\s*([^#;=\s]+)\s*=') {
             $key = $Matches[1]
             if ($changes.ContainsKey($key)) {
@@ -292,7 +310,8 @@ function Save-Config {
         }
         $output.Add($line)
     }
-    # Append every validated control, including keys absent from older INI files.
+    if (-not $vignetteWritten) { $output.Add("# launcher_vignette = $vignette") }
+    # Append every validated native control, including keys absent from older INI files.
     foreach ($key in ($changes.Keys | Sort-Object)) {
         if (-not $seen.ContainsKey($key)) { $output.Add("$key = $($changes[$key])") }
     }
@@ -303,6 +322,12 @@ function Save-Config {
         else { [IO.File]::Move($tmp,$config) }
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
     $script:lines = [IO.File]::ReadAllLines($config)
+}
+function Set-LauncherVignette($psi) {
+    $mode = [string]$controls['vignette'].SelectedItem
+    if ($mode -cnotin @('off','on')) { throw 'Invalid vignette selection' }
+    # Explicit UI selection wins over inherited shell values.
+    $psi.EnvironmentVariables['UC_PC_VIGNETTE'] = $mode
 }
 function Start-Undercover {
     $preset = [string]$controls['keyboard_preset'].SelectedItem
@@ -362,13 +387,8 @@ function Start-Undercover {
     if ($psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_OPTIONS'] -cne '0') {
         $psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_OPTIONS'] = '1'
     }
-    # Owner-confirmed frontend overlay workaround: the original vignette is
-    # misaligned in widescreen. Keep the original available for comparisons.
-    # This is a startup-only override of the existing optional native hook;
-    # motion blur and other renderer settings are not changed.
-    if ($psi.EnvironmentVariables['UC_PC_VIGNETTE'] -cne 'on') {
-        $psi.EnvironmentVariables['UC_PC_VIGNETTE'] = 'off'
-    }
+    # Independent startup-only vignette selection.
+    Set-LauncherVignette $psi
     # Diagnostic launch profiles only. Keep the normal defaults and saved INI unchanged.
     $gxDisabled = switch ($GxProfile) {
         'no-bulk'    { 'UC_GX_FIFO_BULK' }
@@ -489,11 +509,11 @@ if ($LayoutSelfTest) {
     try {
         $expected = @{
             General=@('window','fullscreen','vsync','scale','brightness','hud_position')
-            Graphics=@('antialiasing','anisotropy','texture_filtering','motion_blur','vehicle_detail','scenery_distance','traffic_spawn_distance')
+            Graphics=@('antialiasing','anisotropy','texture_filtering','motion_blur','vignette','vehicle_detail','scenery_distance','traffic_spawn_distance')
             Controls=@('control_device','keyboard_preset')
             Advanced=@('frames_ahead','aspect','speedbreaker_tint','porsche_livery')
         }
-        if ($tabs.TabPages.Count -ne 4 -or $controls.Count -ne 19 -or $defaults.Count -ne 19) { throw 'Unexpected launcher control count' }
+        if ($tabs.TabPages.Count -ne 4 -or $controls.Count -ne 20 -or $defaults.Count -ne 20) { throw 'Unexpected launcher control count' }
         foreach ($name in $expected.Keys) {
             foreach ($key in $expected[$name]) {
                 if ($controls[$key].Parent.Parent.Text -cne $name) { throw "Incorrect tab: $key" }
@@ -505,12 +525,23 @@ if ($LayoutSelfTest) {
         }
         $controls['control_device'].SelectedItem = 'Xbox Controller (PC mapping)'
         if ($controls['keyboard_preset'].Enabled) { throw 'Keyboard layout must be disabled for gamepad' }
+        $testPsi = New-Object Diagnostics.ProcessStartInfo
+        foreach ($mode in @('on','off')) {
+            $controls['vignette'].SelectedItem = $mode
+            $testPsi.EnvironmentVariables['UC_PC_VIGNETTE'] = $(if ($mode -ceq 'on') { 'off' } else { 'on' })
+            Set-LauncherVignette $testPsi
+            if ($testPsi.EnvironmentVariables['UC_PC_VIGNETTE'] -cne $mode) { throw "Vignette environment failed: $mode" }
+            Set-GraphicsPreset $controls 'High Quality'
+            if ([string]$controls['vignette'].SelectedItem -cne $mode) { throw 'Preset changed independent vignette selection' }
+        }
+        $controls['vignette'].SelectedItem = 'on'
         Reset-LauncherSettings
+        if ([string]$controls['vignette'].SelectedItem -cne 'off') { throw 'Vignette default must be off' }
         foreach ($key in $defaults.Keys) {
             if ([string]$controls[$key].SelectedItem -cne $defaults[$key]) { throw "Reset failed: $key" }
         }
         if (-not $controls['keyboard_preset'].Enabled) { throw 'Default keyboard layout must be enabled' }
-        Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 19 settings, 3 presets, reset and input gating; no save or launch)'
+        Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 20 settings, 3 presets, vignette environment, reset and input gating; no save or launch)'
     } finally { $tips.Dispose(); $form.Dispose() }
     return
 }
