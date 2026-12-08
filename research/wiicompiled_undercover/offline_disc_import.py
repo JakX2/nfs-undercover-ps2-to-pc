@@ -106,9 +106,12 @@ def extract(image, out):
         require(shutil.disk_usage(out.parent).free >= sum(size for _, size in entries.values()) + len(dol) + len(app) + 1024**2, "Insufficient disk space")
         out.mkdir()
         disc.seek(0)
-        write_new(out / "disc/header.bin", disc.read(0x100))
+        header = disc.read(0x100)
         disc.seek(0x4e000)
-        write_new(out / "disc/region.bin", disc.read(0x20))
+        region = disc.read(0x20)
+        require(len(header) == 0x100 and len(region) == 0x20, "Truncated disc header/region")
+        write_new(out / "disc/header.bin", header)
+        write_new(out / "disc/region.bin", region)
         for name, data in {"sys/boot.bin": boot, "sys/main.dol": dol, "sys/fst.bin": fst,
                            "sys/bi2.bin": read_exact(volume, 0x440, 0x2000, limit),
                            "sys/apploader.img": app, "ticket.bin": volume.ticket,
@@ -171,13 +174,15 @@ def validate_folder(root):
     require(0x1e4 <= (root / "tmd.bin").stat().st_size <= 32 * 1024**2, "Missing or invalid DATA TMD")
     with (root / "files/NfsMWRelease.elf").open("rb") as f:
         require(hashlib.file_digest(f, "sha256").hexdigest() == ELF_SHA, "Original ELF mismatch")
-    with (root / "files/NfsMWRelease.dol").open("rb") as f:
-        require(hashlib.file_digest(f, "sha256").hexdigest() == DOL_SHA, "Original game DOL mismatch")
+    for name, length in (("disc/header.bin", 0x100), ("disc/region.bin", 0x20)):
+        if name in paths:
+            require((root / name).stat().st_size == length, "Invalid " + name)
     return paths
 
 
 def import_data(source, destination):
     source = source.resolve(strict=True)
+    require(not destination.is_symlink(), "Redirected destination")
     destination = destination.resolve()
     require(not destination.exists() and not destination.is_symlink(), "Destination already exists; preserve or rename it first")
     require(source != destination and destination not in source.parents and source not in destination.parents,
