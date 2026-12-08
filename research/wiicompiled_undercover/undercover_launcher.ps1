@@ -1,7 +1,7 @@
 # Windows PowerShell 5.1 / WinForms. Owner-local development launcher.
 param([string]$Root = 'C:\UC-private', [string]$RuntimeBin = '',
     [ValidateSet('default','no-bulk','no-parser','no-records','reference')][string]$GxProfile = 'default',
-    [switch]$LodResearch, [string]$HeroProbe = '', [switch]$DistanceResearch, [switch]$PerformanceLog, [switch]$LayoutSelfTest)
+    [switch]$LodResearch, [string]$HeroProbe = '', [switch]$DistanceResearch, [switch]$PerformanceLog, [switch]$LayoutSelfTest, [switch]$PlayNow)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -596,6 +596,10 @@ if ($LayoutSelfTest) {
         if (-not $controls['keyboard_preset'].Enabled) { throw 'Default keyboard layout must be enabled' }
         Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 20 settings, 4 presets, runtime defaults, vignette environment, reset and input gating; no save or launch)'
     } finally { $tips.Dispose(); $form.Dispose() }
+    return
+}
+if ($PlayNow) {
+    try { Start-Undercover } finally { $tips.Dispose(); $form.Dispose() }
     return
 }
 [void]$form.ShowDialog()
