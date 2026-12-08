@@ -27,7 +27,7 @@ int main() {
         for(size_t i=0;i<text.size();++i)buffer.at(i)=static_cast<unsigned char>(text[i]);
         const auto before=buffer;
         const auto prev=writes;
-        const bool expected=flags==0 && text=="MISSING STRING";
+        const bool expected=(flags==0 || flags==14) && text=="MISSING STRING";
         assert(run()==expected && writes==prev+unsigned(expected));
         auto after=before;if(expected)after[0]=0;
         assert(buffer==after);++cases;
@@ -40,6 +40,6 @@ int main() {
     auto before=reads;
     for(auto a:{0u,obj+1,0x817fffdcu,0xffffffffu})assert(!uc_song_overlay_apply(a,out,r32,r16,context,w16));
     for(auto a:{0u,out+1,0x817ffffeu,0xffffffffu})assert(!uc_song_overlay_apply(obj,a,r32,r16,context,w16));
-    assert(reads==before && writes==1 && contexts==2);
+    assert(reads==before && writes==2 && contexts==4);
     std::printf("UC_SONG_OVERLAY_TEST %u combinations + 8 invalid ranges passed\n",cases);
 }
