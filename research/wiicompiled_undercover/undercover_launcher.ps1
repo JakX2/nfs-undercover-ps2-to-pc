@@ -21,7 +21,7 @@ $symbols = Join-Path $Root 'build-work\generated\symbols.tsv'
 $arrowKeys = Join-Path $PSScriptRoot 'undercover_pc_keys.txt'
 $wasdKeys = Join-Path $PSScriptRoot 'undercover_pc_keys_wasd.txt'
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { throw "Missing root: $Root" }
-$lines = if ([IO.File]::Exists($config)) { [IO.File]::ReadAllLines($config) } else { @('scale = 2','window = 1600x900','fullscreen = off','aspect = console','frames_ahead = 2','input = auto','vsync = off','gamepad = classic','wii_home_menu = off','skip_wii_warnings = on') }
+$lines = if ([IO.File]::Exists($config)) { [IO.File]::ReadAllLines($config) } else { @('scale = 3','window = 1600x900','fullscreen = off','aspect = console','frames_ahead = 1','input = auto','vsync = on','gamepad = classic','wii_home_menu = off','skip_wii_warnings = on') }
 $values = @{}
 # Launcher-only preference: the native INI parser rejects unknown keys.
 $launcherVignettePattern = '^\s*#\s*launcher_vignette\s*=\s*(.*?)\s*$'
@@ -125,13 +125,14 @@ function Get-GraphicsPreset([string]$name) {
     switch -CaseSensitive ($name) {
         'Original' { return @{scale=(Get-EfbScaleLabel '1');anisotropy='original';texture_filtering='original';antialiasing='off';vehicle_detail='Default';scenery_distance='1';traffic_spawn_distance='1';motion_blur='on'} }
         'Performance' { return @{scale=(Get-EfbScaleLabel '2');anisotropy='4';texture_filtering='trilinear';antialiasing='off';vehicle_detail='Default';scenery_distance='1';traffic_spawn_distance='1';motion_blur='on'} }
-        'High Quality' { return @{scale=(Get-EfbScaleLabel '3');anisotropy='16';texture_filtering='trilinear';antialiasing='fxaa';vehicle_detail='High Quality';scenery_distance='2';traffic_spawn_distance='2';motion_blur='on'} }
+        'Recommended' { return @{scale=(Get-EfbScaleLabel '3');anisotropy='16';texture_filtering='trilinear';antialiasing='smaa';vehicle_detail='Default';scenery_distance='2';traffic_spawn_distance='2';motion_blur='on'} }
+        'High Quality' { return @{scale=(Get-EfbScaleLabel '3');anisotropy='16';texture_filtering='trilinear';antialiasing='smaa';vehicle_detail='High Quality';scenery_distance='2';traffic_spawn_distance='2';motion_blur='on'} }
         'Custom' { return @{} }
         default { throw 'Unknown graphics preset' }
     }
 }
 function Get-CurrentGraphicsPreset($settings) {
-    foreach ($name in @('Original','Performance','High Quality')) {
+    foreach ($name in @('Original','Performance','Recommended','High Quality')) {
         $preset = Get-GraphicsPreset $name
         $matchesPreset = $true
         foreach ($key in $preset.Keys) {
@@ -200,21 +201,21 @@ function Add-Choice($parent,$key,$label,$choices,$fallback,[int]$row,[string]$he
 # All controls share the original config table, regardless of tab ownership.
 Add-Choice $displayGroup 'window' 'Resolution' @('854x480','1280x720','1600x900','1920x1080','2560x1440','3840x2160') '1600x900' 1 'Output or window size. This is separate from internal rendering resolution.'
 Add-Choice $displayGroup 'fullscreen' 'Fullscreen' @('off','on') 'off' 2 'Start in fullscreen mode. F11 toggles fullscreen in-game.'
-Add-Choice $displayGroup 'vsync' 'VSync' @('off','on','adaptive') 'off' 3 'Synchronize presentation with the display to reduce tearing.'
-Add-Choice $displayGroup 'scale' 'Internal resolution' @(@('auto','1','2','3','4') | ForEach-Object { Get-EfbScaleLabel $_ }) '2' 4 'Scale the original Wii render buffer. Higher values improve clarity and increase GPU work. Requires restart.'
+Add-Choice $displayGroup 'vsync' 'VSync' @('off','on','adaptive') 'on' 3 'Recommended: on for consistent presentation and reduced tearing. Off or adaptive remain available.'
+Add-Choice $displayGroup 'scale' 'Internal resolution' @(@('auto','1','2','3','4') | ForEach-Object { Get-EfbScaleLabel $_ }) '3' 4 'Recommended: 3x on capable PCs; 2x or 1x for weaker GPUs. Higher scales increase GPU work. Requires restart.'
 Add-Choice $presentationGroup 'brightness' 'Brightness (%)' @('70','80','90','100','110','120','130','140','150') '100' 0 '100 is the original brightness. Requires restart.'
 Add-Choice $presentationGroup 'hud_position' 'HUD position' @('original','wide','edge') 'original' 1 'Adjust HUD placement for 16:9 only.'
-Add-Choice $imageGroup 'antialiasing' 'Anti-aliasing' @('off','fxaa','smaa') 'off' 0 'Post-process edge smoothing. Requires restart.'
-Add-Choice $imageGroup 'anisotropy' 'Anisotropic filtering' @('original','2','4','8','16') 'original' 1 'Improve texture clarity at oblique angles. Requires restart.'
-Add-Choice $imageGroup 'texture_filtering' 'Texture filtering' @('original','trilinear') 'original' 2 'Original filtering or trilinear filtering. Requires restart.'
+Add-Choice $imageGroup 'antialiasing' 'Anti-aliasing' @('off','fxaa','smaa') 'smaa' 0 'Recommended: SMAA for image quality; FXAA or off for lower GPU cost. Requires restart.'
+Add-Choice $imageGroup 'anisotropy' 'Anisotropic filtering' @('original','2','4','8','16') '16' 1 'Recommended: 16x for texture clarity. Lower values are available for slower GPUs. Requires restart.'
+Add-Choice $imageGroup 'texture_filtering' 'Texture filtering' @('original','trilinear') 'trilinear' 2 'Recommended: trilinear for smoother mip transitions. Original remains available. Requires restart.'
 Add-Choice $imageGroup 'motion_blur' 'Motion blur' @('on','off') 'on' 3 'Enable or disable the original motion blur effect.'
 Add-Choice $imageGroup 'vignette' 'Vignette' @('off','on') 'off' 4 'Original vignette overlay. Off avoids the widescreen menu alignment issue. Requires restart.'
-Add-Choice $worldGroup 'vehicle_detail' 'Vehicle detail' @('Default','High Quality') 'default' 0 'High Quality retains higher vehicle detail. Requires restart.'
-Add-Choice $worldGroup 'scenery_distance' 'Scenery distance' @('1','1.5','2') '1' 1 'Scale scenery visibility thresholds. Higher values may reduce performance. Requires restart.'
-Add-Choice $worldGroup 'traffic_spawn_distance' 'Traffic spawn distance' @('1','1.25','1.5','2') '1' 2 'Scale civilian traffic spawn radius. This does not guarantee more vehicles. Requires restart.'
+Add-Choice $worldGroup 'vehicle_detail' 'Vehicle detail' @('Default','High Quality') 'default' 0 'Recommended: Default for the tested performance balance. High Quality retains higher vehicle detail at potential extra cost. Requires restart.'
+Add-Choice $worldGroup 'scenery_distance' 'Scenery distance' @('1','1.5','2') '2' 1 'Recommended: 2x reduces nearby pop-in. Use 1x or 1.5x for weaker CPUs. Requires restart.'
+Add-Choice $worldGroup 'traffic_spawn_distance' 'Traffic spawn distance' @('1','1.25','1.5','2') '2' 2 'Recommended: 2x for earlier traffic spawning on capable PCs. Use 1x for lighter CPU load. Does not guarantee more vehicles. Requires restart.'
 Add-Choice $inputGroup 'control_device' 'Control scheme' @(@('keyboard','xbox','ps4','wii_classic') | ForEach-Object { Get-ControlDeviceLabel $_ }) 'keyboard' 0 'Choose the input device and mapping. Requires restart.'
 Add-Choice $inputGroup 'keyboard_preset' 'Keyboard layout' @('arrows','wasd') 'arrows' 1 'Choose arrow keys or WASD. WASD requires its private prompt artwork. Requires restart.'
-Add-Choice $timingGroup 'frames_ahead' 'Frames queued' @('1','2','3','4') '2' 0 'Control how many frames may be queued ahead. Lower values may reduce latency.'
+Add-Choice $timingGroup 'frames_ahead' 'Frames queued' @('1','2','3','4') '1' 0 'Recommended: 1. Best tested queue depth for smoothness and latency; higher values remain available.'
 Add-Choice $timingGroup 'aspect' 'Console aspect' @('console','4:3','16:9') 'console' 1 'Original console aspect setting, not a general aspect ratio or FOV fix.'
 Add-Choice $extrasGroup 'speedbreaker_tint' 'Speedbreaker tint' @('on','off') 'on' 0 'Experimental toggle for the Speedbreaker visual tint.'
 Add-Choice $extrasGroup 'porsche_livery' 'Porsche 911 GT2 livery' @('Original Wii (red/blue)','Original PS2 (red/black)') 'wii' 1 'PS2 colors require private replacement artwork. Requires restart.'
@@ -236,8 +237,23 @@ $graphicsPreset = New-Object Windows.Forms.ComboBox
 $graphicsPreset.Location = New-Object Drawing.Point(240,23)
 $graphicsPreset.Size = New-Object Drawing.Size(294,24)
 $graphicsPreset.DropDownStyle = 'DropDownList'
-foreach ($name in @('Original','Performance','High Quality','Custom')) { [void]$graphicsPreset.Items.Add($name) }
+foreach ($name in @('Original','Performance','Recommended','High Quality','Custom')) { [void]$graphicsPreset.Items.Add($name) }
 $graphicsPreset.SelectedItem = Get-CurrentGraphicsPreset $controls
+$presetNote = New-Object Windows.Forms.Label
+$presetNote.Location = New-Object Drawing.Point(24,326)
+$presetNote.Size = New-Object Drawing.Size(520,42)
+function Update-PresetNote {
+    $presetNote.Text = switch -CaseSensitive ([string]$graphicsPreset.SelectedItem) {
+        'Original' { 'Original: Wii-style rendering and distances. Lowest internal resolution.' }
+        'Performance' { 'Performance: lighter 2x rendering, original distances, no anti-aliasing. Suggested for slower PCs.' }
+        'Recommended' { 'Recommended (default): tested 3x rendering, SMAA, 2x scenery/traffic, original vehicle detail. Best tested quality/performance balance on RTX 4060-class hardware.' }
+        'High Quality' { 'High Quality: Recommended plus higher vehicle detail. May increase CPU/rendering cost.' }
+        default { 'Custom: individual settings differ from the presets. Recommended timing: VSync on, Frames queued 1.' }
+    }
+}
+$general.Controls.Add($presetNote)
+$graphicsPreset.Add_SelectedIndexChanged({ Update-PresetNote })
+Update-PresetNote
 $graphicsPreset.Add_SelectionChangeCommitted({
     try { Set-GraphicsPreset $controls ([string]$graphicsPreset.SelectedItem) }
     catch {
@@ -254,8 +270,8 @@ $graphicsPreset.TabIndex = 1
 foreach ($key in @('window','fullscreen','vsync','scale')) {
     $controls[$key].TabIndex = 2 + [array]::IndexOf(@('window','fullscreen','vsync','scale'),$key)*2
 }
-$tips.SetToolTip($presetLabel,'Shortcut for settings on General and Graphics. Individual settings are saved, not the preset name.')
-$tips.SetToolTip($graphicsPreset,'Shortcut for settings on General and Graphics. Individual settings are saved, not the preset name.')
+$tips.SetToolTip($presetLabel,'Recommended is the tested default; Performance is lighter; High Quality adds higher vehicle detail. Presets do not change output resolution, controls or timing. Individual settings are saved.')
+$tips.SetToolTip($graphicsPreset,'Recommended is the tested default; Performance is lighter; High Quality adds higher vehicle detail. Presets do not change output resolution, controls or timing. Individual settings are saved.')
 function Reset-LauncherSettings {
     foreach ($key in $defaults.Keys) {
         if (-not $controls[$key].Items.Contains($defaults[$key])) { throw "Default option unavailable: $key" }
@@ -545,7 +561,7 @@ if ($LayoutSelfTest) {
                 if ($controls[$key].Parent.Parent.Text -cne $name) { throw "Incorrect tab: $key" }
             }
         }
-        foreach ($name in @('Original','Performance','High Quality')) {
+        foreach ($name in @('Original','Performance','Recommended','High Quality')) {
             Set-GraphicsPreset $controls $name
             if ((Get-CurrentGraphicsPreset $controls) -cne $name) { throw "Preset failed: $name" }
         }
@@ -571,12 +587,14 @@ if ($LayoutSelfTest) {
         }
         $controls['vignette'].SelectedItem = 'on'
         Reset-LauncherSettings
+        if ((Get-CurrentGraphicsPreset $controls) -cne 'Recommended') { throw 'Reset must select Recommended graphics' }
+        if ($controls['vsync'].SelectedItem -cne 'on' -or $controls['frames_ahead'].SelectedItem -cne '1') { throw 'Recommended timing defaults missing' }
         if ([string]$controls['vignette'].SelectedItem -cne 'off') { throw 'Vignette default must be off' }
         foreach ($key in $defaults.Keys) {
             if ([string]$controls[$key].SelectedItem -cne $defaults[$key]) { throw "Reset failed: $key" }
         }
         if (-not $controls['keyboard_preset'].Enabled) { throw 'Default keyboard layout must be enabled' }
-        Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 20 settings, 3 presets, runtime defaults, vignette environment, reset and input gating; no save or launch)'
+        Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 20 settings, 4 presets, runtime defaults, vignette environment, reset and input gating; no save or launch)'
     } finally { $tips.Dispose(); $form.Dispose() }
     return
 }
