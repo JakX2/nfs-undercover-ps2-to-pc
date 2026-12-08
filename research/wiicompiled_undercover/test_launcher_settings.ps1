@@ -24,6 +24,8 @@ try {
         keyboard_preset='arrows'; vehicle_detail='High Quality';
         porsche_livery='Original Wii (red/blue)'; scenery_distance='2'; traffic_spawn_distance='1.5'
     }
+    $launcherVignettePattern = '^\s*#\s*launcher_vignette\s*=\s*(.*?)\s*$'
+    $selections['vignette'] = 'off'
     $controls = @{}
     foreach ($key in $selections.Keys) {
         $controls[$key] = [pscustomobject]@{SelectedItem=$selections[$key]}
@@ -71,7 +73,7 @@ try {
         $controls[$key] | Add-Member NoteProperty Items $items
     }
     if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'Existing custom settings misidentified' }
-    foreach ($name in @('Original','Performance','High Quality')) {
+    foreach ($name in @('Original','Performance','Recommended','High Quality')) {
         Set-GraphicsPreset $controls $name
         if ((Get-CurrentGraphicsPreset $controls) -cne $name) { throw "Preset round trip failed: $name" }
         if ($controls.window.SelectedItem -cne '1600x900' -or
@@ -81,10 +83,18 @@ try {
             $controls.porsche_livery.SelectedItem -cne 'Original Wii (red/blue)') { throw 'Preset changed unrelated settings' }
     }
     Save-Config
-    Assert-Saved '2' '2' '16' 'fxaa' 'trilinear'
-    $controls['antialiasing'].SelectedItem = 'smaa'
-    if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'SMAA selection not detected as custom' }
+    Assert-Saved '2' '2' '16' 'smaa' 'trilinear'
     $controls['antialiasing'].SelectedItem = 'fxaa'
+    if ((Get-CurrentGraphicsPreset $controls) -cne 'Custom') { throw 'Manual AA selection not detected as custom' }
+    Set-GraphicsPreset $controls 'Recommended'
+    if ($controls.vehicle_detail.SelectedItem -cne 'Default' -or $controls.antialiasing.SelectedItem -cne 'smaa' -or $controls.scale.SelectedItem -cne (Get-EfbScaleLabel '3')) { throw 'Incorrect recommended graphics' }
+    Save-Config
+    Assert-Saved '2' '2' '16' 'smaa' 'trilinear'
+    if (-not ([IO.File]::ReadAllLines($config) -ccontains '# launcher_vignette = off')) { throw 'Vignette not saved as comment' }
+    $template = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'undercover_pc.ini')
+    foreach ($expected in @('scale = 3','anisotropy = 16','texture_filtering = trilinear','antialiasing = smaa','vehicle_detail = default','scenery_distance = 2','traffic_spawn_distance = 2','motion_blur = on','vsync = on','frames_ahead = 1','# launcher_vignette = off')) {
+        if (@($template | Where-Object { $_ -ceq $expected }).Count -ne 1) { throw "Recommended template mismatch: $expected" }
+    }
     $controls['control_device'].SelectedItem = 'Wii Classic Controller'
     Save-Config
     if (-not ([IO.File]::ReadAllLines($config) -ccontains 'control_device = wii_classic')) { throw 'Wii Classic selection not saved' }
