@@ -362,6 +362,13 @@ function Start-Undercover {
     if ($psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_OPTIONS'] -cne '0') {
         $psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_OPTIONS'] = '1'
     }
+    # Owner-confirmed frontend overlay workaround: the original vignette is
+    # misaligned in widescreen. Keep the original available for comparisons.
+    # This is a startup-only override of the existing optional native hook;
+    # motion blur and other renderer settings are not changed.
+    if ($psi.EnvironmentVariables['UC_PC_VIGNETTE'] -cne 'on') {
+        $psi.EnvironmentVariables['UC_PC_VIGNETTE'] = 'off'
+    }
     # Diagnostic launch profiles only. Keep the normal defaults and saved INI unchanged.
     $gxDisabled = switch ($GxProfile) {
         'no-bulk'    { 'UC_GX_FIFO_BULK' }
