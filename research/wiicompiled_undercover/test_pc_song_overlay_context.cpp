@@ -9,11 +9,11 @@ int main() {
     auto r32=[&](uint32_t a){return words.at(a);};
     auto r8=[&](uint32_t a){return uint8_t(text.c_str()[a-name]);};
     auto get=[&]{return uc_missing_package(r32,r8);};
-    for (const char* n:{"FeMainMenu.fng","FeMainMenu_Sub.fng","FeOptionsScreen.fng","FEJukebox.fng","FeJukebox.fng","FePauseOptionsMain.fng","Loading.fng","Autosave_Overlay.fng",""}) {
+    for (const char* n:{"FeMainMenu.fng","FeMainMenu_Sub.fng","FeEventSelect.fng","FeCarSelect.fng","Loading_Tips.fng","FESubtitler.fng","FeOptionsScreen.fng","FEJukebox.fng","FeJukebox.fng","FePauseOptionsMain.fng","Loading.fng","Autosave_Overlay.fng",""}) {
         text=n;
         auto p=get();assert(std::strcmp(p.data(),n)==0);
         assert(uc_song_overlay_context(p,false)==(text=="FeMainMenu.fng"));
-        assert(uc_song_overlay_context(p,true)==(text=="FeMainMenu.fng"||text=="FEJukebox.fng"||text=="FeMainMenu_Sub.fng"));
+        assert(uc_song_overlay_context(p,true)==(text=="FeMainMenu.fng"||text=="FEJukebox.fng"||text=="FeMainMenu_Sub.fng"||text=="FeEventSelect.fng"));
     }
     for (const std::string& n:{std::string(96,'a'),std::string("FeMainMenu.fng\n"),std::string("../x")}) {text=n;assert(get()[0]==0);}
     text="FeMainMenu.fng";
