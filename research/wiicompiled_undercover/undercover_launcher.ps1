@@ -323,6 +323,27 @@ function Save-Config {
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
     $script:lines = [IO.File]::ReadAllLines($config)
 }
+# Match the owner-validated LTO+PGO gameplay benchmark in a fresh shell.
+# Explicit environment values remain available for controlled research.
+function Get-LauncherRuntimeDefaults {
+    return [ordered]@{
+        UC_GX_EXACT_AVX2 = '1'
+        UC_GX_VERTEX_SIMD = '0'
+        UC_EFB_COMPACT = '1'
+        UC_EFB_RECT = '1'
+        UC_VI_COMMIT_SYNC = '1'
+        UC_VI_READY_FIRST = '0'
+        UC_SMAA_REUSE = '1'
+    }
+}
+function Set-LauncherRuntimeDefaults($psi) {
+    $runtimeDefaults = Get-LauncherRuntimeDefaults
+    foreach ($key in $runtimeDefaults.Keys) {
+        if ([string]::IsNullOrEmpty($psi.EnvironmentVariables[$key])) {
+            $psi.EnvironmentVariables[$key] = $runtimeDefaults[$key]
+        }
+    }
+}
 function Set-LauncherVignette($psi) {
     $mode = [string]$controls['vignette'].SelectedItem
     if ($mode -cnotin @('off','on')) { throw 'Invalid vignette selection' }
@@ -387,6 +408,11 @@ function Start-Undercover {
     if ($psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_OPTIONS'] -cne '0') {
         $psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_OPTIONS'] = '1'
     }
+    Set-LauncherRuntimeDefaults $psi
+    $runtimeFlags = foreach ($key in (Get-LauncherRuntimeDefaults).Keys) {
+        "$key=$($psi.EnvironmentVariables[$key])"
+    }
+    Write-Host ("UC_LAUNCH_RUNTIME " + ($runtimeFlags -join ' '))
     # Independent startup-only vignette selection.
     Set-LauncherVignette $psi
     # Diagnostic launch profiles only. Keep the normal defaults and saved INI unchanged.
@@ -526,6 +552,15 @@ if ($LayoutSelfTest) {
         $controls['control_device'].SelectedItem = 'Xbox Controller (PC mapping)'
         if ($controls['keyboard_preset'].Enabled) { throw 'Keyboard layout must be disabled for gamepad' }
         $testPsi = New-Object Diagnostics.ProcessStartInfo
+        $runtimeDefaults = Get-LauncherRuntimeDefaults
+        foreach ($key in $runtimeDefaults.Keys) { $testPsi.EnvironmentVariables.Remove($key) }
+        Set-LauncherRuntimeDefaults $testPsi
+        foreach ($key in $runtimeDefaults.Keys) {
+            if ($testPsi.EnvironmentVariables[$key] -cne $runtimeDefaults[$key]) { throw "Runtime default failed: $key" }
+        }
+        $testPsi.EnvironmentVariables['UC_VI_COMMIT_SYNC'] = '0'
+        Set-LauncherRuntimeDefaults $testPsi
+        if ($testPsi.EnvironmentVariables['UC_VI_COMMIT_SYNC'] -cne '0') { throw 'Explicit runtime research override lost' }
         foreach ($mode in @('on','off')) {
             $controls['vignette'].SelectedItem = $mode
             $testPsi.EnvironmentVariables['UC_PC_VIGNETTE'] = $(if ($mode -ceq 'on') { 'off' } else { 'on' })
@@ -541,7 +576,7 @@ if ($LayoutSelfTest) {
             if ([string]$controls[$key].SelectedItem -cne $defaults[$key]) { throw "Reset failed: $key" }
         }
         if (-not $controls['keyboard_preset'].Enabled) { throw 'Default keyboard layout must be enabled' }
-        Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 20 settings, 3 presets, vignette environment, reset and input gating; no save or launch)'
+        Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 20 settings, 3 presets, runtime defaults, vignette environment, reset and input gating; no save or launch)'
     } finally { $tips.Dispose(); $form.Dispose() }
     return
 }
