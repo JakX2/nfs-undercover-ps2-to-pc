@@ -12,7 +12,7 @@ The original Wii game runs on Windows through ahead-of-time static recompilation
 
 ## Downloads and installation
 
-The newly tested offline installer packages an already-built native runtime and a disc importer. It has been successfully installed and played by the project owner. The package is currently owner-local, pending redistribution-rights and dependency-license review. It is not yet a new public download.
+The newly tested offline installer packages an already-built native runtime and a disc importer. It has been successfully installed and played by the project owner. The project owner reports that the offline installer has now been published after reviewing distribution rights. See [GitHub Releases](https://github.com/JakX2/nfs-undercover-ps2-to-pc/releases) for the download.
 
 The [earlier public local-build installer](https://github.com/JakX2/nfs-undercover-ps2-to-pc/releases/tag/v0.1.0-prealpha.1) remains available and requires an internet connection to obtain build dependencies. Its [installation instructions](https://github.com/JakX2/nfs-undercover-ps2-to-pc/blob/release/alpha-0.1/ALPHA_0.1.md) are separate. It does not contain all the current development features.
 
@@ -104,7 +104,7 @@ Include the Windows version, CPU/GPU/driver, RAM, input device, game disc ID, in
 
 ## Rights and credits
 
-This is an unofficial fan research project, not affiliated with Electronic Arts, Nintendo or the original developers. All original game rights remain with their respective owners. The public source repository contains independently authored tools, runtime integration, tests and documentation; users supply their own legally obtained game data. The newly built offline package contains owner-local game-derived native code and is not cleared for redistribution. Do not treat the absence of the original disc files as proof that the compiled package is freely distributable. No new project-wide license is granted by this README.
+This is an unofficial fan research project, not affiliated with Electronic Arts, Nintendo or the original developers. All original game rights remain with their respective owners. The public source repository contains independently authored tools, runtime integration, tests and documentation; users supply their own legally obtained game data. The offline package contains game-derived native code; the project owner reports having reviewed distribution rights before publication. This does not grant blanket permission to redistribute the game or its assets. The original disc data must still be supplied by the player. No new project-wide license is granted by this README.
 
 SMAA uses the [MIT-licensed reference implementation](https://github.com/iryoku/smaa), with copyright and license retained. Thanks to the [WiiKit](https://github.com/vs-sr-dev/wiikit), [NWiiRecomp](https://github.com/NWiiRecomp/NWiiRecomp) and [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) developers, the wider reverse-engineering community and everyone testing the port.
 
