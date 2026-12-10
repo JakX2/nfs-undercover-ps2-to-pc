@@ -23,14 +23,22 @@ $wasdKeys = Join-Path $PSScriptRoot 'undercover_pc_keys_wasd.txt'
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { throw "Missing root: $Root" }
 $lines = if ([IO.File]::Exists($config)) { [IO.File]::ReadAllLines($config) } else { @('scale = 3','window = 1600x900','fullscreen = off','aspect = console','frames_ahead = 1','input = auto','vsync = on','gamepad = classic','wii_home_menu = off','skip_wii_warnings = on') }
 $values = @{}
-# Launcher-only preference: the native INI parser rejects unknown keys.
+# Launcher-only preferences: the native INI parser rejects unknown keys.
 $launcherVignettePattern = '^\s*#\s*launcher_vignette\s*=\s*(.*?)\s*$'
+$launcherEfbCompactPattern = '^\s*#\s*launcher_efb_compact\s*=\s*(.*?)\s*$'
 foreach ($line in $lines) {
     if ($line -match $launcherVignettePattern) {
         if ($values.ContainsKey('vignette')) { throw 'Duplicate launcher vignette setting' }
         $vignetteValue = $Matches[1]
         if ($vignetteValue -cnotin @('on','off')) { throw 'Invalid launcher vignette setting: expected on or off' }
         $values['vignette'] = $vignetteValue
+        continue
+    }
+    if ($line -match $launcherEfbCompactPattern) {
+        if ($values.ContainsKey('efb_compact')) { throw 'Duplicate launcher EFB compact setting' }
+        $efbCompactValue = $Matches[1]
+        if ($efbCompactValue -cnotin @('on','off')) { throw 'Invalid launcher EFB compact setting: expected on or off' }
+        $values['efb_compact'] = $efbCompactValue
         continue
     }
     if ($line -match '^\s*([^#;=\s]+)\s*=\s*(.*?)\s*$') {
@@ -87,7 +95,7 @@ $imageGroup = New-SettingsGroup $graphics 'Image quality' 10 5
 $worldGroup = New-SettingsGroup $graphics 'World detail' 220 3
 $inputGroup = New-SettingsGroup $inputPage 'Input' 10 2
 $timingGroup = New-SettingsGroup $advanced 'Timing and compatibility' 10 2
-$extrasGroup = New-SettingsGroup $advanced 'Experimental and extras' 118 2
+$extrasGroup = New-SettingsGroup $advanced 'Experimental and extras' 118 3
 # Display labels are separate from persisted runtime tokens.
 function Get-EfbScaleLabel([string]$token) {
     switch -CaseSensitive ($token) {
@@ -219,6 +227,7 @@ Add-Choice $timingGroup 'frames_ahead' 'Frames queued' @('1','2','3','4') '1' 0 
 Add-Choice $timingGroup 'aspect' 'Console aspect' @('console','4:3','16:9') 'console' 1 'Original console aspect setting, not a general aspect ratio or FOV fix.'
 Add-Choice $extrasGroup 'speedbreaker_tint' 'Speedbreaker tint' @('on','off') 'on' 0 'Experimental toggle for the Speedbreaker visual tint.'
 Add-Choice $extrasGroup 'porsche_livery' 'Porsche 911 GT2 livery' @('Original Wii (red/blue)','Original PS2 (red/black)') 'wii' 1 'PS2 colors require private replacement artwork. Requires restart.'
+Add-Choice $extrasGroup 'efb_compact' 'Compact EFB readback' @('off','on') 'off' 2 'Controls the compact EFB readback path. Off is currently the better-performing setting in owner testing; On remains available for comparison. Requires restart.'
 $inputNote = New-Object Windows.Forms.Label
 $inputNote.Text = 'Gamepad profiles currently use Classic Controller prompts.'
 $inputNote.Location = New-Object Drawing.Point(24,122)
@@ -305,15 +314,23 @@ function Save-Config {
     if ($w -lt 64 -or $w -gt 7680 -or $h -lt 48 -or $h -gt 4320) { throw 'Window size outside supported bounds' }
     $allowed = @{fullscreen=@('on','off');scale=@('auto','1','2','3','4');vsync=@('off','on','adaptive');aspect=@('console','4:3','16:9');frames_ahead=@('1','2','3','4');motion_blur=@('on','off');vignette=@('off','on');speedbreaker_tint=@('on','off');hud_position=@('original','wide','edge');keyboard_preset=@('arrows','wasd');control_device=@('keyboard','wii_classic','xbox','ps4');brightness=@('70','80','90','100','110','120','130','140','150');vehicle_detail=@('default','high');porsche_livery=@('wii','ps2');scenery_distance=@('1','1.5','2');traffic_spawn_distance=@('1','1.25','1.5','2');anisotropy=@('original','2','4','8','16');antialiasing=@('off','fxaa','smaa');texture_filtering=@('original','trilinear')}
     foreach ($key in $allowed.Keys) { if ($allowed[$key] -cnotcontains $changes[$key]) { throw "Invalid setting: $key" } }
-    # Keep the new setting outside the native key/value schema.
+    # Keep launcher-only preferences outside the native key/value schema.
     $vignette = $changes['vignette']
+    $efbCompact = $changes['efb_compact']
+    if ($efbCompact -cnotin @('on','off')) { throw 'Invalid EFB compact selection' }
     $changes.Remove('vignette')
+    $changes.Remove('efb_compact')
     $output = New-Object 'System.Collections.Generic.List[string]'
     $seen = @{}
     $vignetteWritten = $false
+    $efbCompactWritten = $false
     foreach ($line in $lines) {
         if ($line -match $launcherVignettePattern) {
             if (-not $vignetteWritten) { $output.Add("# launcher_vignette = $vignette"); $vignetteWritten = $true }
+            continue
+        }
+        if ($line -match $launcherEfbCompactPattern) {
+            if (-not $efbCompactWritten) { $output.Add("# launcher_efb_compact = $efbCompact"); $efbCompactWritten = $true }
             continue
         }
         if ($line -match '^\s*([^#;=\s]+)\s*=') {
@@ -327,6 +344,7 @@ function Save-Config {
         $output.Add($line)
     }
     if (-not $vignetteWritten) { $output.Add("# launcher_vignette = $vignette") }
+    if (-not $efbCompactWritten) { $output.Add("# launcher_efb_compact = $efbCompact") }
     # Append every validated native control, including keys absent from older INI files.
     foreach ($key in ($changes.Keys | Sort-Object)) {
         if (-not $seen.ContainsKey($key)) { $output.Add("$key = $($changes[$key])") }
@@ -365,6 +383,12 @@ function Set-LauncherVignette($psi) {
     if ($mode -cnotin @('off','on')) { throw 'Invalid vignette selection' }
     # Explicit UI selection wins over inherited shell values.
     $psi.EnvironmentVariables['UC_PC_VIGNETTE'] = $mode
+}
+function Set-LauncherEfbCompact($psi) {
+    $mode = [string]$controls['efb_compact'].SelectedItem
+    if ($mode -cnotin @('off','on')) { throw 'Invalid EFB compact selection' }
+    # Explicit UI selection wins over inherited shell values.
+    $psi.EnvironmentVariables['UC_EFB_COMPACT'] = if ($mode -ceq 'on') { '1' } else { '0' }
 }
 function Start-Undercover {
     $preset = [string]$controls['keyboard_preset'].SelectedItem
@@ -425,6 +449,7 @@ function Start-Undercover {
         $psi.EnvironmentVariables['UC_PC_SONG_OVERLAY_OPTIONS'] = '1'
     }
     Set-LauncherRuntimeDefaults $psi
+    Set-LauncherEfbCompact $psi
     $runtimeFlags = foreach ($key in (Get-LauncherRuntimeDefaults).Keys) {
         "$key=$($psi.EnvironmentVariables[$key])"
     }
@@ -553,9 +578,9 @@ if ($LayoutSelfTest) {
             General=@('window','fullscreen','vsync','scale','brightness','hud_position')
             Graphics=@('antialiasing','anisotropy','texture_filtering','motion_blur','vignette','vehicle_detail','scenery_distance','traffic_spawn_distance')
             Controls=@('control_device','keyboard_preset')
-            Advanced=@('frames_ahead','aspect','speedbreaker_tint','porsche_livery')
+            Advanced=@('frames_ahead','aspect','speedbreaker_tint','porsche_livery','efb_compact')
         }
-        if ($tabs.TabPages.Count -ne 4 -or $controls.Count -ne 20 -or $defaults.Count -ne 20) { throw 'Unexpected launcher control count' }
+        if ($tabs.TabPages.Count -ne 4 -or $controls.Count -ne 21 -or $defaults.Count -ne 21) { throw 'Unexpected launcher control count' }
         foreach ($name in $expected.Keys) {
             foreach ($key in $expected[$name]) {
                 if ($controls[$key].Parent.Parent.Text -cne $name) { throw "Incorrect tab: $key" }
@@ -578,6 +603,13 @@ if ($LayoutSelfTest) {
             $testPsi.EnvironmentVariables['UC_VI_COMMIT_SYNC'] -cne '1') {
             throw 'Renderer runtime defaults must keep EFB compact disabled and VI commit sync enabled'
         }
+        foreach ($mode in @('on','off')) {
+            $controls['efb_compact'].SelectedItem = $mode
+            $testPsi.EnvironmentVariables['UC_EFB_COMPACT'] = $(if ($mode -ceq 'on') { '0' } else { '1' })
+            Set-LauncherEfbCompact $testPsi
+            $expectedCompact = if ($mode -ceq 'on') { '1' } else { '0' }
+            if ($testPsi.EnvironmentVariables['UC_EFB_COMPACT'] -cne $expectedCompact) { throw "EFB compact environment failed: $mode" }
+        }
         $testPsi.EnvironmentVariables['UC_VI_COMMIT_SYNC'] = '0'
         Set-LauncherRuntimeDefaults $testPsi
         if ($testPsi.EnvironmentVariables['UC_VI_COMMIT_SYNC'] -cne '0') { throw 'Explicit runtime research override lost' }
@@ -594,11 +626,12 @@ if ($LayoutSelfTest) {
         if ((Get-CurrentGraphicsPreset $controls) -cne 'Recommended') { throw 'Reset must select Recommended graphics' }
         if ($controls['vsync'].SelectedItem -cne 'on' -or $controls['frames_ahead'].SelectedItem -cne '1') { throw 'Recommended timing defaults missing' }
         if ([string]$controls['vignette'].SelectedItem -cne 'off') { throw 'Vignette default must be off' }
+        if ([string]$controls['efb_compact'].SelectedItem -cne 'off') { throw 'Compact EFB readback default must be off' }
         foreach ($key in $defaults.Keys) {
             if ([string]$controls[$key].SelectedItem -cne $defaults[$key]) { throw "Reset failed: $key" }
         }
         if (-not $controls['keyboard_preset'].Enabled) { throw 'Default keyboard layout must be enabled' }
-        Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 20 settings, 4 presets, runtime defaults, vignette environment, reset and input gating; no save or launch)'
+        Write-Host 'UC_LAUNCHER_LAYOUT_TEST PASS (4 tabs, 21 settings, 4 presets, runtime defaults, vignette and EFB compact environment, reset and input gating; no save or launch)'
     } finally { $tips.Dispose(); $form.Dispose() }
     return
 }
