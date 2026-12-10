@@ -345,7 +345,7 @@ function Get-LauncherRuntimeDefaults {
     return [ordered]@{
         UC_GX_EXACT_AVX2 = '1'
         UC_GX_VERTEX_SIMD = '0'
-        UC_EFB_COMPACT = '1'
+        UC_EFB_COMPACT = '0'
         UC_EFB_RECT = '1'
         UC_VI_COMMIT_SYNC = '1'
         UC_VI_READY_FIRST = '0'
@@ -573,6 +573,10 @@ if ($LayoutSelfTest) {
         Set-LauncherRuntimeDefaults $testPsi
         foreach ($key in $runtimeDefaults.Keys) {
             if ($testPsi.EnvironmentVariables[$key] -cne $runtimeDefaults[$key]) { throw "Runtime default failed: $key" }
+        }
+        if ($testPsi.EnvironmentVariables['UC_EFB_COMPACT'] -cne '0' -or
+            $testPsi.EnvironmentVariables['UC_VI_COMMIT_SYNC'] -cne '1') {
+            throw 'Renderer runtime defaults must keep EFB compact disabled and VI commit sync enabled'
         }
         $testPsi.EnvironmentVariables['UC_VI_COMMIT_SYNC'] = '0'
         Set-LauncherRuntimeDefaults $testPsi
