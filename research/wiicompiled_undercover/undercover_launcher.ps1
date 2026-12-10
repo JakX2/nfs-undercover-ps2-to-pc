@@ -388,7 +388,8 @@ function Set-LauncherEfbCompact($psi) {
     $mode = [string]$controls['efb_compact'].SelectedItem
     if ($mode -cnotin @('off','on')) { throw 'Invalid EFB compact selection' }
     # Explicit UI selection wins over inherited shell values.
-    $psi.EnvironmentVariables['UC_EFB_COMPACT'] = if ($mode -ceq 'on') { '1' } else { '0' }
+    if ($mode -ceq 'on') { $psi.EnvironmentVariables['UC_EFB_COMPACT'] = '1' }
+    else { $psi.EnvironmentVariables['UC_EFB_COMPACT'] = '0' }
 }
 function Start-Undercover {
     $preset = [string]$controls['keyboard_preset'].SelectedItem
