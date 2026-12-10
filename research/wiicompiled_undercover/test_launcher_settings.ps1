@@ -102,7 +102,7 @@ try {
     Assert-Saved '2' '2' '16' 'smaa' 'trilinear'
     if (-not ([IO.File]::ReadAllLines($config) -ccontains '# launcher_vignette = off')) { throw 'Vignette not saved as comment' }
     $template = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'undercover_pc.ini')
-    foreach ($expected in @('scale = 3','anisotropy = 16','texture_filtering = trilinear','antialiasing = smaa','vehicle_detail = default','scenery_distance = 2','traffic_spawn_distance = 2','motion_blur = on','vsync = on','frames_ahead = 1','skip_wii_warnings = on','# launcher_vignette = off')) {
+    foreach ($expected in @('scale = 3','anisotropy = 16','texture_filtering = trilinear','antialiasing = smaa','vehicle_detail = default','scenery_distance = 2','traffic_spawn_distance = 2','motion_blur = on','vsync = on','frames_ahead = 1','skip_wii_warnings = on','# launcher_vignette = off','# launcher_efb_compact = off')) {
         if (@($template | Where-Object { $_ -ceq $expected }).Count -ne 1) { throw "Recommended template mismatch: $expected" }
     }
     $controls['control_device'].SelectedItem = 'Wii Classic Controller'
